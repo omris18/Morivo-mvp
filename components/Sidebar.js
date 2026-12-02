@@ -26,7 +26,7 @@ export default function Sidebar({view,setView,t,isMaster=false,lang}){
         <span className="navIcon">{icons[id]}</span><span>{t.nav[id]}</span>
        </button>
      )}{isMaster&&<button onClick={()=>setView("master")} className={"masterNav "+(view==="master"?"active":"")}><span className="navIcon" aria-hidden="true">◈</span><span>{tx(lang,"ניהול מערכת","Master console")}</span><small>MASTER</small></button>}</nav>
-     <div className="sidebarJourney"><div className="journeyLine"></div><small>CREATE · LIVE · REMEMBER</small></div>
+     <div className="sidebarJourney"><div className="journeyLine"></div><small>CREATE · LIVE · REMEMBER</small><nav className="sidebarLegal" aria-label={tx(lang,"מידע משפטי","Legal")}><a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"פרטיות","Privacy")}</a><a href={`/terms?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"תנאי שימוש","Terms")}</a></nav></div>
    </aside>
    {mounted&&createPortal(<>
      <div className="mobileNavRail" role="navigation" aria-label={t.brandTag}>
@@ -40,6 +40,7 @@ export default function Sidebar({view,setView,t,isMaster=false,lang}){
         {navItems.map(item=><button key={item.id} type="button" role="menuitem" className={view===item.id?"active":""} onClick={()=>go(item.id)}>
          <span className="navIcon">{typeof item.icon==="string"?item.icon:item.icon}</span><span>{item.label}</span>
         </button>)}
+        <div className="sidebarLegal"><a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"פרטיות","Privacy")}</a><a href={`/terms?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"תנאי שימוש","Terms")}</a></div>
        </div>
      </div>}
    </>,document.body)}

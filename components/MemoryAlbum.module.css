@@ -47,7 +47,7 @@
 .kicker{display:block;font:600 var(--fs-kicker)/1.3 var(--sans);letter-spacing:.28em;text-transform:uppercase;color:var(--muted)}
 .rule,.ruleStart{display:block;width:9cqw;height:1px;background:var(--accent);opacity:.75;margin:3.4cqw auto}
 .ruleStart{margin:2.4cqw 0 3.6cqw}
-.folio{position:absolute;bottom:4.2cqw;font:500 2cqw/1 var(--serif-display);letter-spacing:.12em;color:var(--muted);inset-inline-end:var(--m);z-index:3}
+.folio{position:absolute;bottom:4.2cqw;font:500 2cqw/1 var(--serif-display);letter-spacing:.12em;color:var(--muted);inset-inline-end:var(--m);z-index:3;font-variant-numeric:lining-nums}
 .side_start .folio{inset-inline-end:auto;inset-inline-start:var(--m)}
 .pageTitle{font:500 var(--fs-title)/1.15 var(--serif-display);color:var(--text);letter-spacing:.005em}
 
@@ -108,7 +108,7 @@
 
 /* Section openers */
 .opener .openerInner,.openerTinted .openerInner{position:absolute;inset:0;padding:calc(var(--m) * 1.25);display:flex;flex-direction:column;justify-content:space-between}
-.openerNum{font:500 24cqw/.85 var(--serif-display);color:var(--accent);opacity:.22;letter-spacing:-.02em}
+.openerNum{font:500 24cqw/.85 var(--serif-display);color:var(--accent);opacity:.22;letter-spacing:-.02em;font-variant-numeric:lining-nums}
 .openerName{font:500 9.4cqw/1.02 var(--serif-display);overflow-wrap:anywhere}
 .openerText .rule{margin:4cqw 0}
 .openerWhen{font:600 1.45cqw/1.6 var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--muted)}
@@ -121,7 +121,7 @@
 /* Words (chapter text) */
 .wordsInner{position:absolute;inset:0;padding:calc(var(--m) * 1.1) calc(var(--m) * 1.1) calc(var(--m) * 1.25);display:flex;flex-direction:column}
 .chapterHead{margin-bottom:4.4cqw}
-.chapterNum{display:block;font:500 var(--fs-num)/.9 var(--serif-display);color:var(--accent);opacity:.9;margin-bottom:2.4cqw;letter-spacing:-.01em}
+.chapterNum{display:block;font:500 var(--fs-num)/.9 var(--serif-display);color:var(--accent);opacity:.9;margin-bottom:2.4cqw;letter-spacing:-.01em;font-variant-numeric:lining-nums}
 .chapterHead .kicker{margin-bottom:1.4cqw}
 .chapterTitle{font:500 var(--fs-title)/1.14 var(--serif-display);overflow-wrap:anywhere}
 .missionLine{font:italic 1.0em/1.55 var(--serif-display);font-size:calc(var(--fs-body) * 1.02);color:var(--muted);margin-top:2.4cqw!important;max-width:60cqw}
@@ -253,6 +253,7 @@
  :global(body).printing>*:not(.printRoot){display:none!important}
  .printRoot{display:block;--pw:210mm;--serif-display:"Cormorant Garamond","Frank Ruhl Libre","Hiragino Mincho ProN","Yu Mincho","Noto Serif",Georgia,serif;--serif-text:"Frank Ruhl Libre","Hiragino Mincho ProN","Yu Mincho","Noto Serif",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
  .printRoot .page{width:210mm;height:210mm;aspect-ratio:auto;break-after:page;page-break-after:always;break-inside:avoid;--fs-body:2.3cqw;--fs-q-l:3.4cqw;--fs-q-m:2.7cqw;--fs-q-s:2.25cqw;--fs-kicker:1.3cqw}
+ .printRoot[dir="rtl"] .page{--fs-kicker:1.75cqw}
  .printRoot .page:last-child{break-after:auto;page-break-after:auto}
  .printRoot video{display:none}
  .printRoot .videoNote{display:grid;place-items:center;position:absolute;inset:0;font-size:6cqw;color:#8b8172;background:#e7e1d5}

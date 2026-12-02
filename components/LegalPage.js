@@ -1,0 +1,48 @@
+"use client";
+import {useEffect,useState} from "react";
+import {PRIVACY,TERMS,LEGAL_UPDATED} from "../lib/legalText";
+
+// The contact address is configured per deployment (Vercel env var), not hard-coded here.
+const CONTACT=process.env.NEXT_PUBLIC_CONTACT_EMAIL||"";
+
+function pickLang(){
+ try{
+  const q=new URLSearchParams(window.location.search).get("lang");
+  const lang=q||window.localStorage?.getItem("morivo_lang")||navigator.language||"en";
+  return String(lang).toLowerCase().startsWith("he")?"he":String(lang).slice(0,2).toLowerCase();
+ }catch{return "en"}
+}
+
+export default function LegalPage({kind}){
+ const [lang,setLang]=useState(null);
+ useEffect(()=>{setLang(pickLang())},[]);
+ if(!lang)return <main className="legalPage"/>;
+ const doc=(kind==="terms"?TERMS:PRIVACY)[lang==="he"?"he":"en"],he=lang==="he";
+ const other=kind==="terms"?"privacy":"terms";
+ const otherTitle=(kind==="terms"?PRIVACY:TERMS)[he?"he":"en"].title;
+ const date=(()=>{const [y,m,d]=LEGAL_UPDATED.split("-").map(Number);try{return new Date(y,m-1,d).toLocaleDateString(he?"he-IL":"en-GB",{day:"numeric",month:"long",year:"numeric"})}catch{return LEGAL_UPDATED}})();
+ const switchTo=l=>{setLang(l);try{const u=new URL(window.location.href);u.searchParams.set("lang",l);window.history.replaceState(null,"",u)}catch{}};
+ return <main className="legalPage" dir={he?"rtl":"ltr"} lang={he?"he":"en"}>
+  <article className="legalDoc">
+   <header>
+    <a className="legalBrand" href="/"><img src="/morivo-icon.svg" alt="" width="28" height="28"/>Morivo</a>
+    <div className="legalLangs" role="group" aria-label="Language">
+     <button type="button" aria-pressed={he} onClick={()=>switchTo("he")}>עברית</button>
+     <button type="button" aria-pressed={!he} onClick={()=>switchTo("en")}>English</button>
+    </div>
+   </header>
+   <h1>{doc.title}</h1>
+   <p className="legalUpdated">{he?"עודכן לאחרונה: ":"Last updated: "}{date}</p>
+   {!he&&lang!=="en"&&<p className="legalNote">This page is available in English and Hebrew.</p>}
+   <p className="legalIntro">{doc.intro}</p>
+   {doc.sections.map(([heading,body],i)=><section key={i}>
+    <h2>{heading}</h2>
+    {body.map((part,k)=>Array.isArray(part)?<ul key={k}>{part.map((li,j)=><li key={j}>{li}</li>)}</ul>:<p key={k}>{part}</p>)}
+   </section>)}
+   <section className="legalContact">
+    <p>{CONTACT?<>{doc.contact} <a href={`mailto:${CONTACT}`} dir="ltr">{CONTACT}</a></>:doc.contactFallback}</p>
+   </section>
+   <footer><a href={`/${other}`}>{otherTitle}</a><a href="/">{he?"חזרה ל-Morivo":"Back to Morivo"}</a></footer>
+  </article>
+ </main>;
+}

@@ -1248,3 +1248,40 @@ body .appShell .runtimePage .participantMatrix .pendingTag{color:#f5a94e;backgro
 /* AI creator step bar: long labels (German, Greek...) wrap instead of being cut off. */
 body .aiCreate .stepNavBtns button{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 body .aiCreate .stepNavBtns .primary{flex:1.6}
+/* Account deletion */
+.accountDeleteLink{background:none!important;border:0!important;color:#ff9d8f!important;font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:6px 4px!important;cursor:pointer}
+.accountDeleteOverlay{position:fixed;inset:0;z-index:3200;background:rgba(5,8,16,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.accountDeleteCard{width:min(440px,100%);background:#161c30;border:1px solid rgba(255,120,100,.35);border-radius:20px;padding:24px;color:#f3f4f9;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.accountDeleteCard h3{margin:0 0 10px;font-size:19px;color:#fff}
+.accountDeleteCard p{margin:0 0 14px;color:#c3c9d9!important;line-height:1.55;font-size:14px}
+.accountDeleteActions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.accountDeleteActions button{min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#20263c;color:#e9e8f4;font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer}
+.accountDeleteActions .accountDeleteConfirm{background:#c2412d;border-color:#c2412d;color:#fff}
+.accountDeleteActions button:disabled{opacity:.6;cursor:wait}
+/* Privacy policy and terms pages */
+.legalPage{min-height:100vh;background:#f7f3ea;color:#2b2722;padding:clamp(16px,4vw,48px) 16px 64px;font-family:Inter,system-ui,sans-serif}
+.legalDoc{max-width:760px;margin:0 auto;background:#fffdf8;border:1px solid #e8e0d0;border-radius:20px;padding:clamp(22px,5vw,52px);box-shadow:0 20px 50px rgba(60,45,20,.08)}
+.legalDoc header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.legalBrand{display:inline-flex;align-items:center;gap:9px;font-weight:800;font-size:18px;color:#2b2722;text-decoration:none}
+.legalLangs{display:flex;gap:6px}
+.legalLangs button{min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid #d9cfbb;background:#fff;color:#4a4238;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
+.legalLangs button[aria-pressed=true]{background:#2b2722;border-color:#2b2722;color:#fff}
+.legalDoc h1{font:500 clamp(30px,6vw,42px)/1.1 Georgia,"Frank Ruhl Libre",serif;margin:0 0 8px;color:#1f1b16}
+.legalUpdated,.legalNote{color:#7a7164;font-size:13px;margin:0 0 6px}
+.legalIntro{font-size:17px;line-height:1.65;color:#3a332b;margin:18px 0 8px}
+.legalDoc h2{font:600 19px/1.3 inherit;font-family:inherit;margin:30px 0 8px;color:#1f1b16}
+.legalDoc p,.legalDoc li{font-size:15.5px;line-height:1.7;color:#3a332b}
+.legalDoc ul{margin:6px 0 10px;padding-inline-start:22px}
+.legalDoc li{margin:4px 0}
+.legalContact{margin-top:30px;padding-top:18px;border-top:1px solid #ece4d4}
+.legalDoc a{color:#6d4fd8}
+.legalDoc footer{display:flex;gap:18px;flex-wrap:wrap;margin-top:26px;font-size:14px}
+.legalConsent{margin:12px 0 0;font-size:12px;line-height:1.5;color:#8b93a8!important;text-align:center}
+.legalConsent a{color:#b9a6ff;text-decoration:underline;text-underline-offset:2px}
+.participantJoin .legalConsent{color:#9b8f7c!important}
+.participantJoin .legalConsent a{color:#e2b97f}
+.sidebarLegal{display:flex;gap:12px;margin-top:10px;font-size:11px}
+.sidebarLegal a{color:#8b93a8;text-decoration:none}
+.sidebarLegal a:hover{color:#e5e7f0;text-decoration:underline}
+.mobileNavLegend .sidebarLegal{justify-content:center;padding:10px 4px 2px;border-top:1px solid rgba(255,255,255,.08);margin-top:6px}
+.mobileNavLegend .sidebarLegal a{padding:6px 8px;font-size:12px}

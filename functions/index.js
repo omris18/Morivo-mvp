@@ -24,6 +24,7 @@ const {consumeAiQuota} = require("./aiQuota");
 exports.generateExperienceArtwork = require("./experienceArtwork")(admin, openaiApiKey);
 exports.generateCelebrationCartoon = require("./celebrationCartoon")(admin, openaiApiKey);
 exports.reorderExperience = require("./reorderExperience")(admin);
+exports.deleteAccount = require("./deleteAccount")(admin);
 exports.resolveParticipantIdentity = require("./participantIdentity")(admin);
 exports.checkFlightStatuses = require("./flightAlerts")(admin, aerodataboxApiKey);
 // createCheckoutSession/stripeWebhook (functions/payments.js) are deliberately NOT wired up here
