@@ -16,6 +16,7 @@ import {subscribeEvents,subscribeParticipants,subscribeAllProgress,subscribeAnsw
 import {subscribeMedia} from "../lib/mediaData";
 import {writeNfcTag,nfcWriteSupported} from "../lib/nfc";
 import {tx,missionLabelsFor,getDir} from "../lib/i18n";
+import {publicBaseUrl} from "../lib/publicUrl";
 const STUCK_MINUTES=3;
 function minutesAgo(ts){ if(!ts?.toMillis)return null; return Math.floor((Date.now()-ts.toMillis())/60000); }
 export default function Runtime({experience,setExperience,setView,t,user,lang,isMaster=false,onManageFamily}){
@@ -28,7 +29,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
  const [writingCode,setWritingCode]=useState(null),[writeStatus,setWriteStatus]=useState("");
  const [generatingFor,setGeneratingFor]=useState(null);
  function personalLink(code){
-   return `${window.location.origin}${window.location.pathname}?pcode=${code}`;
+   return `${publicBaseUrl()}?pcode=${code}`;
  }
  async function copyPersonalLink(code,name){
    const url=personalLink(code);
@@ -59,7 +60,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
  async function writeTag(entry){
    if(!nfcWriteSupported())return showToast(r.nfcNotSupported);
    setWritingCode(entry.code);setWriteStatus(r.nfcWaiting);
-   const url=`${window.location.origin}${window.location.pathname}?pcode=${entry.code}`;
+   const url=`${publicBaseUrl()}?pcode=${entry.code}`;
    try{
      await writeNfcTag(url,{onStatus:(s)=>setWriteStatus(s==="writing"?r.nfcWriting:r.nfcWaiting)});
      showToast(r.nfcWriteSuccess(entry.name), "success");
@@ -96,7 +97,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
    finally{ setGeneratingFor(null); }
  }
  async function copyJoinLink(){
-   const url=`${window.location.origin}${window.location.pathname}?join=${experience.joinCode}`;
+   const url=`${publicBaseUrl()}?join=${experience.joinCode}`;
    try{
      await navigator.clipboard.writeText(url);
      showToast(r.joinLinkCopied, "success");
@@ -141,7 +142,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
  }
  useEffect(()=>{if(!firebaseConfigured||!experience.id||experience.id==="thailand-demo"){setPeople([]);setProgress([]);setFeed([]);setMedia([]);setAnswers([]);setLocationVotes([]);return}
  const a=subscribeParticipants(experience.id,setPeople),b=subscribeEvents(experience.id,evs=>setFeed(evs.map(x=>x.text))),c=subscribeMedia(experience.id,setMedia),d=subscribeAllProgress(experience.id,setProgress),e=subscribeAnswers(experience.id,setAnswers),f=subscribeLocationVotes(experience.id,setLocationVotes);return()=>{a();b();c();d();e();f()}},[experience.id]);
- useEffect(()=>{if(!experience.joinCode){setQrDataUrl(null);return}const link=`${window.location.origin}${window.location.pathname}?join=${experience.joinCode}`;QRCode.toDataURL(link,{margin:1,width:160,color:{dark:"#050b13",light:"#ffffff"}}).then(setQrDataUrl).catch(()=>setQrDataUrl(null))},[experience.joinCode]);
+ useEffect(()=>{if(!experience.joinCode){setQrDataUrl(null);return}const link=`${publicBaseUrl()}?join=${experience.joinCode}`;QRCode.toDataURL(link,{margin:1,width:160,color:{dark:"#050b13",light:"#ffffff"}}).then(setQrDataUrl).catch(()=>setQrDataUrl(null))},[experience.joinCode]);
  useEffect(()=>{if(!firebaseConfigured||!experience.id||experience.id==="thailand-demo")return;return subscribeParticipantCodes(experience.id,setRoster,e=>showToast(r.rosterLoadError(e.message)),experience.ownerUid)},[experience.id,experience.ownerUid]);
  const allFlow=experience.flow||[];
  const flow=coordination.journeyFlow(allFlow);

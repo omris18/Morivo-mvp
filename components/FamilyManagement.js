@@ -8,6 +8,7 @@ import {restoreFamilyMission,subscribeParticipants,subscribeFamilyInvites,subscr
 import {subscribeMedia} from "../lib/mediaData";
 import RouteMissionPanel from "./RouteMissionPanel";
 import Memory from "./Memory";
+import {publicBaseUrl} from "../lib/publicUrl";
 export default function FamilyManagement(props){
  const {experience,familyId,user,isMaster,lang,setView}=props;
  const family=experience.families?.find(f=>f.id===familyId);
@@ -19,7 +20,7 @@ export default function FamilyManagement(props){
  const flow=coordination.journeyFlow(familyJourney.familyFlow(experience,familyId));
  const mission=flow.find(m=>m.id===selected)||flow[0];
  const invite=invites.find(x=>x.familyId===familyId);
- const link=invite&&typeof window!=="undefined"?`${window.location.origin}/?join=${encodeURIComponent(invite.code)}`:"";
+ const link=invite&&typeof window!=="undefined"?`${publicBaseUrl()}?join=${encodeURIComponent(invite.code)}`:"";
  useEffect(()=>{if(!owner||!family)return;const subs=[subscribeParticipants(experience.id,setRoster),subscribeFamilyInvites(experience.id,setInvites),subscribeAllProgress(experience.id,setPeople,familyId),subscribeMedia(experience.id,setMedia,familyId),subscribeAnswers(experience.id,setAnswers,familyId)];return()=>subs.forEach(unsub=>unsub())},[experience.id,familyId,owner]);
  useEffect(()=>{let alive=true;setQr("");if(link)QRCode.toDataURL(link,{width:200,margin:2}).then(url=>{if(alive)setQr(url)});return()=>{alive=false}},[link]);
  function change(action){if(dirty&&!window.confirm(tx(lang,"לוותר על השינויים שלא נשמרו?","Discard unsaved changes?")))return;setDirty(false);action()}

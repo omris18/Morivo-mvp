@@ -23,6 +23,7 @@ import {useFamilyPuzzle} from "../lib/useFamilyPuzzle";
 import coordination from "../functions/coordination";
 import CalendarField from "./CalendarField";
 import {moveTripStart,setTripEnd,daysBetween} from "../lib/tripDates";
+import {publicBaseUrl} from "../lib/publicUrl";
 
 export default function Studio({ experience, setExperience, setView, t, lang, onManageFamily }) {
   const he=lang==="he",labels=missionLabelsFor(lang);
@@ -349,7 +350,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
     if (paying || !firebaseConfigured) { publish(); return; }
     setPaying(true); setPayError("");
     try {
-      const base = window.location.origin + window.location.pathname;
+      const base = publicBaseUrl();
       const { url, alreadyPaid } = await createCheckoutSessionRemote(experience.id, `${base}?paid=1`, base) || {};
       if (alreadyPaid) { setPaying(false); publish(); return; }
       if (url) { window.location.href = url; return; }

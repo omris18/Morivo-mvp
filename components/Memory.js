@@ -12,6 +12,7 @@ import MemoryAlbum from "./MemoryAlbum";
 import {getExperienceTheme,buildMemoryChapters,journeyFinished} from "../lib/experienceVisuals";
 import {showToast} from "../lib/toast";
 import {tx} from "../lib/i18n";
+import {publicBaseUrl} from "../lib/publicUrl";
 
 
 export default function Memory({experience,setExperience,setView,t,user,publicView,memoryId,dir,participantView=false,isMaster=false,lang,familyId:participantFamilyId=null}){
@@ -66,7 +67,7 @@ export default function Memory({experience,setExperience,setView,t,user,publicVi
  const canShare=!grouped&&firebaseConfigured&&exp.id&&exp.id!=="thailand-demo"&&isOwner;
  const travelers=[...new Set([...progress,...media,...answers].map(x=>String(x.participantName||"").trim()).filter(Boolean))];
  const bookShown=chapters.length>0||!!puzzle?.url||!!book.memoryStory;
- const shareUrl=(typeof window!=="undefined"&&exp.id)?`${window.location.origin}${window.location.pathname}?memory=${exp.id}`:"";
+ const shareUrl=(typeof window!=="undefined"&&exp.id)?`${publicBaseUrl()}?memory=${exp.id}`:"";
 
  async function saveMemoryDesign(design){
    if(familyId){await saveFamilyBook(exp.id,familyId,{memoryDesign:design});return}
