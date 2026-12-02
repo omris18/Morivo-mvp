@@ -1,0 +1,40 @@
+name: Live site smoke test
+
+# After each successful Vercel deployment, open the deployed site in a real browser (desktop +
+# phone, Hebrew + English) and check it loads, is connected to Firebase, shows the expected
+# version, and every main screen, the join link and the legal pages work. Read-only: it never
+# creates trips or uploads files.
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Site URL to test
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Smoke test
+        env:
+          URL: ${{ github.event.inputs.url || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+        run: node tests/live/smoke.mjs "$URL" "$(node -p "require('./package.json').version")" live-smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-smoke-screens
+          path: live-smoke
+          retention-days: 14

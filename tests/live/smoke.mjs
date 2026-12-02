@@ -1,0 +1,67 @@
+// Read-only smoke test of a deployed Morivo site (run by .github/workflows/live-smoke.yml after
+// each Vercel deploy). It opens the site on desktop and phone, in Hebrew and English, and checks
+// the version, the Firebase connection, every main screen, the participant join screen and the
+// legal pages - without creating any trips or uploading anything.
+// Usage: node tests/live/smoke.mjs <base-url> <expected-version> [out-dir]
+import { chromium } from "playwright";
+import fs from "node:fs";
+
+const [base, expectedVersion, out = "live-smoke"] = process.argv.slice(2);
+if (!base) { console.error("usage: smoke.mjs <base-url> <expected-version> [out-dir]"); process.exit(2); }
+fs.mkdirSync(out, { recursive: true });
+const problems = [];
+const fail = (where, what) => { problems.push(`${where}: ${what}`); console.log(`  FAIL ${what}`); };
+
+const browser = await chromium.launch();
+for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900 }, false], ["phone", { width: 390, height: 844 }, true]]) {
+  for (const locale of ["he-IL", "en-US"]) {
+    const where = `${device} ${locale}`;
+    console.log(`== ${where}`);
+    const ctx = await browser.newContext({ viewport, locale, isMobile: mobile, hasTouch: mobile });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("console", m => { if (m.type() === "error" && !/favicon|ERR_BLOCKED_BY_CLIENT/.test(m.text())) errors.push(m.text().slice(0, 200)); });
+    const res = await page.goto(base, { waitUntil: "load", timeout: 60000 });
+    if (!res || res.status() >= 400) { fail(where, `site answered HTTP ${res?.status()} (deployment protection or outage)`); await ctx.close(); continue; }
+    await page.waitForTimeout(2500);
+    const status = page.locator(".firebaseStatus").first();
+    if (!(await status.count())) fail(where, "no Firebase status indicator on the dashboard");
+    else {
+      if (!(await status.evaluate(el => el.classList.contains("connected")))) fail(where, "Firebase is NOT connected (app runs in demo mode)");
+      const v = (await page.locator(".firebaseVersion").first().innerText().catch(() => "")).trim();
+      if (expectedVersion && v !== `v${expectedVersion}`) fail(where, `version shows "${v}", expected v${expectedVersion}`);
+      else console.log(`  version ${v}`);
+    }
+    const nav = mobile ? ".mobileNavIcon" : ".sidebar nav button";
+    const tabs = await page.locator(nav).count();
+    if (tabs < 5) fail(where, `only ${tabs} navigation buttons`);
+    for (let i = 0; i < Math.min(tabs, 5); i++) {
+      await page.locator(nav).nth(i).click();
+      await page.waitForTimeout(1200);
+      const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (sw > viewport.width + 1) fail(where, `screen ${i + 1} scrolls sideways (${sw}px wide)`);
+      await page.screenshot({ path: `${out}/${device}-${locale}-screen${i + 1}.png`, fullPage: true });
+    }
+    // Participant join screen with an unknown code: must render a form or a clear message, not crash.
+    await page.goto(`${base}/?join=SMOKETEST`, { waitUntil: "load" });
+    await page.waitForTimeout(2500);
+    const joinText = (await page.locator("body").innerText()).trim();
+    if (joinText.length < 20) fail(where, "join link shows an empty page");
+    await page.screenshot({ path: `${out}/${device}-${locale}-join.png`, fullPage: true });
+    for (const path of ["/privacy", "/terms"]) {
+      const r = await page.goto(`${base}${path}?lang=${locale.slice(0, 2)}`, { waitUntil: "load" });
+      await page.waitForTimeout(800);
+      if (!r || r.status() >= 400) { fail(where, `${path} answered HTTP ${r?.status()}`); continue; }
+      const h1 = (await page.locator("h1").first().innerText().catch(() => "")).trim();
+      if (!h1) fail(where, `${path} has no title`);
+      const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (sw > viewport.width + 1) fail(where, `${path} scrolls sideways`);
+    }
+    if (errors.length) fail(where, `JavaScript errors: ${[...new Set(errors)].slice(0, 5).join(" | ")}`);
+    await ctx.close();
+  }
+}
+await browser.close();
+console.log(problems.length ? `\n${problems.length} problem(s):\n- ${problems.join("\n- ")}` : "\nLive smoke test passed: desktop + phone, Hebrew + English, all screens, join link and legal pages.");
+process.exit(problems.length ? 1 : 0);
