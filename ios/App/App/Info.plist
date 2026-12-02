@@ -78,6 +78,10 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Morivo uses your location only when you choose to, to set a mission's place or confirm you've arrived.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Morivo uses the microphone when you record a video for a mission.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Morivo needs camera access so you can capture photos for your mission memories.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
