@@ -16,7 +16,8 @@ const {doc,setDoc,getDoc,getDocs,collection,query,where,updateDoc}=sdkRequire('f
   await assertSucceeds(updateDoc(doc(master,'experiences/other-trip'),{name:'Managed by master'}));
   await assertSucceeds(updateDoc(doc(master,'experiences/other-trip/progress/kid'),{points:50}));
   await assertSucceeds(setDoc(doc(master,'publicExperiences/TEST'),{ownerUid:'owner',experienceId:'other-trip'}));
-  await assertSucceeds(setDoc(doc(master,'participantCodes/TEST'),{ownerUid:'owner',experienceId:'other-trip',name:'Test'}));
+  // Personal participant codes are bearer links: only the server (resolveParticipantIdentity) creates them.
+  await assertFails(setDoc(doc(master,'participantCodes/TEST'),{ownerUid:'owner',experienceId:'other-trip',name:'Test'}));
   await assertSucceeds(getDocs(query(collection(owner,'experiences'),where('ownerUid','==','owner'))));
   await assertSucceeds(updateDoc(doc(owner,'experiences/other-trip'),{name:'Owner still controls it'}));
   for(const db of [other,imposter,anonymous]){
