@@ -30,7 +30,9 @@ jobs:
       - run: npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
       - name: Smoke test
         env:
-          URL: ${{ github.event.inputs.url || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          # The public production address (repository variable LIVE_URL) if set: unique per-deploy
+          # Vercel addresses can be behind Vercel's login. Otherwise the deployment's own address.
+          URL: ${{ github.event.inputs.url || vars.LIVE_URL || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
         run: node tests/live/smoke.mjs "$URL" "$(node -p "require('./package.json').version")" live-smoke
       - uses: actions/upload-artifact@v4
         if: always()

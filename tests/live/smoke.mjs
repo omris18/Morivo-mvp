@@ -25,6 +25,12 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
     const res = await page.goto(base, { waitUntil: "load", timeout: 60000 });
     if (!res || res.status() >= 400) { fail(where, `site answered HTTP ${res?.status()} (deployment protection or outage)`); await ctx.close(); continue; }
     await page.waitForTimeout(2500);
+    const title = await page.title();
+    console.log(`  page: "${title}" at ${page.url()}`);
+    if (/vercel\.com\/login|vercel\.com\/sso/.test(page.url()) || /log in to vercel|vercel authentication/i.test(title + " " + (await page.locator("body").innerText().catch(() => "")).slice(0, 400))) {
+      fail(where, "Vercel deployment protection asks for a Vercel login - set the LIVE_URL repository variable to the public production address");
+      await ctx.close(); continue;
+    }
     const status = page.locator(".firebaseStatus").first();
     if (!(await status.count())) fail(where, "no Firebase status indicator on the dashboard");
     else {
