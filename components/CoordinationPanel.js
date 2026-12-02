@@ -4,7 +4,7 @@ import {createPortal} from "react-dom";
 import BookingLink from "./BookingLink";
 import coordination from "../functions/coordination";
 import {castLocationVote} from "../lib/morivoData";
-import {tx} from "../lib/i18n";
+import {tx,getDir} from "../lib/i18n";
 export default function CoordinationPanel({experience,uid,name,votes,lang}){
  const polls=(experience.flow||[]).filter(coordination.isCoordinationMission);
  const [open,setOpen]=useState(false),[index,setIndex]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(""),[drafts,setDrafts]=useState({}),[notice,setNotice]=useState("");
@@ -41,7 +41,7 @@ export default function CoordinationPanel({experience,uid,name,votes,lang}){
  return <section className="coordinationBanner" aria-label={L("תיאום לפני הטיול","Before the trip")}>
   <div><b>{L("מתאמים את הטיול יחד","Plan the trip together")}</b><p>{pending.length?L("ההעדפות שלכם מחכות לאישור המנהל — ההצבעות אינן חלק מהמשימות.","Share your preferences for organizer approval. Polls are separate from the journey."):L("המנהל אישר את הבחירות. אפשר לצפות בהחלטות.","The organizer approved the choices. View the decisions.")}</p>{notice&&<p role="status">{notice}</p>}</div>
   <button onClick={()=>setOpen(true)}>{L("הצבעות והחלטות","Polls and decisions")}</button>
-  {open&&typeof document!=="undefined"&&createPortal(<div className="missionPopupOverlay" onClick={()=>!busy&&setOpen(false)}><section className="missionPopupCard coordinationDialog" role="dialog" aria-modal="true" aria-label={L("תיאום לפני הטיול","Before the trip")} dir={lang==='he'?'rtl':'ltr'} onClick={e=>e.stopPropagation()}>
+  {open&&typeof document!=="undefined"&&createPortal(<div dir={getDir(lang)} className="missionPopupOverlay" onClick={()=>!busy&&setOpen(false)}><section className="missionPopupCard coordinationDialog" role="dialog" aria-modal="true" aria-label={L("תיאום לפני הטיול","Before the trip")} dir={lang==='he'?'rtl':'ltr'} onClick={e=>e.stopPropagation()}>
    <button className="missionPopupClose" disabled={busy} aria-label={L("סגירה","Close")} onClick={()=>setOpen(false)}>×</button>
    <small>{L("לפני שיוצאים לדרך · ללא ניקוד או חלקי פאזל","Before departure · no points or puzzle pieces")}</small><h2>{poll.title}</h2>
    <div className="coordinationTabs">{polls.map((m,i)=><button key={m.id} disabled={busy} aria-pressed={i===index} onClick={()=>{setIndex(i);setError("")}}>{m.title}{experience.locationDecisions?.[m.id]?.length?' ✓':''}</button>)}</div>

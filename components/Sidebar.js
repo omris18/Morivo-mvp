@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {createPortal} from "react-dom";
-import {tx} from "../lib/i18n";
+import {tx,getDir} from "../lib/i18n";
 
 const items=["dashboard","ai","studio","runtime","memory"];
 const icons={
@@ -35,7 +35,7 @@ export default function Sidebar({view,setView,t,isMaster=false,lang}){
        </button>)}
        <button type="button" className="mobileNavExpand" aria-haspopup="true" aria-expanded={expanded} aria-label={tx(lang,"מקרא סמלים","Icon legend")} onClick={()=>setExpanded(e=>!e)}>ⓘ</button>
      </div>
-     {expanded&&<div className="mobileNavOverlay" role="presentation" onClick={()=>setExpanded(false)}>
+     {expanded&&<div dir={getDir(lang)} className="mobileNavOverlay" role="presentation" onClick={()=>setExpanded(false)}>
        <div className="mobileNavLegend" role="menu" onClick={e=>e.stopPropagation()}>
         {navItems.map(item=><button key={item.id} type="button" role="menuitem" className={view===item.id?"active":""} onClick={()=>go(item.id)}>
          <span className="navIcon">{typeof item.icon==="string"?item.icon:item.icon}</span><span>{item.label}</span>

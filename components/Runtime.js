@@ -15,7 +15,7 @@ import {showToast} from "../lib/toast";
 import {subscribeEvents,subscribeParticipants,subscribeAllProgress,subscribeAnswers,sendOrganizerMessage,skipMissionForParticipant,awardBonusPoints,resetMissionForParticipant,updateExperienceRemote,addParticipantCode,subscribeParticipantCodes,removeParticipantCode,subscribeLocationVotes} from "../lib/morivoData";
 import {subscribeMedia} from "../lib/mediaData";
 import {writeNfcTag,nfcWriteSupported} from "../lib/nfc";
-import {tx,missionLabelsFor} from "../lib/i18n";
+import {tx,missionLabelsFor,getDir} from "../lib/i18n";
 const STUCK_MINUTES=3;
 function minutesAgo(ts){ if(!ts?.toMillis)return null; return Math.floor((Date.now()-ts.toMillis())/60000); }
 export default function Runtime({experience,setExperience,setView,t,user,lang,isMaster=false,onManageFamily}){
@@ -183,7 +183,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
      <p className="rosterHint">{pendingCount>0?r.pendingDecisionsCount(pendingCount):tx(lang,"המשתתפים שולחים העדפות; בחרו את ההחלטה הסופית שתוצג לכולם. ההצבעות נפרדות ממשימות המסע.","Participants share preferences; approve the final choices for everyone. Polls are separate from journey missions.")}</p>
      <button type="button" className="primary" onClick={()=>setDecisionsModalOpen(true)}>{r.pollResultsButton}</button>
     </div>
-    {decisionsModalOpen&&typeof document!=="undefined"&&createPortal(<div className="orgDecisionsOverlay" role="presentation" onClick={()=>setDecisionsModalOpen(false)}>
+    {decisionsModalOpen&&typeof document!=="undefined"&&createPortal(<div dir={getDir(lang)} className="orgDecisionsOverlay" role="presentation" onClick={()=>setDecisionsModalOpen(false)}>
      <div className="orgDecisionsModal" role="dialog" aria-modal="true" aria-label={r.locationPollsTitle} onClick={e=>e.stopPropagation()}>
       <button type="button" className="orgDecisionsClose" aria-label={r.closeModal} onClick={()=>setDecisionsModalOpen(false)}>×</button>
       <div className="tag">{r.locationPollsTitle}</div>

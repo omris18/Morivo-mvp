@@ -12,7 +12,7 @@ new Function('require','module','exports',code)(id=>{
  if(id==='./BookingLink')return {__esModule:true,default:props=>React.createElement('a',props)};
  if(id==='react-dom')return {createPortal:node=>node};
  if(id==='../lib/morivoData')return {castLocationVote:async(...args)=>{calls.push(args);if(failure)throw new Error('Save failed');if(finish)await new Promise(resolve=>{finish=resolve})}};
- if(id==='../lib/i18n')return {tx:(lang,he,en)=>lang==='he'?he:en};
+ if(id==='../lib/i18n')return {tx:(lang,he,en)=>lang==='he'?he:en,getDir:lang=>lang==='he'?'rtl':'ltr'};
  if(id==='../functions/coordination')return require('../functions/coordination');
  return require(id);
 },mod,mod.exports);
