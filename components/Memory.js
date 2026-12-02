@@ -9,19 +9,10 @@ import MemoryPhotoManager from "./MemoryPhotoManager";
 import coordination from "../functions/coordination";
 import {unlockedPieces,puzzleCompletedIds} from "../lib/familyPuzzle";
 import MemoryAlbum from "./MemoryAlbum";
-import DestinationBackdrop from "./DestinationBackdrop";
 import {getExperienceTheme,buildMemoryChapters,journeyFinished} from "../lib/experienceVisuals";
-import LinkifiedText from "./LinkifiedText";
 import {showToast} from "../lib/toast";
 import {tx} from "../lib/i18n";
 
-function MediaThumb({m}){
- return m.contentType?.startsWith("video/")
-  ? <video src={m.downloadURL} controls muted/>
-  : <img src={m.downloadURL} alt={m.missionTitle||"Memory"}/>;
-}
-
-const ICONS={photo:"📸",video:"🎥",quiz:"❓",puzzle:"🧩",note:"📝",map:"📍",story:"📖",reward:"🏆"};
 
 export default function Memory({experience,setExperience,setView,t,user,publicView,memoryId,dir,participantView=false,isMaster=false,lang,familyId:participantFamilyId=null}){
  const m2=t.memory;
@@ -73,7 +64,8 @@ export default function Memory({experience,setExperience,setView,t,user,publicVi
  const allFinished=participantView||finishers>0;
  const canWriteStory=firebaseConfigured&&exp.id&&exp.id!=="thailand-demo"&&chapters.length>0&&isOwner;
  const canShare=!grouped&&firebaseConfigured&&exp.id&&exp.id!=="thailand-demo"&&isOwner;
- const coverPhoto=media.find(m=>!m.contentType?.startsWith("video/"));
+ const travelers=[...new Set([...progress,...media,...answers].map(x=>String(x.participantName||"").trim()).filter(Boolean))];
+ const bookShown=chapters.length>0||!!puzzle?.url||!!book.memoryStory;
  const shareUrl=(typeof window!=="undefined"&&exp.id)?`${window.location.origin}${window.location.pathname}?memory=${exp.id}`:"";
 
  async function saveMemoryDesign(design){
@@ -114,54 +106,16 @@ export default function Memory({experience,setExperience,setView,t,user,publicVi
   <span className="mbToolbarLabel">{m2.morivoMemoryBook}</span>
   <div className="actions mbActions">
    {!publicView&&!participantView&&<button onClick={()=>setView("runtime")}>{m2.backToRuntime}</button>}
-   <button className="primary" onClick={()=>window.print()}>{m2.exportPrint}</button>
+   <button className="primary" onClick={()=>{const e=new Event("morivo:print-book",{cancelable:true});if(window.dispatchEvent(e)&&!bookShown)window.print()}}>{m2.exportPrint}</button>
   </div>
  </div>
  <div className="albumAutoStatus">{allFinished?(tx(lang,"רגעים שהשלמנו · ספר הזיכרונות שלכם מוכן","Completed moments · your memory book is ready")):(tx(lang,"ספר חי · הרגעים שלכם נאספים כאן אוטומטית","A living book · your moments are collected automatically"))}</div>
- <section className="memoryBook" dir={dir}>
-
-  <div className="mbCover" style={coverPhoto?{backgroundImage:`url(${coverPhoto.downloadURL})`}:undefined}>
-   {!coverPhoto&&<DestinationBackdrop theme={theme}/>}
-   {!coverPhoto&&<span className="bookCoverIllustration">{tx(lang,"איור בהשראת היעד","Destination-inspired illustration")}</span>}
-   <div className="mbCoverShade"></div>
-   <div className="mbCoverFrame"></div>
-   <div className="mbCoverContent">
-    <span className="mbEyebrow">{m2.morivoMemoryBook}</span>
-    <h1>{exp.name||t.studio.untitled}</h1>{family&&<h2>{family.name}</h2>}
-    {exp.location&&<p className="mbSub">{exp.location}</p>}
-   </div>
-  </div>
-
-  {flow.length>0&&<div className="mbSection mbTimeline">
-   <div className="mbHeading">{m2.theJourney}</div>
-   <div className="timelineRail">
-    {flow.map((m,i)=>{
-     const done=chapters.some(c=>c.mission.id===m.id);
-     return <div className={"timelineNode "+(done?"done":"")} key={m.id}>
-      <span className="timelineDot">{ICONS[m.type]||"✦"}</span>
-      <small>{m.title}</small>
-      {i<flow.length-1&&<i className="timelineLine"></i>}
-     </div>;
-    })}
-   </div>
-  </div>}
-
-  <div className="mbSection mbStats">
-   <div className="statTileMB"><b>{media.length}</b><small>{m2.photosVideos}</small></div>
-   <div className="statTileMB"><b>{answers.length}</b><small>{m2.quotes}</small></div>
-   <div className="statTileMB"><b>{finishers}</b><small>{m2.finishers}</small></div>
-   <div className="statTileMB"><b>{flow.length}</b><small>{m2.missions}</small></div>
-  </div>
-
-
-  <div className={"mbSection mbStory "+(!book.memoryStory&&!book.story?"mbStoryEmpty":"")}>
-   <div className="mbHeading">{m2.ourStory}</div>
-   <p className="mbStoryText"><LinkifiedText text={book.memoryStory||m2.noStoryYet}/></p>
-   {canWriteStory&&<button className="mbWriteBtn" disabled={writing} onClick={writeStory}>{writing?m2.writing:book.memoryStory?m2.rewriteWithAI:m2.writeWithAI}</button>}
-  </div>
-
-  {isOwner&&<MemoryPhotoManager key={`photos:${exp.id}:${familyId}`} experienceId={exp.id} photos={familyMedia} familyName={family?.name} lang={lang}/>}
-  <MemoryAlbum puzzle={puzzle} puzzlePieces={puzzlePieces} familyName={family?.name} key={`album:${exp.id}:${familyId||"all"}`} chapters={chapters} theme={theme} lang={lang} seed={book.memoryDesign?.seed||`${exp.id}:${familyId||"all"}`} canEdit={isOwner&&firebaseConfigured} onSaveDesign={saveMemoryDesign}/>
+ <section className="memoryBookStage" dir={dir}>
+  <MemoryAlbum key={`album:${exp.id}:${familyId||"all"}`} chapters={chapters} lang={lang} strings={m2} seed={book.memoryDesign?.seed||`${exp.id}:${familyId||"all"}`}
+   canEdit={isOwner&&firebaseConfigured} onSaveDesign={saveMemoryDesign} puzzle={puzzle} puzzlePieces={puzzlePieces} familyName={family?.name}
+   info={{title:exp.name||t.studio.untitled,places:exp.destinations?.length?exp.destinations.join(" · "):exp.location,startDate:exp.startDate,endDate:exp.endDate,story:book.memoryStory||"",travelers,coverArt:theme.image,stats:{photos:media.length,words:answers.length,missions:chapters.filter(c=>!c.page).length}}}
+   canWriteStory={canWriteStory} onWriteStory={writeStory} writing={writing}/>
+  {isOwner&&<details className="memoryEditPhotos"><summary>{tx(lang,"עריכת תמונות וכיתובים","Edit photos and captions")}</summary><MemoryPhotoManager key={`photos:${exp.id}:${familyId}`} experienceId={exp.id} photos={familyMedia} familyName={family?.name} lang={lang}/></details>}
 
   {canShare&&<div className="mbSection mbShareSection">
    <div className="mbShare">
