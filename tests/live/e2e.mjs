@@ -26,6 +26,18 @@ const errorsOf = page => {
   return list;
 };
 const nav = (page, i) => page.locator(".sidebar nav button").nth(i).click();
+// Pre-trip coordination (hotel/place polls) can open on its own over the map: vote and close it.
+const dismissPolls = async page => {
+  for (let i = 0; i < 4; i++) {
+    const overlay = page.locator(".missionPopupOverlay");
+    if (!(await overlay.count()) || await page.locator(".missionPopupCard .missionType").count()) return;
+    const opt = overlay.locator(".locationPollOption, .itineraryOptionRow input, button[aria-pressed]").first();
+    if (await opt.count()) { await opt.click().catch(() => {}); await page.waitForTimeout(1200); }
+    const close = overlay.locator(".missionPopupClose").first();
+    if (await close.count()) await close.click().catch(() => {}); else await page.keyboard.press("Escape");
+    await page.waitForTimeout(800);
+  }
+};
 
 const browser = await chromium.launch();
 const orgCtx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "he-IL" });
@@ -103,14 +115,19 @@ try {
       await name.fill("Noa");
       await phone.locator(".participantJoin button.primary").click();
       await phone.waitForSelector(".destinationDay", { timeout: 40000 });
+      await phone.waitForTimeout(2500);
+      const poll = await phone.locator(".missionPopupOverlay").count();
+      if (poll) await phone.screenshot({ path: `${out}/06a-coordination.png` });
+      await dismissPolls(phone);
       await phone.screenshot({ path: `${out}/06-journey.png` });
-      return `${await phone.locator(".destinationDay").count()} stops on the map`;
+      return `${await phone.locator(".destinationDay").count()} stops on the map${poll ? ", a pre-trip poll opened and was answered" : ""}`;
     });
 
     if (joined) await step("participant completes missions (photos, words, answers)", async () => {
       const done = [];
       const photos = ["marketing/src/harness/p1.jpg", "marketing/src/harness/p2.jpg"].filter(f => fs.existsSync(f));
       for (let round = 0; round < 6; round++) {
+        await dismissPolls(phone);
         const stop = phone.locator("button.destinationDay.today").first();
         if (!(await stop.count())) break;
         const title = await stop.getAttribute("aria-label");
@@ -217,7 +234,9 @@ try {
     const before = await org.locator("main button.danger").count();
     await del.click();
     for (let i = 0; i < 30; i++) { await org.waitForTimeout(1000); if ((await org.locator("main button.danger").count()) < before) return "deleted"; }
-    throw new Error("the experience is still listed after delete - remove it by hand from the dashboard");
+    await org.screenshot({ path: `${out}/99-delete-failed.png`, fullPage: true });
+    const toast = (await org.locator("[class*=toast], [role=status], [role=alert]").allInnerTexts().catch(() => [])).join(" | ").slice(0, 300);
+    throw new Error(`the experience is still listed after delete${toast ? ` (message: ${toast})` : ""} - remove it by hand from the dashboard`);
   });
   if (orgErrors.length) results.push(`NOTE organizer page errors: ${[...new Set(orgErrors)].slice(0, 5).join(" | ")}`);
   await browser.close();

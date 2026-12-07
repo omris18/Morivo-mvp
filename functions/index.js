@@ -25,6 +25,7 @@ exports.generateExperienceArtwork = require("./experienceArtwork")(admin, openai
 exports.generateCelebrationCartoon = require("./celebrationCartoon")(admin, openaiApiKey);
 exports.reorderExperience = require("./reorderExperience")(admin);
 exports.deleteAccount = require("./deleteAccount")(admin);
+exports.deleteExperience = require("./deleteExperience")(admin);
 exports.resolveParticipantIdentity = require("./participantIdentity")(admin);
 exports.checkFlightStatuses = require("./flightAlerts")(admin, aerodataboxApiKey);
 // createCheckoutSession/stripeWebhook (functions/payments.js) are deliberately NOT wired up here
