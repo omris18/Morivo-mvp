@@ -1,5 +1,11 @@
 # Payments — what's done and what you still need to do
 
+> **Read first (Dec 2026):** Stripe does not let Israeli-registered businesses accept payments,
+> so before payments go live the Stripe integration below has to move to an Israeli gateway
+> (Grow/Meshulam, Cardcom, Tranzila, PayMe...). Also: inside the Android/iOS apps no price, buy
+> button or "pay on the website" text may appear (store rules) - payments happen on the website
+> only. Details in Hebrew: `store/STORE_GUIDE_HE.md`, section "תשלומים".
+
 **Current status: built, but not yet switched on.** The two new functions
 (`createCheckoutSession`, `stripeWebhook`) are written but commented out in `functions/index.js`
 - the first deploy attempt with them active failed the *entire* deploy (not just these two
