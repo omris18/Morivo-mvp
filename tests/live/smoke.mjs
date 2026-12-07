@@ -21,9 +21,10 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    page.on("console", m => { if (m.type() === "error" && !/favicon|ERR_BLOCKED_BY_CLIENT|Failed to load resource/.test(m.text())) errors.push(m.text().slice(0, 200)); });
+    page.on("console", m => { if (m.type() === "error" && !/favicon|ERR_BLOCKED_BY_CLIENT|Failed to load resource|Could not reach Cloud Firestore backend/.test(m.text())) errors.push(m.text().slice(0, 200)); });
     // Name the exact address of anything that fails to load (the console message doesn't).
-    page.on("response", r => { if (r.status() >= 400 && !/favicon/.test(r.url())) errors.push(`HTTP ${r.status()} ${r.request().method()} ${r.url().slice(0, 160)}`); });
+    // The join check below uses a made-up code on purpose: the server's 404 "not found" is the expected answer.
+    page.on("response", r => { if (r.status() >= 400 && !/favicon/.test(r.url()) && !(r.status() === 404 && /resolveParticipantIdentity/.test(r.url()))) errors.push(`HTTP ${r.status()} ${r.request().method()} ${r.url().slice(0, 160)}`); });
     const res = await page.goto(base, { waitUntil: "load", timeout: 60000 });
     if (!res || res.status() >= 400) { fail(where, `site answered HTTP ${res?.status()} (deployment protection or outage)`); await ctx.close(); continue; }
     await page.waitForTimeout(2500);

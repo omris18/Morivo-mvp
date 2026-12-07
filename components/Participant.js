@@ -42,6 +42,17 @@ function navUrl(m){
  return null;
 }
 const stampIcons={photo:"📸",video:"🎬",map:"🗺️",quiz:"✅",puzzle:"🧩",note:"✍️",story:"📖",branch:"🧭"};
+// The join/identity function answers in mixed Hebrew/English; show participants their own language.
+function joinErrorText(e,lang){
+ const msg=String(e?.message||""),code=String(e?.code||"").replace(/^functions\//,"");
+ if(/קישור נפרד לכל משפחה/.test(msg))return tx(lang,"לחוויה הזו יש קישור נפרד לכל משפחה. בקשו את הקישור המשפחתי מהמארגן.","This experience has a separate link for each family. Ask the organizer for your family's link.");
+ if(/משויך למשפחה אחרת/.test(msg))return tx(lang,"המכשיר כבר משויך למשפחה אחרת בחוויה הזו. השתמשו במכשיר אחר או פנו למארגן.","This device already belongs to another family in this experience. Use another device or ask the organizer.");
+ if(/כמה הזמנות|כמה משתתפים/.test(msg))return tx(lang,"יש כמה הזמנות בשם הזה. השתמשו בקישור האישי שקיבלתם מהמארגן.","There is more than one invitation with this name. Use the personal link the organizer sent you.");
+ if(/לא פורסמה/.test(msg))return tx(lang,"החוויה עדיין לא פורסמה. נסו שוב אחרי שהמארגן יפרסם אותה.","This experience hasn't been published yet. Try again once the organizer publishes it.");
+ if(code==="not-found"||code==="invalid-argument")return tx(lang,"הקישור אינו תקף. בקשו קישור חדש מהמארגן.","This link isn't valid. Ask the organizer for a new one.");
+ if(code==="unavailable"||code==="deadline-exceeded"||/network|timed out/i.test(msg))return tx(lang,"אין חיבור כרגע. בדקו את האינטרנט ונסו שוב.","No connection right now. Check your internet and try again.");
+ return msg||tx(lang,"לא הצלחנו לפתוח את הקישור. נסו שוב.","We couldn't open this link. Please try again.");
+}
 export default function Participant({experience,setExperience,setView,setActiveId,deepLinkCode,t,lang,setLang,country,selectLang,dir,portal,portalCode,chromeless}){
  const p=t.participant;
  const [familyId,setFamilyId]=useState(null),[familyName,setFamilyName]=useState("");
@@ -98,7 +109,7 @@ export default function Participant({experience,setExperience,setView,setActiveI
   setPortalResolving(true);setPortalError(null);
   const resolve=portalCode?joinExperienceByPersonalCode(portalCode):joinExperienceByCode(deepLinkCode);
   resolve.then(result=>{if(alive){setFamilyId(result.familyId||null);setFamilyName(result.familyName||"");if(!result.needsName)acceptIdentity(result)}})
-   .catch(e=>{if(alive)setPortalError(e.message)})
+   .catch(e=>{if(alive)setPortalError(joinErrorText(e,lang))})
    .finally(()=>{if(alive)setPortalResolving(false)});
   return ()=>{alive=false};
  },[portalCode,deepLinkCode,resolveAttempt]);
@@ -217,7 +228,7 @@ export default function Participant({experience,setExperience,setView,setActiveI
     acceptIdentity(result);
    }else setUid("demo");
    setJoined(true);
-  }catch(e){showToast(e.message)}finally{setJoining(false)}
+  }catch(e){showToast(joinErrorText(e,lang))}finally{setJoining(false)}
  }
  async function enableNotifications(){setPushState("asking");try{await enablePushNotifications(eid,uid);setPushState("on")}catch(e){showToast(e.message);setPushState("idle")}}
  // Shared by the active mission's uploader and the revisit popup: caps a batch at 15 files
