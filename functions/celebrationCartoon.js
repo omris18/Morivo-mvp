@@ -3,8 +3,9 @@ const {randomUUID} = require("crypto");
 const {OpenAI, toFile} = require("openai");
 const {canManageExperience} = require("./masterAccess");
 const {consumeAiQuota} = require("./aiQuota");
-module.exports = function celebrationCartoon(admin, secret) {
-  return onCall({secrets:[secret],cors:true,timeoutSeconds:180,memory:"512MiB",maxInstances:3}, async request => {
+const {geminiImage} = require("./geminiImage");
+module.exports = function celebrationCartoon(admin, secret, geminiSecret) {
+  return onCall({secrets:[secret,geminiSecret].filter(Boolean),cors:true,timeoutSeconds:180,memory:"512MiB",maxInstances:3}, async request => {
     if (!request.auth) throw new HttpsError("unauthenticated","Sign in first.");
     const id = request.data?.experienceId;
     if (typeof id !== "string" || !id || id.includes("/")) throw new HttpsError("invalid-argument","Experience required.");
@@ -18,17 +19,26 @@ module.exports = function celebrationCartoon(admin, secret) {
     try {
       const bucket = admin.storage().bucket();
       const [buffer] = await bucket.file(portrait.storagePath).download();
-      const client = new OpenAI({apiKey:secret.value().trim()});
-      const file = await toFile(buffer,"portrait.png",{type:"image/png"});
       // A style transform, not a text-to-image guess: the model edits the organizer's own
       // uploaded photo, so the result stays recognizably that child rather than inventing one -
       // the opposite tradeoff from generateExperienceArtwork's generic scene illustrations.
       const prompt = "Turn this photo into a warm, joyful cartoon/caricature illustration for a birthday celebration poster background. Storybook style, soft rounded shapes, bright festive colors, a simple uncluttered background with a few balloons or confetti. Keep the same person recognizable but gently stylized, not photorealistic. No text, no logos, no watermark.";
-      const result = await client.images.edit({model:"gpt-image-1",image:file,prompt,size:"1024x1024",n:1});
-      const b64 = result.data?.[0]?.b64_json;
-      if (!b64) throw new Error("Empty image");
-      const path = `experiences/${id}/artwork/cartoon-${randomUUID()}.png`, token = randomUUID();
-      await bucket.file(path).save(Buffer.from(b64,"base64"),{contentType:"image/png",metadata:{cacheControl:"private,max-age=86400",metadata:{firebaseStorageDownloadTokens:token}}});
+      // OpenAI first, Gemini (editing the same uploaded photo) if OpenAI fails for any reason.
+      let b64 = null, mimeType = "image/png";
+      try {
+        const client = new OpenAI({apiKey:secret.value().trim()});
+        const file = await toFile(buffer,"portrait.png",{type:"image/png"});
+        const result = await client.images.edit({model:"gpt-image-1",image:file,prompt,size:"1024x1024",n:1});
+        b64 = result.data?.[0]?.b64_json || null;
+        if (!b64) throw new Error("Empty image");
+      } catch (openaiErr) {
+        console.error("OpenAI cartoon failed, trying Gemini", openaiErr.message);
+        const g = await geminiImage({apiKey:geminiSecret?.value?.().trim(), prompt, image:buffer, aspectRatio:"1:1"});
+        b64 = g.b64; mimeType = g.mimeType;
+      }
+      const ext = mimeType.includes("jpeg") ? "jpg" : mimeType.includes("webp") ? "webp" : "png";
+      const path = `experiences/${id}/artwork/cartoon-${randomUUID()}.${ext}`, token = randomUUID();
+      await bucket.file(path).save(Buffer.from(b64,"base64"),{contentType:mimeType,metadata:{cacheControl:"private,max-age=86400",metadata:{firebaseStorageDownloadTokens:token}}});
       const url = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
       const oldPath = portrait.cartoonStoragePath;
       await db.runTransaction(async tx => {

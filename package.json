@@ -1,6 +1,6 @@
 {
   "name": "morivo-mvp",
-  "version": "1.7.5",
+  "version": "1.7.6",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
