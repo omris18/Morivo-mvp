@@ -59,7 +59,7 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
     console.log(`  join screen: "${joinText.replace(/\s+/g, " ").slice(0, 120)}"`);
     if (joinText.length < 20) fail(where, "join link shows an empty page");
     await page.screenshot({ path: `${out}/${device}-${locale}-join.png`, fullPage: true });
-    for (const path of ["/privacy", "/terms"]) {
+    for (const path of ["/privacy", "/terms", "/account-deletion"]) {
       const r = await page.goto(`${base}${path}?lang=${locale.slice(0, 2)}`, { waitUntil: "load" });
       await page.waitForTimeout(800);
       if (!r || r.status() >= 400) { fail(where, `${path} answered HTTP ${r?.status()}`); continue; }
