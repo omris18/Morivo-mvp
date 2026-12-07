@@ -21,7 +21,9 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    page.on("console", m => { if (m.type() === "error" && !/favicon|ERR_BLOCKED_BY_CLIENT/.test(m.text())) errors.push(m.text().slice(0, 200)); });
+    page.on("console", m => { if (m.type() === "error" && !/favicon|ERR_BLOCKED_BY_CLIENT|Failed to load resource/.test(m.text())) errors.push(m.text().slice(0, 200)); });
+    // Name the exact address of anything that fails to load (the console message doesn't).
+    page.on("response", r => { if (r.status() >= 400 && !/favicon/.test(r.url())) errors.push(`HTTP ${r.status()} ${r.request().method()} ${r.url().slice(0, 160)}`); });
     const res = await page.goto(base, { waitUntil: "load", timeout: 60000 });
     if (!res || res.status() >= 400) { fail(where, `site answered HTTP ${res?.status()} (deployment protection or outage)`); await ctx.close(); continue; }
     await page.waitForTimeout(2500);
@@ -51,8 +53,9 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
     }
     // Participant join screen with an unknown code: must render a form or a clear message, not crash.
     await page.goto(`${base}/?join=SMOKETEST`, { waitUntil: "load" });
-    await page.waitForTimeout(2500);
-    const joinText = (await page.locator("body").innerText()).trim();
+    let joinText = "";
+    for (let t = 0; t < 12 && joinText.length < 20; t++) { await page.waitForTimeout(1000); joinText = (await page.locator("body").innerText()).trim(); }
+    console.log(`  join screen: "${joinText.replace(/\s+/g, " ").slice(0, 120)}"`);
     if (joinText.length < 20) fail(where, "join link shows an empty page");
     await page.screenshot({ path: `${out}/${device}-${locale}-join.png`, fullPage: true });
     for (const path of ["/privacy", "/terms"]) {
