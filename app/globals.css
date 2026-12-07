@@ -1290,8 +1290,24 @@ body .aiCreate .stepNavBtns .primary{flex:1.6}
 .routeJourneyMap.hasRouteArt{background:#11182a}
 .routeJourneyMap>.routeArt{position:absolute;z-index:0;top:0;left:0;right:0;width:100%;aspect-ratio:3/2;max-height:100%;background-size:cover;background-position:center 35%;background-repeat:no-repeat;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 58%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 58%,transparent 100%)}
 .routeJourneyMap>.routeArt:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,24,42,.22) 0,rgba(17,24,42,.38) 60%,rgba(17,24,42,.6) 100%)}
-@media(min-width:1100px){.routeJourneyMap>.routeArt{aspect-ratio:16/9}}
-@media(max-width:600px){.routeJourneyMap>.routeArt{aspect-ratio:4/3}}
+@media(min-width:1100px){.routeJourneyMap>.routeArt{aspect-ratio:16/9}.routeJourneyMap.hasRouteArt{--art-ratio:.5625}}
+@media(max-width:600px){.routeJourneyMap>.routeArt{aspect-ratio:1/1}.routeJourneyMap.hasRouteArt{--art-ratio:1}}
 .hasRouteArt .routeMapLegend{width:fit-content;max-width:100%;padding:6px 12px;border-radius:999px;background:rgba(17,24,42,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#f3f4f9}
 .hasRouteArt .routeMapLegend *{color:#f3f4f9}
 .hasRouteArt .routeDayGroup header>span:not(.routeDayBadge){text-shadow:0 1px 3px rgba(0,0,0,.7)}
+/* The picture is the hero: the first stops start below its clear part, and every card is
+   frosted glass so the picture shows through wherever they overlap. Pure display - existing
+   trips get it as is. Percent margins follow the map's width, like the picture's height. */
+.routeJourneyMap.hasRouteArt{--art-ratio:.6667}
+.hasRouteArt .routeDayGroup:first-of-type{margin-top:max(0px,calc(64% * var(--art-ratio) - 56px))}
+.hasRouteArt .routeMissionCircle{-webkit-backdrop-filter:blur(7px) saturate(1.25);backdrop-filter:blur(7px) saturate(1.25);border-color:rgba(255,255,255,.24)}
+.hasRouteArt .routeMissionCircle:not(.isDone):not(.isCurrent):not(.isNext){background:rgba(18,23,41,.5)}
+.hasRouteArt .routeMissionCircle b,.hasRouteArt .routeMissionCircle .circleNumber{text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.hasRouteArt .routeMissionCircle small{color:#dfe3ee}
+.hasRouteArt .routeDayGroup+.routeDayGroup{border-top-color:rgba(255,255,255,.12)}
+.hasRouteArt .routeDayGroup header small{color:#e6e9f2;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+@media(max-width:600px){
+ .hasRouteArt .routeDayGroup:first-of-type{margin-top:max(0px,calc(70% * var(--art-ratio) - 44px))}
+ .hasRouteArt .routeMapLegend{flex-wrap:nowrap;gap:9px;padding:5px 10px;font-size:10.5px;white-space:nowrap;margin-bottom:12px}
+ .hasRouteArt .routeMapLegend i{width:17px;height:17px;font-size:9px;margin-inline-end:3px}
+}
