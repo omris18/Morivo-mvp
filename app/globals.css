@@ -1311,12 +1311,35 @@ body .aiCreate .stepNavBtns .primary{flex:1.6}
  .hasRouteArt .routeMapLegend{flex-wrap:nowrap;gap:9px;padding:5px 10px;font-size:10.5px;white-space:nowrap;margin-bottom:12px}
  .hasRouteArt .routeMapLegend i{width:17px;height:17px;font-size:9px;margin-inline-end:3px}
 }
-/* Participant map with the trip cartoon: the picture fills the map (cropped, never stretched),
-   the drawn grass/cloud decorations step aside and the stop cards turn into clearer glass. */
-.journeySvgMap.hasArt{background:#d9e6ee}
+/* Participant map. Stops are stacked by real height (ParticipantJourneyMap sets --stops-h), so
+   the map is exactly as tall as its stops and cards never overlap. */
+.journeySvgMap{container-type:inline-size;min-height:calc(var(--stops-h,560px) + 92px + 60px)}
+.journeySvgMap .routeSvg,.journeySvgMap .mapStopsLayer{top:92px;bottom:auto;height:var(--stops-h,560px)}
+/* With the trip cartoon: the WHOLE picture across the top at its true 3:2 shape (never cropped
+   to a sliver, never stretched), a soft blurred copy filling the rest, the stops below it. */
+/* The map's height comes from an in-flow spacer: container units (cqw) resolve against the map's
+   width only inside it, never on the map element itself. */
+.journeySvgMap.hasArt{background:#d9e6ee;min-height:0!important}
+.journeySvgMap>.journeySpacer{display:block;height:calc(var(--stops-h,560px) + 66.67cqw + 64px);pointer-events:none}
 .journeySvgMap.hasArt:before,.journeySvgMap.hasArt:after{display:none}
-.journeySvgMap>.journeyArt{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center 30%;background-repeat:no-repeat;pointer-events:none}
-.journeySvgMap>.journeyArt:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.06) 0,rgba(255,255,255,.12) 55%,rgba(255,255,255,.28) 100%)}
-.journeySvgMap.hasArt .mapStopCard{background:linear-gradient(145deg,rgba(255,255,255,.74),rgba(255,255,255,.52));box-shadow:0 12px 30px rgba(15,23,42,.22)}
-.journeySvgMap.hasArt .mapStop.future .mapStopCard{opacity:.86}
+.journeySvgMap>.journeyArt{position:absolute;inset:-30px;z-index:0;background-size:cover;background-position:center;filter:blur(22px) saturate(1.2);opacity:.55;transform:scale(1.05);pointer-events:none}
+.journeySvgMap>.journeyArtHero{position:absolute;z-index:0;top:0;left:0;right:0;width:100%;aspect-ratio:3/2;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 100%);mask-image:linear-gradient(to bottom,#000 78%,transparent 100%)}
+.journeySvgMap.hasArt .routeSvg,.journeySvgMap.hasArt .mapStopsLayer{top:calc(66.67cqw - 18px)}
+.journeySvgMap.hasArt .mapTitle{background:rgba(255,255,255,.6);padding-block:7px}
+.journeySvgMap.hasArt .mapStopCard{background:linear-gradient(145deg,rgba(255,255,255,.8),rgba(255,255,255,.6));box-shadow:0 12px 30px rgba(15,23,42,.2)}
+.journeySvgMap.hasArt .mapStop.future .mapStopCard{opacity:.9}
 .journeySvgMap.hasArt .routePath{stroke:rgba(255,255,255,.88)}
+/* A finished stop shrinks to a slim card - title, a check mark and a small "open" button
+   (photos can still be added later) - so the next stop is fully visible. */
+.journeySvgMap .mapStop.completed{width:58%;max-width:250px}
+.journeySvgMap .mapStop.completed .mapStopCard{padding:8px 10px;opacity:1}
+.journeySvgMap .mapStop.completed .mapStopActions,.journeySvgMap .mapStop.completed .destinationDays,.journeySvgMap .mapStop.completed .mapStopCopy small,.journeySvgMap .mapStop.completed .mapDayBadge{display:none}
+.journeySvgMap .mapStop.completed .mapStopIcon{font-size:17px}
+.journeySvgMap .mapStop.completed .mapStopCopy strong{font-size:11.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.journeySvgMap .mapStop.completed .mapStopCopy strong:before{content:"✓ ";color:#16a34a;font-weight:900}
+.journeySvgMap .mapReopen{flex:0 0 auto;margin-inline-start:4px;padding:5px 10px;min-height:28px}
+/* "What to do?" - the first thing a participant reads in every mission. */
+.missionPopupCard .missionActionBox{display:grid;gap:3px;margin:4px 0 12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#f3eeff,#eef4ff);border:1px solid #d9ccff;text-align:start}
+.missionPopupCard .missionActionBox>span{font-size:11px;font-weight:800;letter-spacing:.04em;color:#7d5cff}
+.missionPopupCard .missionActionBox>b{font-size:16px;line-height:1.35;color:#1a2233}
+.missionPopupCard .missionActionBox>small{font-size:13px;line-height:1.45;color:#3a4356}

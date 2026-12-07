@@ -27,26 +27,24 @@ export default function ParticipantJourneyMap({experience,flow,prog,idx,finished
   : destinationGroups;
  const groups=coordinationGroup?[coordinationGroup,...expandedGroups]:expandedGroups;
  const destinationLabel=singleDestination?(destinationGroups[0].label||experience.location||experience.name||""):"";
- // Stops are placed at evenly spaced heights (never following the curve's raw y), so two
- // stops can never land close enough to overlap regardless of how the decorative path winds.
- // X alternates left/right for the same "winding road" look without any collision risk.
- const n=groups.length;
- const points=groups.map((_,i)=>{
-  const t=n<=1?0.5:i/(n-1);
-  const y=12+t*76;
-  const x=n<=1?50:(i%2===0?38:62);
-  return {x,y};
- });
  const completedIds=prog.completedMissionIds||[];
+ // Stops are stacked by their real heights, so cards never overlap: a finished stop shrinks to a
+ // slim card (title, ✓ and a small "open" button to add photos later), which brings the next
+ // stop fully into view. X alternates left/right for the "winding road" look.
+ const n=groups.length,GAP=16;
+ const stopState=g=>g.missions.every(({m})=>completedIds.includes(m.id))?"completed":!finished&&g.missions.some(({i})=>i===idx)?"current":"future";
+ const stopHeight=g=>{const st=stopState(g);if(st==="completed")return 60;const rows=Math.ceil(g.missions.length/5);return 112+rows*34+(st==="current"?12:0)};
+ let acc=0;
+ const points=groups.map((g,i)=>{const h=stopHeight(g),y=acc+h/2;acc+=h+GAP;return {x:n<=1?50:(i%2===0?38:62),y}});
+ const stopsHeight=Math.max(360,acc-GAP);
  const activeGroupIndex=finished?groups.length:groups.findIndex(g=>g.missions.some(({i})=>i===idx));
  const progress=groups.length<=1?(finished?1:0):Math.max(0,Math.min(1,(finished?groups.length-1:activeGroupIndex)/Math.max(1,groups.length-1)));
  const statusText=finished?p.journeyComplete:p.missionOf(idx+1,flow.length);
- const mapHeight=Math.max(560,150+groups.length*105);
  function showMission(event,m,i,isActive){onOpenMission(m,isActive)}
  // The cartoon drawn for this trip (functions/experienceArtwork.js) - the same picture the organizer sees.
  const art=experience?.routeArtwork?.url||experience?.celebrationPortrait?.useAsBackground&&experience?.celebrationPortrait?.cartoonUrl||null;
- return <div className={"journeySvgMap"+(art?" hasArt":"")} style={{minHeight:mapHeight}}>
-  {art&&<div className="journeyArt" aria-hidden="true" style={{backgroundImage:`url("${art}")`}}/>}
+ return <div className={"journeySvgMap"+(art?" hasArt":"")} style={{"--stops-h":`${stopsHeight}px`}}>
+  {art&&<><div className="journeyArt" aria-hidden="true" style={{backgroundImage:`url("${art}")`}}/><div className="journeyArtHero" aria-hidden="true" style={{backgroundImage:`url("${art}")`}}/></>}
   <div className="mapTitle"><div><strong>{singleDestination?destinationLabel:L.movingBetweenStops}</strong><small>{statusText}</small></div><span>🗺️</span></div>
   <svg className="routeSvg" viewBox="0 0 600 820" preserveAspectRatio="none" aria-hidden="true">
    <defs><linearGradient id="participantProgressGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7c3aed"/><stop offset="55%" stopColor="#ec4899"/><stop offset="100%" stopColor="#f97316"/></linearGradient></defs>
@@ -57,9 +55,7 @@ export default function ParticipantJourneyMap({experience,flow,prog,idx,finished
   <div className="mapStopsLayer">
    {groups.map((g,gi)=>{
     const pos=points[gi];
-    const done=g.missions.every(({m})=>completedIds.includes(m.id));
-    const current=!finished&&g.missions.some(({i})=>i===idx);
-    const state=done?"completed":current?"current":"future";
+    const state=stopState(g);
     const hotel=g.missions.map(({m})=>m.hotel).find(Boolean);
     const gpsMission=g.missions.find(({m})=>Number.isFinite(m.lat)&&Number.isFinite(m.lng))?.m;
     const navHref=gpsMission?`https://www.google.com/maps/search/?api=1&query=${gpsMission.lat},${gpsMission.lng}`:hotel?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([hotel,g.destination||g.label].filter(Boolean).join(", "))}`:null;
@@ -68,12 +64,13 @@ export default function ParticipantJourneyMap({experience,flow,prog,idx,finished
     const defaultMission=(g.missions.find(({i})=>i===idx)||g.missions[0]).m;
     const defaultIndex=flow.findIndex(m=>m.id===defaultMission.id),defaultActive=defaultMission.id===flow[idx]?.id&&!finished;
     const openDefault=e=>showMission(e,defaultMission,defaultIndex,defaultActive);
-    return <div className={`mapStop ${state}`} key={g.key} style={{left:`${pos.x}%`,top:`${pos.y}%`}}>
+    return <div className={`mapStop ${state}`} key={g.key} style={{left:`${pos.x}%`,top:`${pos.y}px`}}>
      <div className="mapStopCard" role="button" tabIndex={0} onClick={openDefault} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDefault(e)}}}>
       {rangeText&&<span className="mapDayBadge">{rangeText}</span>}
       <div className="mapStopHead">
        <span className="mapStopIcon">{g.key==="coordination"?"🧭":g.missions.length===1?(typeIcons[g.missions[0].m.type]||"📍"):"📍"}</span>
        <div className="mapStopCopy"><strong>{g.label}</strong><small>{hotel||stopCaption}</small></div>
+       {state==="completed"&&<button type="button" className="mapMiniBtn mapReopen" onClick={e=>{e.stopPropagation();openDefault(e)}} aria-label={`${p.openMission}: ${g.label}`}>{p.openMission}</button>}
       </div>
       <div className="mapStopActions">
        {navHref&&<a className="mapMiniBtn" href={navHref} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}>📍 {p.navigate}</a>}
@@ -92,8 +89,9 @@ export default function ParticipantJourneyMap({experience,flow,prog,idx,finished
      </div>
     </div>;
    })}
+   {points[activeGroupIndex]&&!finished&&<div className="mapPlane" style={{left:`${points[activeGroupIndex].x}%`,top:`${points[activeGroupIndex].y}px`}}>✈️</div>}
   </div>
-  {points[activeGroupIndex]&&!finished&&<div className="mapPlane" style={{left:`${points[activeGroupIndex].x}%`,top:`${points[activeGroupIndex].y}%`}}>✈️</div>}
+  {art&&<div className="journeySpacer" aria-hidden="true"/>}
   <div className="mapLegend"><span className="done"><i></i>{tx(lang,"הושלם","Done")}</span><span className="now"><i></i>{tx(lang,"עכשיו","Now")}</span><span className="next"><i></i>{tx(lang,"עתידי","Upcoming")}</span></div>
 
  </div>;
