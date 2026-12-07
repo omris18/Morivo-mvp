@@ -1311,3 +1311,12 @@ body .aiCreate .stepNavBtns .primary{flex:1.6}
  .hasRouteArt .routeMapLegend{flex-wrap:nowrap;gap:9px;padding:5px 10px;font-size:10.5px;white-space:nowrap;margin-bottom:12px}
  .hasRouteArt .routeMapLegend i{width:17px;height:17px;font-size:9px;margin-inline-end:3px}
 }
+/* Participant map with the trip cartoon: the picture fills the map (cropped, never stretched),
+   the drawn grass/cloud decorations step aside and the stop cards turn into clearer glass. */
+.journeySvgMap.hasArt{background:#d9e6ee}
+.journeySvgMap.hasArt:before,.journeySvgMap.hasArt:after{display:none}
+.journeySvgMap>.journeyArt{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center 30%;background-repeat:no-repeat;pointer-events:none}
+.journeySvgMap>.journeyArt:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.06) 0,rgba(255,255,255,.12) 55%,rgba(255,255,255,.28) 100%)}
+.journeySvgMap.hasArt .mapStopCard{background:linear-gradient(145deg,rgba(255,255,255,.74),rgba(255,255,255,.52));box-shadow:0 12px 30px rgba(15,23,42,.22)}
+.journeySvgMap.hasArt .mapStop.future .mapStopCard{opacity:.86}
+.journeySvgMap.hasArt .routePath{stroke:rgba(255,255,255,.88)}

@@ -6,7 +6,7 @@ import { useEffect, useState, useRef } from "react";
 import { httpsCallable } from "firebase/functions";
 import QRCode from "qrcode";
 import { firebaseConfigured, functions } from "../lib/firebase";
-import { publishExperienceRemote, updateExperienceRemote, reorderExperienceRemote, uploadFamilyPhoto, removeFamilyPuzzle, reshuffleFamilyPuzzleLayout, createCheckoutSessionRemote } from "../lib/morivoData";
+import { publishExperienceRemote, generateExperienceArtworkRemote, updateExperienceRemote, reorderExperienceRemote, uploadFamilyPhoto, removeFamilyPuzzle, reshuffleFamilyPuzzleLayout, createCheckoutSessionRemote } from "../lib/morivoData";
 import LinkifiedText from "./LinkifiedText";
 import FamilyEditor from "./FamilyEditor";
 import FamilyAccommodation from "./FamilyAccommodation";
@@ -385,6 +385,9 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
     try {
       const result = await publishExperienceRemote(experience);
       if (result?.paymentRequired) { setPaymentInfo(result); return; }
+      // Participants see the trip cartoon on their map: make sure it matches the trip as published
+      // (cached server-side, so this costs nothing when the trip text hasn't changed).
+      if (!experience.visualTheme || experience.visualTheme === "auto") generateExperienceArtworkRemote(experience.id).catch(() => {});
 
       setPaymentInfo(null);
       setExperience({

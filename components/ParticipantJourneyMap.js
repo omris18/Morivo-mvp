@@ -43,7 +43,10 @@ export default function ParticipantJourneyMap({experience,flow,prog,idx,finished
  const statusText=finished?p.journeyComplete:p.missionOf(idx+1,flow.length);
  const mapHeight=Math.max(560,150+groups.length*105);
  function showMission(event,m,i,isActive){onOpenMission(m,isActive)}
- return <div className="journeySvgMap" style={{minHeight:mapHeight}}>
+ // The cartoon drawn for this trip (functions/experienceArtwork.js) - the same picture the organizer sees.
+ const art=experience?.routeArtwork?.url||experience?.celebrationPortrait?.useAsBackground&&experience?.celebrationPortrait?.cartoonUrl||null;
+ return <div className={"journeySvgMap"+(art?" hasArt":"")} style={{minHeight:mapHeight}}>
+  {art&&<div className="journeyArt" aria-hidden="true" style={{backgroundImage:`url("${art}")`}}/>}
   <div className="mapTitle"><div><strong>{singleDestination?destinationLabel:L.movingBetweenStops}</strong><small>{statusText}</small></div><span>🗺️</span></div>
   <svg className="routeSvg" viewBox="0 0 600 820" preserveAspectRatio="none" aria-hidden="true">
    <defs><linearGradient id="participantProgressGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7c3aed"/><stop offset="55%" stopColor="#ec4899"/><stop offset="100%" stopColor="#f97316"/></linearGradient></defs>
