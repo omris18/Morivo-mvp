@@ -1,0 +1,8 @@
+/* Hebrew texts for the iOS permission prompts (English ones are in Info.plist). */
+"CFBundleDisplayName" = "Morivo";
+"NSLocationWhenInUseUsageDescription" = "Morivo משתמשת במיקום רק כשאתם בוחרים בכך - כדי לקבוע את המקום של משימה או לאשר שהגעתם.";
+"NSMicrophoneUsageDescription" = "Morivo משתמשת במיקרופון כשאתם מצלמים סרטון למשימה.";
+"NSCameraUsageDescription" = "Morivo צריכה גישה למצלמה כדי שתוכלו לצלם תמונות וסרטונים למשימות ולסרוק קודי QR.";
+"NSPhotoLibraryUsageDescription" = "Morivo צריכה גישה לתמונות כדי שתוכלו לבחור תמונה למשימה ולספר הזיכרונות.";
+"NSPhotoLibraryAddUsageDescription" = "Morivo שומרת בגלריה את התמונות שצילמתם במהלך החוויה.";
+"NFCReaderUsageDescription" = "Morivo משתמשת ב-NFC כשאתם בוחרים לכתוב קישור של משימה על תג.";

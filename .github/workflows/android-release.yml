@@ -1,0 +1,86 @@
+name: Android release (Google Play)
+
+# Builds the signed App Bundle (.aab) that is uploaded to Google Play. Run it by hand (Actions
+# tab -> "Android release" -> Run workflow). Signing uses the upload key from two repository
+# secrets (see store/STORE_GUIDE_HE.md):
+#   ANDROID_KEYSTORE_BASE64   - the upload keystore file, base64-encoded
+#   ANDROID_KEYSTORE_PASSWORD - its password
+# Without them it still builds, unsigned - a check that the release build compiles, which also
+# runs whenever the Android project changes.
+# The repository is public, so the keystore itself never becomes an artifact; only the .aab
+# (the app people download anyway) is uploaded.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "android/**"
+      - "capacitor.config.json"
+      - ".github/workflows/android-release.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Build static web app
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
+          NEXT_PUBLIC_PUBLIC_URL: ${{ vars.NEXT_PUBLIC_PUBLIC_URL }}
+        run: npm run build
+      - name: Copy web app into the Android project
+        run: npx cap sync android
+      - name: Write the upload key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+            echo "MORIVO_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Signing with the upload key."
+          else
+            echo "::warning::No upload key secrets - building an unsigned bundle (fine as a check; Google Play needs a signed one)."
+          fi
+      - name: Build the App Bundle
+        working-directory: android
+        env:
+          MORIVO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MORIVO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+      - name: Check the bundle
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          ls -la "$AAB"
+          if [ -n "$MORIVO_KEYSTORE_FILE" ]; then jarsigner -verify "$AAB" | tail -1; fi
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - name: Upload the bundle
+        if: env.MORIVO_KEYSTORE_FILE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: morivo-play-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14

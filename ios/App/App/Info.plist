@@ -61,7 +61,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
@@ -88,5 +88,10 @@
 	<string>Morivo needs photo library access so you can choose a photo for your mission memories.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Morivo saves the photos you capture during an experience to your photo library.</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>Morivo uses NFC when you choose to write a mission link onto a tag.</string>
+	<!-- Only standard HTTPS (exempt) - answers App Store Connect's export compliance question. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

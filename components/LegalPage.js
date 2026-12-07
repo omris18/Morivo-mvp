@@ -1,6 +1,8 @@
 "use client";
 import {useEffect,useState} from "react";
-import {PRIVACY,TERMS,LEGAL_UPDATED} from "../lib/legalText";
+import {PRIVACY,TERMS,DELETION,LEGAL_UPDATED} from "../lib/legalText";
+
+const DOCS={privacy:PRIVACY,terms:TERMS,"account-deletion":DELETION};
 
 // The contact address is configured per deployment (Vercel env var), not hard-coded here.
 const CONTACT=process.env.NEXT_PUBLIC_CONTACT_EMAIL||"";
@@ -17,9 +19,8 @@ export default function LegalPage({kind}){
  const [lang,setLang]=useState(null);
  useEffect(()=>{setLang(pickLang())},[]);
  if(!lang)return <main className="legalPage"/>;
- const doc=(kind==="terms"?TERMS:PRIVACY)[lang==="he"?"he":"en"],he=lang==="he";
- const other=kind==="terms"?"privacy":"terms";
- const otherTitle=(kind==="terms"?PRIVACY:TERMS)[he?"he":"en"].title;
+ const he=lang==="he",doc=(DOCS[kind]||PRIVACY)[he?"he":"en"];
+ const others=Object.keys(DOCS).filter(k=>k!==kind);
  const date=(()=>{const [y,m,d]=LEGAL_UPDATED.split("-").map(Number);try{return new Date(y,m-1,d).toLocaleDateString(he?"he-IL":"en-GB",{day:"numeric",month:"long",year:"numeric"})}catch{return LEGAL_UPDATED}})();
  const switchTo=l=>{setLang(l);try{const u=new URL(window.location.href);u.searchParams.set("lang",l);window.history.replaceState(null,"",u)}catch{}};
  return <main className="legalPage" dir={he?"rtl":"ltr"} lang={he?"he":"en"}>
@@ -42,7 +43,7 @@ export default function LegalPage({kind}){
    <section className="legalContact">
     <p>{CONTACT?<>{doc.contact} <a href={`mailto:${CONTACT}`} dir="ltr">{CONTACT}</a></>:doc.contactFallback}</p>
    </section>
-   <footer><a href={`/${other}`}>{otherTitle}</a><a href="/">{he?"חזרה ל-Morivo":"Back to Morivo"}</a></footer>
+   <footer>{others.map(k=><a key={k} href={`/${k}`}>{DOCS[k][he?"he":"en"].title}</a>)}<a href="/">{he?"חזרה ל-Morivo":"Back to Morivo"}</a></footer>
   </article>
  </main>;
 }

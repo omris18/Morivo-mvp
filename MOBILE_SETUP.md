@@ -51,15 +51,9 @@ present:
 1. Install [Android Studio](https://developer.android.com/studio).
 2. `npx cap open android` — opens `android/` in Android Studio.
 3. Let Gradle sync, then Run on a device/emulator to test.
-4. Replace the placeholder launcher icons in
-   `android/app/src/main/res/mipmap-*` with real Morivo branding
-   (Android Studio's Image Asset tool does this for you from a single
-   source image).
-5. For a Play Store build: Android Studio → Build → Generate Signed App
-   Bundle, with your own keystore (back it up — losing it means you can
-   never update the app again under the same listing).
-6. You'll need a Google Play Console developer account (one-time fee)
-   to publish.
+4. Play Store builds don't need Android Studio: the "Android release (Google
+   Play)" workflow builds the signed App Bundle from GitHub secrets - see
+   `store/STORE_GUIDE_HE.md`.
 
 ## iOS
 
@@ -69,14 +63,12 @@ The `ios/` folder is already scaffolded and ready to open there.
 1. On a Mac: `npx cap open ios` — opens `ios/App/App.xcodeproj` in Xcode.
 2. Set your Team under Signing & Capabilities (needs an Apple Developer
    Program membership, paid annually, to run on a real device or submit).
-3. Replace the placeholder app icon set in
-   `ios/App/App/Assets.xcassets/AppIcon.appiconset` with real branding.
-4. Run on a simulator or device to test.
-5. Product → Archive, then distribute via App Store Connect to submit.
+3. Run on a simulator or device to test.
 
-If you don't own a Mac, a cloud CI runner with macOS (GitHub Actions
-macOS runners, Codemagic, Bitrise) can build and even submit the iOS app
-without you owning Apple hardware.
+No Mac is needed to ship: "iOS build check" compiles the app on a GitHub
+macOS runner on every iOS change, and "iOS release (TestFlight / App
+Store)" archives, signs (Apple cloud signing through an App Store Connect
+API key) and uploads it - see `store/STORE_GUIDE_HE.md`.
 
 ## Already handled in the web app for store-readiness
 
@@ -92,19 +84,19 @@ without you owning Apple hardware.
   (`NSCameraUsageDescription` etc.) — without these, iOS kills the app
   the moment a photo mission tries to open the camera/photo picker.
 
-## Still outstanding before a real store submission
+## Store readiness
 
-- **Real app icon and splash screen** — currently Capacitor's default
-  placeholder graphics. Needs your actual Morivo branding.
-- **Bundle identifier** — currently `com.morivo.app` in
-  `capacitor.config.json` (and mirrored into both native projects at
-  `cap add` time). Change it before your first store submission if you
-  want something else; it's essentially impossible to change after
-  you've published under an id.
-- **Privacy Policy URL** — both stores require one before you can
-  publish, since Morivo collects names, photos and location-adjacent
-  activity data.
-- **Push notifications, deep links (join codes), native Camera plugin**
-  — not wired up yet; today the app uses a plain HTML file input for
-  photo capture, which works fine inside the Capacitor WebView but is
-  a candidate to upgrade later for a more native capture experience.
+Everything up to paying for the developer accounts is done - the full
+step-by-step (Hebrew) is `store/STORE_GUIDE_HE.md`, listing texts are
+`store/LISTING.md`, privacy questionnaire answers `store/PRIVACY_ANSWERS.md`,
+screenshots and graphics `store/screenshots/` and `store/graphics/`.
+
+- Icons and launch screens are generated from the Morivo logo by
+  `node marketing/src/render_app_assets.js` - rerun it after a logo change.
+- Versions: Android's `build.gradle` reads `package.json`; iOS gets it from
+  `node scripts/sync-native-version.js` (part of `npm run cap:sync` and the
+  iOS workflows). Build number = major×1000000 + minor×1000 + patch.
+- Android back button: `lib/nativeBack.js`.
+- Not yet native: push notifications (web push is hidden inside the app),
+  App Check providers (Play Integrity / App Attest) - don't enforce App
+  Check before those exist, or the apps stop working.

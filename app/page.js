@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {BookingProvider} from "../components/BookingLink";
 import Sidebar from "../components/Sidebar";
 import ScreenGuidance from "../components/ScreenGuidance";
@@ -20,6 +20,7 @@ import { firebaseConfigured, auth } from "../lib/firebase";
 import { onIdTokenChanged } from "firebase/auth";
 import { ensureUser, subscribeExperiences, subscribeExperience, completeGoogleRedirect } from "../lib/morivoData";
 import { listenForForegroundPush } from "../lib/push";
+import { installNativeBack } from "../lib/nativeBack";
 import { STRINGS, getDir, COUNTRY_FLAGS, detectInitialLang } from "../lib/i18n";
 import {tx} from "../lib/i18n";
 
@@ -120,6 +121,11 @@ export default function Home(){
    const unsub=listenForForegroundPush();
    return unsub;
  },[]);
+
+ // Android back button in the installed app (lib/nativeBack.js).
+ const viewRef=useRef(view);
+ viewRef.current=view;
+ useEffect(()=>installNativeBack({getView:()=>viewRef.current,setView}),[]);
 
  useEffect(()=>{
    if(!firebaseConfigured || !activeId) return;
