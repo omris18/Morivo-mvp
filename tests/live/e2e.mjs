@@ -167,7 +167,11 @@ try {
       await org.screenshot({ path: `${out}/09-runtime.png`, fullPage: true });
       const text = await org.locator("main").innerText();
       if (!/Noa/.test(text)) throw new Error("participant Noa not shown in Runtime");
-      return "Noa listed";
+      // The trip illustration is drawn in the background when the route is first opened.
+      let art = null;
+      for (let i = 0; i < 40 && !art; i++) { art = await org.locator(".routeArt").first().evaluate(el => ({ url: getComputedStyle(el).backgroundImage.slice(5, 120), size: getComputedStyle(el).backgroundSize, w: el.clientWidth, h: el.clientHeight })).catch(() => null); if (!art) await org.waitForTimeout(3000); }
+      if (art) { await org.locator(".routeJourneyMap").first().screenshot({ path: `${out}/09b-route-art.png` }); console.log(`  route illustration: ${JSON.stringify(art)}`); }
+      return `Noa listed; trip illustration ${art ? `shown ${art.w}x${art.h}, ${art.size}` : "NOT shown within 2 minutes"}`;
     });
 
     await step("memory book shows the uploaded photos (desktop)", async () => {

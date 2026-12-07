@@ -1285,3 +1285,13 @@ body .aiCreate .stepNavBtns .primary{flex:1.6}
 .sidebarLegal a:hover{color:#e5e7f0;text-decoration:underline}
 .mobileNavLegend .sidebarLegal{justify-content:center;padding:10px 4px 2px;border-top:1px solid rgba(255,255,255,.08);margin-top:6px}
 .mobileNavLegend .sidebarLegal a{padding:6px 8px;font-size:12px}
+/* Trip illustration on the route map: a 3:2 picture across the top, cropped (never stretched)
+   with background-size: cover, fading into the map so stops stay readable on any screen. */
+.routeJourneyMap.hasRouteArt{background:#11182a}
+.routeJourneyMap>.routeArt{position:absolute;z-index:0;top:0;left:0;right:0;width:100%;aspect-ratio:3/2;max-height:100%;background-size:cover;background-position:center 35%;background-repeat:no-repeat;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 58%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 58%,transparent 100%)}
+.routeJourneyMap>.routeArt:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,24,42,.22) 0,rgba(17,24,42,.38) 60%,rgba(17,24,42,.6) 100%)}
+@media(min-width:1100px){.routeJourneyMap>.routeArt{aspect-ratio:16/9}}
+@media(max-width:600px){.routeJourneyMap>.routeArt{aspect-ratio:4/3}}
+.hasRouteArt .routeMapLegend{width:fit-content;max-width:100%;padding:6px 12px;border-radius:999px;background:rgba(17,24,42,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#f3f4f9}
+.hasRouteArt .routeMapLegend *{color:#f3f4f9}
+.hasRouteArt .routeDayGroup header>span:not(.routeDayBadge){text-shadow:0 1px 3px rgba(0,0,0,.7)}
