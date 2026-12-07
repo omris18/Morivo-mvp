@@ -10,17 +10,19 @@ import {tx} from "../lib/i18n";
 // "2026-07-05" -> "Jul 5, 2026" / "5 ביולי 2026", read as a calendar date (no time-zone shift).
 function tripDateLabel(iso,lang){const [y,m,d]=String(iso).split("-").map(Number);if(!y||!m||!d)return iso;try{return new Date(y,m-1,d).toLocaleDateString(lang,{day:"numeric",month:"short",year:"numeric"})}catch{return iso}}
 
-export default function Dashboard({experience,experiences,setView,openExperience,startAICreate,activeId,setActiveId,t,lang,isMaster=false}){
+export default function Dashboard({experience,experiences,setExperience,setView,openExperience,startAICreate,activeId,setActiveId,t,lang,isMaster=false}){
  const he=lang==="he";
  function goToCategory(view){
    if(activeId) setView(view);
    else document.getElementById("yourExperiencesList")?.scrollIntoView({behavior:"smooth",block:"start"});
  }
  const [deletingId,setDeletingId]=useState(null);
+ // Trips deleted here stay hidden even if the open trip is still held in memory (see rows below).
+ const [deletedIds,setDeletedIds]=useState([]);
  const [stats,setStats]=useState({participants:0,missionsCompleted:0,memoriesCreated:0});
  const [search,setSearch]=useState("");
  const [statusFilter,setStatusFilter]=useState("all");
- const rows=experiences?.length ? experiences : experience?.id?[experience]:[];
+ const rows=(experiences?.length ? experiences : experience?.id?[experience]:[]).filter(x=>!deletedIds.includes(x.id));
  const d=t.dashboard;
  function statusOf(x){return x.paused?"paused":x.status==="live"?"live":"draft"}
  const statusLabel={all:d.filterAll,live:d.filterLive,draft:d.filterDraft,paused:d.filterPaused};
@@ -42,7 +44,13 @@ export default function Dashboard({experience,experiences,setView,openExperience
    e.stopPropagation();
    if(!window.confirm(d.confirmDelete(x.name||"")))return;
    setDeletingId(x.id);
-   try{await deleteExperienceRemote(x);if(activeId===x.id)setActiveId(null)}
+   try{
+    await deleteExperienceRemote(x);
+    setDeletedIds(ids=>[...ids,x.id]);
+    if(activeId===x.id)setActiveId(null);
+    // Without this, deleting the only (and open) trip showed it again as the empty-list fallback.
+    if(experience?.id===x.id)setExperience?.({id:null,name:"",type:"",location:"",people:0,story:"",flow:[],status:"draft",joinCode:""});
+   }
    catch(err){showToast(err.message)}finally{setDeletingId(null)}
  }
 
