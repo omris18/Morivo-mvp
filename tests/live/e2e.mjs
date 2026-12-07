@@ -232,9 +232,15 @@ try {
     const del = org.locator("main button.danger").first();
     await del.waitFor({ timeout: 20000 });
     const before = await org.locator("main button.danger").count();
+    const calls = [];
+    org.on("response", r => { if (/cloudfunctions|firestore\.googleapis/.test(r.url()) && r.request().method() === "POST") calls.push(`${r.status()} ${r.url().split("/").pop().split("?")[0].slice(0, 40)}`); });
+    console.log(`  dashboard: ${before} delete button(s); clicking "${(await del.innerText()).trim()}" (enabled: ${await del.isEnabled()})`);
+    console.log(`  cards: ${(await org.locator(".experienceInfo h3").allInnerTexts()).join(" / ")}`);
     await del.click();
     for (let i = 0; i < 30; i++) { await org.waitForTimeout(1000); if ((await org.locator("main button.danger").count()) < before) return "deleted"; }
     await org.screenshot({ path: `${out}/99-delete-failed.png`, fullPage: true });
+    console.log(`  requests after the click: ${calls.slice(0, 12).join(", ") || "none"}`);
+    console.log(`  cards now: ${(await org.locator(".experienceInfo h3").allInnerTexts()).join(" / ")}`);
     const toast = (await org.locator("[class*=toast], [role=status], [role=alert]").allInnerTexts().catch(() => [])).join(" | ").slice(0, 300);
     throw new Error(`the experience is still listed after delete${toast ? ` (message: ${toast})` : ""} - remove it by hand from the dashboard`);
   });
