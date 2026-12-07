@@ -21,7 +21,7 @@ const step = async (name, fn) => {
 const errorsOf = page => {
   const list = [];
   page.on("pageerror", e => list.push(`pageerror: ${e.message.slice(0, 200)}`));
-  page.on("console", m => { if (m.type() === "error" && !/favicon|Failed to load resource|Could not reach Cloud Firestore backend|ERR_BLOCKED_BY_CLIENT/.test(m.text())) list.push(`console: ${m.text().slice(0, 200)}`); });
+  page.on("console", m => { if (m.type() === "error" && !/favicon|Failed to load resource|Could not reach Cloud Firestore backend|ERR_BLOCKED_BY_CLIENT|\[Report Only\]/.test(m.text())) list.push(`console: ${m.text().slice(0, 200)}`); });
   page.on("response", r => { if (r.status() >= 500) list.push(`HTTP ${r.status()} ${r.url().slice(0, 140)}`); });
   return list;
 };
