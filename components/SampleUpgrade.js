@@ -27,6 +27,8 @@ export function LockedFeatures({ lang, lockedParts = 0, multiDay = false }) {
       tx(lang, "ציור שנוצר במיוחד מתוך הסיפור שלכם, ומלווה את המפה ואת הספר.", "A drawing made from your own story, on your map and in your book.")],
     ["📖", tx(lang, "ספר זיכרונות מעוצב אישית", "A personally designed memory book"),
       tx(lang, "כל התמונות, הסרטונים והמילים של כולם נאספים לבד לספר מעוצב, בלי לבחור ולסדר.", "Everyone's photos, videos and words gather by themselves into a designed book, no sorting needed.")],
+    ["✍️", tx(lang, "עריכת הספר המשפחתי בסוף הטיול", "Editing your family book after the trip"),
+      tx(lang, "בוחרים תמונות, משנים כיתובים ועיצוב, ו-AI כותב את הסיפור של הטיול במילים שלכם.", "Pick photos, change captions and design, and AI writes the story of your trip in your own words.")],
     ["💾", tx(lang, "זיכרון שנשאר לשנים", "A keepsake for years"),
       tx(lang, "הספר נשמר באתר, אפשר לשתף אותו בקישור עם כל המשפחה ולהוריד PDF להדפסה.", "The book stays on the site, can be shared with the whole family by link and downloaded as a PDF to print.")],
     ["📲", tx(lang, "פרסום וניהול בזמן אמת", "Publishing and live control"),
