@@ -13,11 +13,13 @@ export default function Account({user,t,isMaster=false,lang}){
  const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false);
  const [confirmDelete,setConfirmDelete]=useState(false),[deleting,setDeleting]=useState(false),[deleteError,setDeleteError]=useState("");
  const wrapRef=useRef(null);
+ // The sign-in / sign-up window is centred over the page (a portal), so Escape closes it here
+ // and a tap on the dimmed backdrop closes it there.
  useEffect(()=>{
   if(!open)return;
-  function onDocClick(e){ if(wrapRef.current&&!wrapRef.current.contains(e.target)) setOpen(false); }
-  document.addEventListener("click",onDocClick);
-  return ()=>document.removeEventListener("click",onDocClick);
+  function onKey(e){ if(e.key==="Escape") setOpen(false); }
+  document.addEventListener("keydown",onKey);
+  return ()=>document.removeEventListener("keydown",onKey);
  },[open]);
 
  if(!firebaseConfigured) return null;
@@ -72,31 +74,43 @@ export default function Account({user,t,isMaster=false,lang}){
    finally{ setBusy(false); }
  }
 
+ // Two clear doors: "Sign in" for people who already used Morivo (here or in an earlier
+ // experience), "Sign up" for new people - signing up keeps everything made as a guest.
+ const openAs=m=>{setMode(m);setError("");setOpen(true)};
+ const signUp=mode==="save";
  return <div className="accountWrap" ref={wrapRef}>
-  <button type="button" className="accountTrigger" aria-haspopup="true" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
-   {mode==="save"?a.saveAccount:a.signIn}
-  </button>
-  {open&&<section className="accountBar accountGuest accountPanel" aria-label={mode==="save"?a.saveAccount:a.signIn}>
+  <div className="accountDoors">
+   <button type="button" className="accountTrigger" aria-haspopup="dialog" onClick={()=>openAs("signin")}>{a.signIn}</button>
+   <button type="button" className="accountTrigger accountTriggerMain" aria-haspopup="dialog" onClick={()=>openAs("save")}>{tx(lang,"הרשמה","Sign up")}</button>
+  </div>
+  {open&&typeof document!=="undefined"&&createPortal(<div dir={getDir(lang)} className="accountOverlay" role="presentation" onClick={()=>!busy&&setOpen(false)}>
+  <section className="accountBar accountGuest accountPanel" role="dialog" aria-modal="true" aria-labelledby="account-panel-title" onClick={e=>e.stopPropagation()}>
+   <button type="button" className="accountPanelClose" aria-label={tx(lang,"סגירה","Close")} disabled={busy} onClick={()=>setOpen(false)}>✕</button>
    <div className="accountIntro">
     <span className="accountMark" aria-hidden="true">✦</span>
-    <span className="accountMessage">{mode==="save"?a.guestSession:a.signInExisting}</span>
-    <button className="accountSwitch" type="button" disabled={busy} onClick={()=>{setMode(mode==="save"?"signin":"save");setError("");}}>{mode==="save"?a.alreadyHaveAccount:a.newHere}</button>
+    <div>
+     <h3 id="account-panel-title">{signUp?tx(lang,"הרשמה","Sign up"):a.signIn}</h3>
+     <span className="accountMessage">{signUp?tx(lang,"חשבון חינמי: כל מה שיצרתם עד עכשיו נשמר בו, ואפשר להיכנס אליו מכל מכשיר.","A free account: everything you made so far is kept in it, and you can open it on any device."):tx(lang,"כבר הייתם ב-Morivo, באתר או באפליקציה? התחברו כדי לראות את החוויות שלכם.","Used Morivo before, on the site or in the app? Sign in to see your experiences.")}</span>
+    </div>
    </div>
    <form className="accountForm" onSubmit={submit}>
     <button className="accountGoogle" type="button" disabled={busy||nativeApp} onClick={google}>{a.continueGoogle}</button>
     {nativeApp&&<small className="accountGoogleHint">{a.googleUnavailableInApp}</small>}
+    <div className="accountOr"><span>{tx(lang,"או עם אימייל","or with email")}</span></div>
     <label className="accountField">
      <span>{a.email}</span>
      <input name="email" type="email" dir="ltr" autoComplete="email" placeholder={a.email} required disabled={busy} value={email} onChange={e=>setEmail(e.target.value)}/>
     </label>
     <label className="accountField">
      <span>{a.password}</span>
-     <input name="password" type="password" dir="ltr" autoComplete={mode==="save"?"new-password":"current-password"} placeholder={a.password} required disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/>
+     <input name="password" type="password" dir="ltr" autoComplete={signUp?"new-password":"current-password"} placeholder={a.password} required disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/>
     </label>
-    <button className="primary" type="submit" disabled={busy}>{busy?a.working:mode==="save"?a.saveAccount:a.signIn}</button>
+    <button className="primary" type="submit" disabled={busy}>{busy?a.working:signUp?tx(lang,"יצירת חשבון","Create account"):a.signIn}</button>
    </form>
    {error&&<p className="accountError" role="alert">{error}</p>}
+   <button className="accountSwitch" type="button" disabled={busy} onClick={()=>{setMode(signUp?"signin":"save");setError("");}}>{signUp?a.alreadyHaveAccount:a.newHere}</button>
    <p className="legalConsent">{tx(lang,"בהמשך אתם מאשרים את:","By continuing, you agree to:")} <a href={`/terms?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"תנאי השימוש","Terms of use")}</a> · <a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"מדיניות הפרטיות","Privacy policy")}</a></p>
-  </section>}
+  </section>
+  </div>,document.body)}
  </div>;
 }
