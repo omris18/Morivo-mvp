@@ -1,7 +1,7 @@
 // Run with Firebase Firestore + Storage emulators and @firebase/rules-unit-testing installed.
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
 const sdk=require('node:module').createRequire(require.resolve('@firebase/rules-unit-testing'));
-const {doc,setDoc,getDoc,collection,query,where,getDocs,updateDoc}=sdk('firebase/firestore');
+const {doc,setDoc,getDoc,collection,query,where,getDocs,updateDoc,deleteDoc}=sdk('firebase/firestore');
 const {ref,uploadBytes,getBytes}=sdk('firebase/storage');
 const fs=require('node:fs');
 (async()=>{
@@ -72,6 +72,10 @@ const fs=require('node:fs');
  await assertSucceeds(getDocs(collection(m1,'experiences/closed/messages')));
  await assertSucceeds(setDoc(doc(m1,'experiences/closed/events/e1'),{type:'x'}));
  await assertSucceeds(getDocs(collection(owner,'experiences/closed/participants')));
+ // Removing a participant goes through the server (removeParticipant), which also ends their
+ // device sessions - deleting only the record would free a place while they keep access.
+ await assertFails(deleteDoc(doc(owner,'experiences/closed/participants/m1')));
+ await assertFails(deleteDoc(doc(m1,'experiences/closed/participants/m1')));
  // Nobody can list every trip's join code; the organizer still sees their own.
  await assertFails(getDocs(collection(stranger,'publicExperiences')));
  await assertFails(getDoc(doc(stranger,'publicExperiences/CLOSED1')));

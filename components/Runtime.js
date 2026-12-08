@@ -56,8 +56,8 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
    finally{ setAddingRoster(false); }
  }
  async function removeRoster(entry){
-   if(!window.confirm(r.confirmRemoveRoster(entry.name)))return;
-   removeParticipantCode(entry.code).catch(e=>showToast(e.message));
+   if(!window.confirm(entry.participantId?txf(lang,"להסיר את {0} מהחוויה לגמרי? התמונות, התשובות וההתקדמות יימחקו, הקישור האישי יפסיק לעבוד והמקום יתפנה. אי אפשר לבטל את זה.","Remove {0} from the experience completely? Their photos, answers and progress will be deleted, their personal link will stop working and their place will be freed. This can't be undone.",entry.name):r.confirmRemoveRoster(entry.name)))return;
+   removeParticipantCode(entry.code,experience.id,entry.participantId).then(()=>showToast(tx(lang,"המשתתף הוסר לגמרי, והמקום שלו התפנה.","The participant was removed completely and their place is free again."),"success")).catch(e=>showToast(e.message));
  }
  async function writeTag(entry){
    if(!nfcWriteSupported())return showToast(r.nfcNotSupported);

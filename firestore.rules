@@ -91,7 +91,10 @@ service cloud.firestore {
         allow create: if false;
         allow update: if isParticipant(experienceId, uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pushToken']);
-        allow delete: if signedIn() && (request.auth.uid == uid || isExperienceOwner(experienceId));
+        // Only the removeParticipant function deletes a participant: it also removes their device
+        // sessions, links and content, so a removed person can't keep using the trip while their
+        // place is given to someone else.
+        allow delete: if false;
       }
 
       match /events/{eventId} {

@@ -76,6 +76,9 @@ function handler(admin) {
         joinedNow = (await tx.get(db.collection(`${base}/participants`).select())).size;
         const openInvites = codes.filter(c => !c.participantId && c.code !== selected?.code).length;
         if (seatsTaken(exp, joinedNow, openInvites) + 1 > participantLimit(exp)) throw new HttpsError('resource-exhausted', FULL_MESSAGE);
+        // Writing the experience makes two simultaneous joins for the last place conflict, so
+        // Firestore retries one of them and it sees the place is gone.
+        tx.update(expRef, { seatsUsed: joinedNow + (action === 'create' ? 0 : 1) });
       }
       const personalCode = selected?.code || freshCode;
       const resolvedName = person?.exists ? person.data().name : selected?.name || name;
@@ -93,7 +96,6 @@ function handler(admin) {
       if (!person?.exists) {
         tx.create(personRef, { uid: pid, name: resolvedName, team: family?.name||'Participants', ...(familyId?{familyId}:{}), points: 0, missions: 0, joinedAt: now });
         tx.create(db.collection(`${base}/events`).doc(), { type: 'join', uid: pid, text: `👋 ${resolvedName} joined the experience`, createdAt: now });
-        tx.update(expRef, { seatsUsed: Math.max(Number(exp.seatsUsed) || 0, joinedNow) + 1 });
       }
       if (action !== 'create') tx.set(sessionRef, { participantId: pid, ...(familyId?{familyId}:{}), updatedAt: now });
       return { ...(family?{familyId,familyName:family.name}:{}), experienceId: eid, uid: pid, name: resolvedName, personalCode, joinCode: exp.joinCode || '', code: personalCode };

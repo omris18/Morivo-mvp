@@ -57,11 +57,11 @@ function participantLimit(exp) {
   return MAX_PARTICIPANTS;
 }
 
-// Places taken: everyone who ever joined (seatsUsed only goes up, so removing a participant
-// and letting someone else in can't stretch a paid tier) plus personal invitations the
-// organizer created that nobody has used yet.
+// Places taken: the participants in the experience now plus personal invitations the organizer
+// created that nobody has used yet. Removing a participant (removeParticipant.js - server only,
+// and it erases every trace of them, so they can't keep using the trip) frees their place.
 function seatsTaken(exp, joinedNow = 0, openInvites = 0) {
-  return Math.max(Number(exp?.seatsUsed) || 0, joinedNow) + openInvites;
+  return joinedNow + openInvites;
 }
 
 // Still a sample: made in sample mode and not unlocked yet. `unlocked` is set only by the

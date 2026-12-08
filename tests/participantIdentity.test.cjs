@@ -68,8 +68,11 @@ const create=(name,participantId)=>request('owner',{action:'create',experienceId
  const oriJoin=await smallJoin('s3','Ori');assert.equal(oriJoin.personalCode,reserved.code);assert.equal(records.get('experiences/small').seatsUsed,2);
  assert.equal((await smallJoin('s1')).uid,s1.uid,'people who joined can always come back');
  assert.equal((await personal('s1-phone',s1.personalCode)).uid,s1.uid,'and on another device');
- records.delete(`experiences/small/participants/${s1.uid}`);
- await assert.rejects(smallJoin('s4','Gil'),e=>e.code==='resource-exhausted','removing someone does not free a paid place');
+ await assert.rejects(smallJoin('s4','Gil'),e=>e.code==='resource-exhausted','the experience is full');
+ records.delete(`experiences/small/participants/${s1.uid}`);records.delete('experiences/small/participantSessions/s1');records.delete('experiences/small/participantSessions/s1-phone');
+ for(const [k,v] of [...records])if(k.startsWith('participantCodes/')&&v.participantId===s1.uid)records.delete(k);
+ const gil=await smallJoin('s4','Gil');assert.notEqual(gil.uid,s1.uid,'a removed participant frees the place');
+ assert.equal((await smallJoin('s1')).needsName,true,'the removed device is not recognized any more');
  records.set('experiences/free',{ownerUid:'owner',status:'live',joinCode:'FREE1234'});records.set('publicExperiences/FREE1234',{experienceId:'free'});
  for(let i=0;i<60;i++)await request('f'+i,{action:'join',code:'FREE1234',name:'P'+i});
  await assert.rejects(request('f60',{action:'join',code:'FREE1234',name:'P60'}),e=>e.code==='resource-exhausted','unpaid experiences stop at the product maximum');

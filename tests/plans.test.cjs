@@ -33,7 +33,7 @@ assert.strictEqual(plans.participantLimit({}), plans.MAX_PARTICIPANTS);
 assert.strictEqual(plans.participantLimit({ paid: true, paidMaxParticipants: 6, adultsCount: 40 }), 6);
 assert.strictEqual(plans.participantLimit({ paid: true, people: 10 }), 15);
 assert.strictEqual(plans.participantLimit({ paidMaxParticipants: 500 }), plans.MAX_PARTICIPANTS);
-assert.strictEqual(plans.seatsTaken({ seatsUsed: 5 }, 3, 1), 6);
+assert.strictEqual(plans.seatsTaken({ seatsUsed: 5 }, 3, 1), 4); // removed participants free their place
 assert.strictEqual(plans.seatsTaken({}, 4, 0), 4);
 // The smallest tier leaves about 40 ILS after Israeli VAT (18%) and the store's 15%.
 assert.ok(Math.abs(plans.TIERS[0].priceIls / 1.18 * 0.85 - 40) < 0.5);
