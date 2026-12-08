@@ -107,7 +107,10 @@ jobs:
           if [ -f /tmp/vertex-missing ]; then
             gcloud projects add-iam-policy-binding morivo-mvp --member="serviceAccount:1018467228668-compute@developer.gserviceaccount.com" --role="roles/aiplatform.user" --condition=None >/dev/null && echo "Granted roles/aiplatform.user" || echo "::warning::Grant 'Vertex AI User' to 1018467228668-compute@developer.gserviceaccount.com in Google Cloud Console (IAM)."
           fi
-          # Which of the models the code tries actually answer on Vertex AI in this project.
+          # Which of the models the code tries answer on Vertex AI. This call goes out as the DEPLOY
+          # account, which may not call models (HTTP 403 "aiplatform.endpoints.predict" is then
+          # expected); it still shows the API is on and which models exist. The functions' own
+          # account is the one checked above ("Can call Vertex AI").
           TOKEN=$(gcloud auth print-access-token)
           for m in gemini-3.6-flash gemini-2.5-flash gemini-2.0-flash gemini-2.5-flash-image gemini-3-pro-image-preview; do
             code=$(curl -s -o /tmp/vx.json -w "%{http_code}" -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
