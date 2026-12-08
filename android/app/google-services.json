@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "1018467228668",
+    "project_id": "morivo-mvp",
+    "storage_bucket": "morivo-mvp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1018467228668:android:3f3a835752650ca5253079",
+        "android_client_info": {
+          "package_name": "com.morivo.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1018467228668-8eia29lsrfd55t8klqatf6ftkbb8kjr1.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAFRGIlJncXnY7ipRNhrl1bWhIYd5gx-XI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1018467228668-8eia29lsrfd55t8klqatf6ftkbb8kjr1.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1018467228668-mif90m6618bg7tc8sqqfgm56b4kl0aeq.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.morivo.app"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

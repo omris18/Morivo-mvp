@@ -54,6 +54,7 @@ jobs:
           APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/App.app"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleVersion' -c 'Print :ITSAppUsesNonExemptEncryption' "$APP/Info.plist"
           test -f "$APP/PrivacyInfo.xcprivacy"
+          test -f "$APP/GoogleService-Info.plist"
           test -f "$APP/he.lproj/InfoPlist.strings"
           test -f "$APP/Assets.car"
           test -f "$APP/public/index.html"
