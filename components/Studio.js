@@ -6,12 +6,13 @@ import { useEffect, useState, useRef } from "react";
 import { httpsCallable } from "firebase/functions";
 import QRCode from "qrcode";
 import { firebaseConfigured, functions } from "../lib/firebase";
-import { publishExperienceRemote, generateExperienceArtworkRemote, updateExperienceRemote, reorderExperienceRemote, uploadFamilyPhoto, removeFamilyPuzzle, reshuffleFamilyPuzzleLayout, createCheckoutSessionRemote } from "../lib/morivoData";
+import { generateFamilyPuzzleCartoonRemote, publishExperienceRemote, generateExperienceArtworkRemote, updateExperienceRemote, reorderExperienceRemote, uploadFamilyPhoto, removeFamilyPuzzle, reshuffleFamilyPuzzleLayout, createCheckoutSessionRemote } from "../lib/morivoData";
 import LinkifiedText from "./LinkifiedText";
 import FamilyEditor from "./FamilyEditor";
 import FamilyAccommodation from "./FamilyAccommodation";
 import familiesDomain from "../functions/families";
 import {SampleUpgradePanel} from "./SampleUpgrade";
+import {assignPuzzlePieces} from "../functions/puzzlePlan";
 import {isLockedSample,sampleFlow,SAMPLE_MISSION_LIMIT} from "../lib/plans";
 import ExperienceShare from "./ExperienceShare";
 import {showToast} from "../lib/toast";
@@ -34,7 +35,16 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
   const s = t.studio;
   const [puzzleFamily,setPuzzleFamily]=useState("");
   const puzzleFamilyId=experience.families?.find(f=>f.id===puzzleFamily)?.id||experience.families?.[0]?.id||null;
-  const {puzzle:familyPuzzle}=useFamilyPuzzle(experience,puzzleFamilyId);
+  const {puzzle:familyPuzzle,rawPuzzle}=useFamilyPuzzle(experience,puzzleFamilyId);
+  const [puzzleDrawing,setPuzzleDrawing]=useState(false);
+  // The uploaded family photo becomes a cartoon for the puzzle (functions/familyPuzzleCartoon.js).
+  async function drawPuzzle(){
+    if(!experience.id)return;
+    setPuzzleDrawing(true);setPuzzlePhotoError("");
+    try{await generateFamilyPuzzleCartoonRemote(experience.id,puzzleFamilyId)}
+    catch(err){setPuzzlePhotoError(tx(lang,"האיור לא הצליח הפעם. הפאזל משתמש בינתיים בתמונה עצמה, ואפשר לנסות שוב.","The illustration didn't work this time. The puzzle uses the photo for now - you can try again."))}
+    finally{setPuzzleDrawing(false)}
+  }
   const [titleDraft,setTitleDraft]=useState(experience.name||"");
   useEffect(()=>setTitleDraft(experience.name||""),[experience.id,experience.name]);
   useEffect(()=>{setPuzzlePhotoPreview(null);setPuzzlePhotoError("");setPuzzleShuffleError("")},[puzzleFamilyId]);
@@ -500,27 +510,34 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
           </>}
         </div>
 
-        <div className="familyPuzzleBox">
+        {locked?<p className="sampleLockLine"><span aria-hidden="true">🔒</span>{tx(lang,"פאזל משפחתי מאויר של 8 חלקים, בגרסה המלאה","An illustrated 8-piece family puzzle, in the full version")}</p>:<div className="familyPuzzleBox">
           <div className="tag">{s.familyPuzzleTag}</div>
           {experience.families?.length>0&&<label>{tx(lang,"הפאזל של המשפחה","Family puzzle")}<select value={puzzleFamilyId||""} disabled={puzzlePhotoSaving||puzzleRemoving||puzzleShuffling} onChange={e=>setPuzzleFamily(e.target.value)}>{experience.families.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>}
           <p className="rosterHint">{tx(lang,"בחרו תמונה לכל משפחה. החלקים ייחשפו אוטומטית עם ההתקדמות, או לפי מספרי חלקים שתשייכו למשימות. הפאזל יופיע בעמוד האחרון בספר.","Choose a photo for each family. Pieces reveal automatically with progress, or by piece numbers you assign to missions. The puzzle appears on the last book page.")}</p>
           {!experience.id&&<p className="quizNoCorrect">⚠ {tx(lang,"שמרו את החוויה כדי להעלות תמונה (החוויה עדיין לא קיבלה מזהה).","Save the experience first to upload a photo (it doesn't have an ID yet).")}</p>}
-          <label className="familyPuzzleUpload">{puzzlePhotoSaving?s.saving:familyPuzzle?.url?s.familyPuzzleReplace:s.familyPuzzleUpload}
+          <label className="familyPuzzleUpload">{puzzlePhotoSaving?s.saving:rawPuzzle?.url?s.familyPuzzleReplace:s.familyPuzzleUpload}
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!experience.id||puzzlePhotoSaving} onChange={async e=>{
               const file=e.target.files?.[0];if(!file)return;
               setPuzzlePhotoPreview(URL.createObjectURL(file));
               setPuzzlePhotoSaving(true);setPuzzlePhotoError("");
-              try{await uploadFamilyPhoto(experience.id,file,puzzleFamilyId)}catch(err){setPuzzlePhotoError(err.message)}finally{setPuzzlePhotoSaving(false);e.target.value=""}
+              let uploaded=false;try{await uploadFamilyPhoto(experience.id,file,puzzleFamilyId);uploaded=true}catch(err){setPuzzlePhotoError(err.message)}finally{setPuzzlePhotoSaving(false);e.target.value=""}
+              if(uploaded)drawPuzzle();
             }}/>
           </label>
-          {puzzlePhotoPreview&&!familyPuzzle?.url&&<div className="celebrationCartoonPreview">
+          {puzzlePhotoPreview&&!rawPuzzle?.url&&<div className="celebrationCartoonPreview">
             <img src={puzzlePhotoPreview} alt={s.familyPuzzleTag}/>
           </div>}
           {puzzlePhotoError&&<p className="quizNoCorrect">⚠ {puzzlePhotoError}</p>}
+          {!rawPuzzle?.url&&<p className="puzzleMissing" role="status">⚠ {familyPuzzle?tx(lang,"חסרה תמונה משפחתית. עד שתעלו אחת, הפאזל מורכב מאיור הטיול.","The family photo is missing. Until you upload one, the puzzle is made from the trip illustration."):tx(lang,"חסרה תמונה משפחתית, וחלקי הפאזל ריקים כרגע. העלו תמונה משפחתית כדי שהפאזל יתמלא.","The family photo is missing, so the puzzle pieces are empty for now. Upload a family photo to fill them.")}</p>}
+          {rawPuzzle?.url&&(rawPuzzle.cartoonUrl
+            ?<p className="rosterHint">🎨 {tx(lang,"הפאזל מורכב מאיור של התמונה המשפחתית.","The puzzle is made from an illustration of your family photo.")}</p>
+            :puzzleDrawing
+              ?<p className="sampleBuilding"><i aria-hidden="true"></i>{tx(lang,"מאיירים את התמונה המשפחתית... זה לוקח כדקה.","Illustrating your family photo... this takes about a minute.")}</p>
+              :<button type="button" onClick={drawPuzzle}>🎨 {tx(lang,"איור התמונה לפאזל","Illustrate the photo for the puzzle")}</button>)}
           {familyPuzzle?.url&&(()=>{
             const total=familyPuzzle.totalPieces||8,cols=4,rows=Math.ceil(total/cols);
             return <div className="celebrationCartoonBox">
-              <div className="familyPuzzleGrid studioPuzzlePreview" style={{gridTemplateColumns:`repeat(${cols},1fr)`,aspectRatio:`${cols}/${rows}`}}>
+              <div className="familyPuzzleGrid studioPuzzlePreview" style={{gridTemplateColumns:`repeat(${cols},1fr)`,"--tile-ar":(familyPuzzle.aspect||cols/rows)*rows/cols}}>
                 {Array.from({length:total},(_,gridIdx)=>gridIdx).map(gridIdx=>{
                   const n=pieceAtGridIndex(familyPuzzle.layout,total,gridIdx);
                   const col=gridIdx%cols,row=Math.floor(gridIdx/cols);
@@ -530,18 +547,27 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
                   </div>;
                 })}
               </div>
-              <button type="button" disabled={puzzleShuffling} onClick={async()=>{
+              {rawPuzzle?.url&&<><button type="button" disabled={puzzleShuffling} onClick={async()=>{
                 setPuzzleShuffling(true);setPuzzleShuffleError("");
                 try{await reshuffleFamilyPuzzleLayout(experience.id,total,puzzleFamilyId)}catch(err){setPuzzleShuffleError(err.message)}finally{setPuzzleShuffling(false)}
               }}>{puzzleShuffling?s.saving:s.shufflePuzzleBtn}</button>
               <button type="button" disabled={puzzleRemoving} onClick={async()=>{
                 setPuzzleRemoving(true);setPuzzleShuffleError("");
                 try{await removeFamilyPuzzle(experience.id,puzzleFamilyId);setPuzzlePhotoPreview(null)}catch(err){setPuzzleShuffleError(err.message)}finally{setPuzzleRemoving(false)}
-              }}>{puzzleRemoving?s.saving:s.familyPuzzleRemove}</button>
+              }}>{puzzleRemoving?s.saving:s.familyPuzzleRemove}</button></>}
               {puzzleShuffleError&&<p className="quizNoCorrect">⚠ {puzzleShuffleError}</p>}
             </div>;
           })()}
-        </div>
+          <div className="puzzleSplit">
+            <button type="button" disabled={flow.length===0} onClick={()=>{
+              const next=assignPuzzlePieces(flow,familyPuzzle?.totalPieces||8);
+              const placed=next.filter(m=>m.puzzlePiece).length;
+              persist({...experience,flow:next});
+              showToast(placed?txf(lang,"{0} חלקי הפאזל חולקו לאורך הטיול.","{0} puzzle pieces were spread along the trip.",placed):tx(lang,"יש מעט משימות, ולכן הפאזל ייחשף לפי ההתקדמות הכללית.","There are few missions, so the puzzle reveals with overall progress."),"success");
+            }}>🧩 {tx(lang,"חלוקה אוטומטית של החלקים למשימות","Spread the pieces over the missions")}</button>
+            <small>{tx(lang,"החלק הראשון ביום הראשון, האחרון ביום האחרון, והשאר מפוזרים לאורך הימים.","The first piece on day one, the last on the final day, the rest spread over the days.")}</small>
+          </div>
+        </div>}
 
         <p className="contextHint">{tx(lang,"בחרו תחנה קיימת מהרשימה כדי לערוך אותה, או הוסיפו משימה חדשה מהאפשרויות הבאות.","Select a stop below to edit it, or add a new mission using these options.")}</p>
         <div className="atomBar">

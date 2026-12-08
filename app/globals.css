@@ -457,7 +457,7 @@ button:active{transform:scale(.96)}
 .passportEmpty{color:#6b7688;font-size:13px;padding:18px 0}
 .familyPuzzleSection{margin-top:10px}
 .familyPuzzleGrid{display:grid;direction:ltr;gap:2px;border-radius:16px;overflow:hidden;border:2px solid rgba(125,92,255,.25);background:#e5e7eb}
-.puzzleTile{position:relative;aspect-ratio:1;overflow:hidden}
+.puzzleTile{position:relative;aspect-ratio:var(--tile-ar,1);overflow:hidden}
 .puzzleTileImage{position:absolute;inset:0;background-repeat:no-repeat;transition:filter .3s,opacity .3s,transform .3s}
 .puzzleTile.locked .puzzleTileImage{filter:blur(9px) grayscale(1);transform:scale(1.08);opacity:.3}
 .puzzleLock{position:absolute;inset:0;display:grid;place-items:center;background:rgba(30,41,59,.55);color:#fff;font-size:20px}

@@ -27,7 +27,7 @@ import LangSwitcher from "./LangSwitcher";
 import {isStampMission} from "../lib/stampMissions";
 import {unlockedPieces,gridIndexForPiece,pieceAtGridIndex} from "../lib/familyPuzzle";
 import {isMissionDayLocked,missionUnlockDate} from "../lib/experienceVisuals";
-import {tx,routeLabels,missionLabelsFor} from "../lib/i18n";
+import {tx,txf,routeLabels,missionLabelsFor} from "../lib/i18n";
 function formatStopDate(dateStr,lang){
  try{ return new Intl.DateTimeFormat(lang==="he"?"he-IL":lang,{day:"numeric",month:"short"}).format(new Date(dateStr+"T00:00:00")); }
  catch{ return dateStr; }
@@ -362,6 +362,9 @@ export default function Participant({experience,setExperience,setView,setActiveI
  {experience.paused&&!finished&&<div className="pausedBanner">⏸ {p.pausedByOrganizer}</div>}
  <div className="journeyProgressBar"><div className="journeyProgressFill" style={{width:`${progressPct}%`}}></div></div>
  <CoordinationPanel experience={experience} uid={uid} name={name} votes={locationVotes} lang={lang}/>
+ {familyPuzzle&&!finished&&(unlockedPuzzlePieces.size===0
+  ?<div className="puzzleIntro"><span aria-hidden="true">🧩</span><div><b>{tx(lang,"הפאזל המשפחתי","Your family puzzle")}</b><p>{txf(lang,"השלימו את המשימות לאורך הטיול כדי לחשוף את {0} החלקים של התמונה המשפחתית. התמונה המלאה תופיע בסוף ובספר הזיכרונות.","Complete the missions along the trip to reveal the {0} pieces of your family picture. The whole picture appears at the end and in the memory book.",puzzleTotal)}</p></div></div>
+  :<p className="puzzleIntroCompact">🧩 {txf(lang,"הפאזל המשפחתי: {0} מתוך {1} חלקים נחשפו","Family puzzle: {0} of {1} pieces revealed",unlockedPuzzlePieces.size,puzzleTotal)}</p>)}
  <ParticipantJourneyMap experience={experience} flow={flow} prog={prog} idx={idx} finished={finished} lang={lang} p={p} missionDayLocked={missionDayLocked} onOpenMission={(m,isActive)=>{
    if(isActive){setMissionPopupOpen(true);return}
    const doneAlready=(prog.completedMissionIds||[]).includes(m.id);
@@ -407,7 +410,7 @@ export default function Participant({experience,setExperience,setView,setActiveI
     const cols=4,rows=Math.ceil(puzzleTotal/cols);
     return <div className="familyPuzzleSection">
      <div className="passportStampsHead"><span>{p.familyPuzzleTitle}</span><small>{p.puzzlePiecesCount(unlockedPuzzlePieces.size,puzzleTotal)}</small></div>
-     <div className="familyPuzzleGrid" style={{gridTemplateColumns:`repeat(${cols},1fr)`,aspectRatio:`${cols}/${rows}`}}>
+     <div className="familyPuzzleGrid" style={{gridTemplateColumns:`repeat(${cols},1fr)`,"--tile-ar":(familyPuzzle.aspect||cols/rows)*rows/cols}}>
       {Array.from({length:puzzleTotal},(_,gridIdx)=>gridIdx).map(gridIdx=>{
        const n=pieceAtGridIndex(familyPuzzle.layout,puzzleTotal,gridIdx);
        const col=gridIdx%cols,row=Math.floor(gridIdx/cols);
@@ -426,7 +429,7 @@ export default function Participant({experience,setExperience,setView,setActiveI
    const cols=4,rows=Math.ceil(puzzleTotal/cols);
    const gridIdx=gridIndexForPiece(familyPuzzle.layout,puzzleTotal,flyingPiece);
    const col=gridIdx%cols,row=Math.floor(gridIdx/cols);
-   return <div className="puzzleFlyPiece" style={{backgroundImage:`url(${familyPuzzle.url})`,backgroundSize:`${cols*100}% ${rows*100}%`,backgroundPosition:`${cols>1?col/(cols-1)*100:0}% ${rows>1?row/(rows-1)*100:0}%`}}/>;
+   return <div className="puzzleFlyPiece" style={{height:Math.round(82/((familyPuzzle.aspect||cols/rows)*rows/cols)),backgroundImage:`url(${familyPuzzle.url})`,backgroundSize:`${cols*100}% ${rows*100}%`,backgroundPosition:`${cols>1?col/(cols-1)*100:0}% ${rows>1?row/(rows-1)*100:0}%`}}/>;
  })(),document.body)}
  {confettiKey>0&&<Confetti key={confettiKey}/>}
  {albumOpen&&typeof document!=="undefined"&&createPortal(<div dir={dir} className="missionPopupOverlay" role="presentation" onClick={()=>setAlbumOpen(false)}><div className="missionPopupCard albumCard" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><button type="button" className="missionPopupClose" aria-label={tx(lang,"סגירה","Close")} onClick={()=>setAlbumOpen(false)}>×</button>
@@ -443,7 +446,7 @@ export default function Participant({experience,setExperience,setView,setActiveI
   <p className="participantInstruction">{p.helpText3}</p>
   <button className="primary" onClick={()=>setHelpOpen(false)}>{p.helpGotIt}</button>
  </div></div>,document.body)}
- {missionPopupOpen&&mission&&!finished&&typeof document!=="undefined"&&createPortal(<div dir={dir} className="missionPopupOverlay" role="presentation" onClick={()=>setMissionPopupOpen(false)}><div className="missionPopupCard" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><button type="button" className="missionPopupClose" aria-label={tx(lang,"סגירה","Close")} onClick={()=>setMissionPopupOpen(false)}>×</button>{mission.day?<div className="missionPopupBadge">{mission.day}</div>:null}{popupMeta(mission,lang)&&<div className="missionPopupMeta">{popupMeta(mission,lang)}</div>}<div className="missionType">{missionLabelsFor(lang)[mission.type]||mission.type}</div><h3>{mission.title}</h3><div className="missionActionBox"><span>{tx(lang,"מה עושים?","What to do")}</span><b>{missionAction(mission,lang,tx)}</b>{mission.summary&&mission.summary!==mission.text&&<small dir="auto">{mission.summary}</small>}</div><p className="participantInstruction">{participantHint(mission,lang,tx)}</p><p><LinkifiedText text={mission.text}/></p>{mission.hotel&&<div className="journeyStopHotel">🏨 {mission.hotel}</div>}{navUrl(mission)&&<a className="journeyNavigateBtn" href={navUrl(mission)} target="_blank" rel="noopener noreferrer">🧭 {p.navigate}</a>}
+ {missionPopupOpen&&mission&&!finished&&typeof document!=="undefined"&&createPortal(<div dir={dir} className="missionPopupOverlay" role="presentation" onClick={()=>setMissionPopupOpen(false)}><div className="missionPopupCard" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><button type="button" className="missionPopupClose" aria-label={tx(lang,"סגירה","Close")} onClick={()=>setMissionPopupOpen(false)}>×</button>{mission.day?<div className="missionPopupBadge">{mission.day}</div>:null}{popupMeta(mission,lang)&&<div className="missionPopupMeta">{popupMeta(mission,lang)}</div>}<div className="missionType">{missionLabelsFor(lang)[mission.type]||mission.type}</div><h3>{mission.title}</h3><div className="missionActionBox"><span>{tx(lang,"מה עושים?","What to do")}</span><b>{missionAction(mission,lang,tx)}</b>{mission.summary&&mission.summary!==mission.text&&<small dir="auto">{mission.summary}</small>}</div>{familyPuzzle&&Number(mission.puzzlePiece)>0&&<p className="missionPuzzleLine">🧩 {txf(lang,"השלמת המשימה חושפת את חלק {0} מתוך {1} של הפאזל המשפחתי.","Completing this mission reveals piece {0} of {1} of your family puzzle.",mission.puzzlePiece,puzzleTotal)}</p>}<p className="participantInstruction">{participantHint(mission,lang,tx)}</p><p><LinkifiedText text={mission.text}/></p>{mission.hotel&&<div className="journeyStopHotel">🏨 {mission.hotel}</div>}{navUrl(mission)&&<a className="journeyNavigateBtn" href={navUrl(mission)} target="_blank" rel="noopener noreferrer">🧭 {p.navigate}</a>}
  {missionDayLocked&&<div className="dayLockedNotice">🔒 {p.missionDayLockedHint(missionUnlocksOn?formatStopDate(localDateKey(missionUnlocksOn),lang):"")}</div>}
  {!missionDayLocked&&<>
  {(mission.type==="photo"||mission.type==="video")&&<div className="uploadChoiceGrid">

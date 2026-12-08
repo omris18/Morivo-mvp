@@ -22,8 +22,13 @@ const {sanitizeFlow, MISSION_TYPES} = require("./sanitizeFlow");
 const {insertExtrasIntoFlow} = require("./routeExtras");
 const {consumeAiQuota} = require("./aiQuota");
 const {PUSH_DELIVERY} = require("./pushOptions");
+const {assignPuzzlePieces} = require("./puzzlePlan");
+// The opening mission introduces the family picture puzzle (a paid feature, never in a sample)
+// as something to do, not as decoration.
+const PUZZLE_OPENING_INSTRUCTION = "This trip has a family picture puzzle of 8 pieces: completing missions along the way reveals the pieces one by one, and the whole picture appears at the end. The very first (opening) mission must tell the group this as a concrete instruction in its text and summary - for example: complete the missions along the way to reveal all 8 pieces of your family puzzle.";
 exports.generateExperienceArtwork = require("./experienceArtwork")(admin, openaiApiKey, geminiApiKey);
 exports.generateCelebrationCartoon = require("./celebrationCartoon")(admin, openaiApiKey, geminiApiKey);
+exports.generateFamilyPuzzleCartoon = require("./familyPuzzleCartoon")(admin, openaiApiKey, geminiApiKey);
 exports.reorderExperience = require("./reorderExperience")(admin);
 exports.deleteAccount = require("./deleteAccount")(admin);
 exports.deleteExperience = require("./deleteExperience")(admin);
@@ -738,7 +743,7 @@ async function generateExperienceHandler(request, internal = {}) {
       ? `The organizer already reviewed and approved this exact outline - build missions that follow it part by part, in this order, do not invent a different structure, skip a part, or move a day to a different destination than the one given for it:\n${approvedItinerary.plan.map((p) => `${p.step}. ${p.title}${p.destination ? ` [${p.destination}]` : ""} - ${p.summary}`).join("\n")}`
       : null,
     `Write "name", and every mission's "title", "text" and "reward", in the same language the Description above is written in - detect it automatically, it can be any language (Hebrew, English, Arabic, French, Spanish, German, Russian, or any other). Use natural, native-sounding phrasing for that language and its culture, not a literal translation. Only if the Description is too short or ambiguous to confidently detect a language, default to ${lang === "he" ? "Hebrew" : "English"}.`,
-    sample ? `This is a short FREE PREVIEW of the experience: write exactly ${plans.SAMPLE_MISSION_LIMIT} missions in total, for the opening parts listed above only. Do not cover the rest of the trip and do not write a closing or farewell mission.` : null,
+    sample ? `This is a short FREE PREVIEW of the experience: write exactly ${plans.SAMPLE_MISSION_LIMIT} missions in total, for the opening parts listed above only. Do not cover the rest of the trip and do not write a closing or farewell mission.` : PUZZLE_OPENING_INSTRUCTION,
   ].filter(Boolean).join("\n");
 
   // When the organizer already picked specific attractions/hotel in the planning-review step,
@@ -799,7 +804,7 @@ async function generateExperienceHandler(request, internal = {}) {
       needsHotel === false ? `The group already has accommodation booked - do not suggest or ask about where to stay.` : null,
       `This is one part of a longer ${approvedItinerary.plan.length}-day trip - keep most days lean (their opener plus at most one more mission) rather than several missions per day, so the whole trip's total mission count stays manageable.`,
       `Build missions for ONLY these approved day-parts, in this exact order, one per day-part - do not invent a different structure, skip a part, merge parts together, or move a day to a different destination than the one given for it:\n${planSteps.map((p) => `${p.step}. ${p.title}${p.destination ? ` [${p.destination}]` : ""} - ${p.summary}`).join("\n")}`,
-      isFirst ? null : `This chunk is NOT the start of the trip - the journey already began before it, so do not write an opening "welcome"/hook mission here.`,
+      isFirst ? PUZZLE_OPENING_INSTRUCTION : `This chunk is NOT the start of the trip - the journey already began before it, so do not write an opening "welcome"/hook mission here.`,
       isLast
         ? `This chunk IS the end of the trip - every day-part listed above must still get its own day-opener mission (never skip or shorten the last one just because it's last), and after the very last day-part's missions, add one closing/farewell mission that pays off the whole trip's theme.`
         : `This chunk is NOT the end of the trip - more days follow after it, so do not write a closing/farewell/"the trip is over" mission here.`,
@@ -910,7 +915,8 @@ async function generateExperienceHandler(request, internal = {}) {
 
   const [hotelMissions, attractionsMission] = await Promise.all([hotelMissionsPromise, attractionsMissionPromise]);
   const extras = [...hotelMissions, attractionsMission].filter(Boolean);
-  const routeFlow = sample ? plans.sampleFlow(flow) : insertExtrasIntoFlow(flow, extras);
+  // A full experience gets its family puzzle pieces spread over the trip (functions/puzzlePlan.js).
+  const routeFlow = sample ? plans.sampleFlow(flow) : assignPuzzlePieces(insertExtrasIntoFlow(flow, extras));
 
   return {
     ...(sample ? { sample: true } : {}),

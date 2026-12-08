@@ -110,3 +110,18 @@
 .sampleLockLine{display:flex;gap:8px;align-items:baseline;margin:10px 0;color:#c9b8ff;font-size:13.5px}
 .atomBar button.sampleDisabled{opacity:.45}
 @media (max-width:520px){.sampleUpgrade{padding:16px}.sampleTier{flex-direction:column;align-items:flex-start}.sampleTier strong{font-size:20px}}
+
+/* Family puzzle in Studio: missing-photo warning and the automatic piece split. */
+.puzzleMissing{margin:0;padding:11px 14px;border-radius:12px;background:rgba(239,193,134,.12);border:1px solid rgba(239,193,134,.4);color:#f3d6ad;font-size:13.5px;line-height:1.55}
+.puzzleSplit{display:grid;gap:5px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}
+.puzzleSplit button,.familyPuzzleBox>button{width:fit-content;padding:9px 16px;border-radius:12px;background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.35);color:#e5e7f0;font:inherit;font-weight:600;cursor:pointer}
+.puzzleSplit button:disabled{opacity:.5;cursor:default}
+.puzzleSplit small{color:#98a2b8;font-size:12px;line-height:1.5}
+
+/* Participant: the family puzzle explained at the start, then its progress. */
+.puzzleIntro{display:flex;gap:12px;align-items:flex-start;margin:12px 0;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(139,92,246,.16),rgba(95,208,232,.1));border:1px solid rgba(139,92,246,.35);color:#e9e5f7}
+.puzzleIntro>span{font-size:24px;line-height:1}
+.puzzleIntro b{display:block;font-size:15px;color:#fff;margin-bottom:3px}
+.puzzleIntro p{margin:0;font-size:13.5px;line-height:1.55;color:#d6d0ea}
+.puzzleIntroCompact{margin:10px 0;color:#c9b8ff;font-size:13px;font-weight:600}
+.missionPuzzleLine{margin:10px 0;padding:9px 12px;border-radius:12px;background:rgba(139,92,246,.1);color:#4b3a8f;font-size:13.5px;font-weight:600;line-height:1.45}

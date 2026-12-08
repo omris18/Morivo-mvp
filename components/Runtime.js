@@ -5,7 +5,7 @@ import coordination from "../functions/coordination";
 import ExperienceRoute from "./ExperienceRoute";
 import ExperienceShare from "./ExperienceShare";
 import {journeyFinished,missionDone,missionActive} from "../lib/experienceVisuals";
-import {unlockedPieces} from "../lib/familyPuzzle";
+import {unlockedPieces,puzzleImage} from "../lib/familyPuzzle";
 import {missionLabels} from "../lib/experienceGuidance";
 import {reorderExperienceRemote,updateMissionRemote} from "../lib/morivoData";
 import journeyProgress from "../functions/journeyProgress";
@@ -278,11 +278,12 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
     })}</div>
    </div>;
  })()}
- {experience.familyPuzzle?.url&&merged.filter(p=>!p.pending).length>0&&(()=>{
-   const puzzleTotal=experience.familyPuzzle.totalPieces||8;
+ {puzzleImage(experience.familyPuzzle,experience)&&merged.filter(p=>!p.pending).length>0&&(()=>{
+   const puzzleTotal=puzzleImage(experience.familyPuzzle,experience).totalPieces||8;
    return <div className="panel" style={{marginTop:18}}>
     <div className="tag">{t.participant.familyPuzzleTitle}</div>
     <p className="rosterHint">{tx(lang,"כל משתתף מרכיב את הפאזל המשפחתי שלו בעצמו, לפי המשימות שהשלים.","Each participant assembles their own family puzzle as they complete missions.")}</p>
+    {puzzleImage(experience.familyPuzzle,experience).source==="trip"&&!experience.families?.length&&<p className="puzzleMissing">⚠ {tx(lang,"חסרה תמונה משפחתית. עד שתעלו אחת, הפאזל מורכב מאיור הטיול.","The family photo is missing. Until you upload one, the puzzle is made from the trip illustration.")}</p>}
     <div className="missionPerf">{merged.filter(p=>!p.pending).map(p=>{
       const n=unlockedPieces(flow,p.completedMissionIds,puzzleTotal).size;
       const pct=puzzleTotal?Math.round(n/puzzleTotal*100):0;

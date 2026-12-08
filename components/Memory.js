@@ -7,7 +7,7 @@ import { subscribeFamilyBook, saveFamilyBook, subscribeAnswers, subscribeAllProg
 import familyJourney from "../functions/familyJourney";
 import MemoryPhotoManager from "./MemoryPhotoManager";
 import coordination from "../functions/coordination";
-import {unlockedPieces,puzzleCompletedIds} from "../lib/familyPuzzle";
+import {unlockedPieces,puzzleCompletedIds,puzzleImage} from "../lib/familyPuzzle";
 import MemoryAlbum from "./MemoryAlbum";
 import {getExperienceTheme,buildMemoryChapters,journeyFinished} from "../lib/experienceVisuals";
 import {showToast} from "../lib/toast";
@@ -56,7 +56,7 @@ export default function Memory({experience,setExperience,setView,t,user,publicVi
  },[exp.id,familyId,grouped]);
 
  const flow=coordination.journeyFlow(familyJourney.familyFlow(exp,familyId));
- const puzzle=grouped?book.familyPuzzle:exp.familyPuzzle;
+ const puzzle=puzzleImage(grouped?book.familyPuzzle:exp.familyPuzzle,exp);
  const puzzlePieces=unlockedPieces(flow,puzzleCompletedIds(exp.flow||[],progress),puzzle?.totalPieces||8);
  const he=dir==="rtl";
  const theme=getExperienceTheme(exp);

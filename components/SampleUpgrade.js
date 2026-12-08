@@ -25,6 +25,8 @@ export function LockedFeatures({ lang, lockedParts = 0, multiDay = false }) {
       tx(lang, "מכניסים את הטיסות, והמארגן מקבל עדכון יום לפני הטיסה ובכל שינוי בשער או בזמנים.", "Add your flights and the organizer is updated the day before and on every gate or time change.")],
     ["🎨", tx(lang, "איור אישי של הטיול", "Your trip, illustrated"),
       tx(lang, "ציור שנוצר במיוחד מתוך הסיפור שלכם, ומלווה את המפה ואת הספר.", "A drawing made from your own story, on your map and in your book.")],
+    ["🧩", tx(lang, "פאזל משפחתי מאויר של 8 חלקים", "An illustrated 8-piece family puzzle"),
+      tx(lang, "התמונה המשפחתית שלכם הופכת לאיור, וכל כמה משימות נחשף עוד חלק, עד התמונה המלאה בסוף הטיול.", "Your family photo becomes an illustration, and every few missions reveal another piece until the whole picture at the end.")],
     ["📖", tx(lang, "ספר זיכרונות מעוצב אישית", "A personally designed memory book"),
       tx(lang, "כל התמונות, הסרטונים והמילים של כולם נאספים לבד לספר מעוצב, בלי לבחור ולסדר.", "Everyone's photos, videos and words gather by themselves into a designed book, no sorting needed.")],
     ["✍️", tx(lang, "עריכת הספר המשפחתי בסוף הטיול", "Editing your family book after the trip"),
