@@ -147,3 +147,4 @@
 .familyEditor.familyEditorBox button{background:#102330;color:#e9eef0;border:1px solid rgba(164,188,201,.25)}
 .familyEditor.familyEditorBox button.selected{background:#6d4fd8;border-color:#6d4fd8;color:#fff}
 .familyEditor.familyEditorBox button:disabled{opacity:.55}
+.seatsLine{margin:0 0 8px;font-size:13px;font-weight:600;color:#8fd3e8}

@@ -43,7 +43,7 @@ const base=()=>({'experiences/abc1234567':{ownerUid:'owner',name:'Trip',flow:[{i
  assert.equal(docs['publicExperiences/M1234567'].experienceId,'someone-else');
  // Payments on: unpaid stays a draft and the server states the price; paid goes live.
  docs=base();({admin,writes}=makeAdmin(docs));publish=load(admin,true);
- assert.deepEqual(plain(await publish({auth:{uid:'owner'},data:{experienceId:'abc1234567'}})),{paymentRequired:true,participants:5,tier:'small',amount:4900,currency:'ils'});
+ assert.deepEqual(plain(await publish({auth:{uid:'owner'},data:{experienceId:'abc1234567'}})),{paymentRequired:true,participants:5,tier:'small',amount:5590,currency:'ils'});
  assert.equal(writes.length,0);assert.equal(docs['experiences/abc1234567'].status,'draft');
  docs['experiences/abc1234567'].paid=true;
  assert.deepEqual(plain(await publish({auth:{uid:'owner'},data:{experienceId:'abc1234567'}})),{joinCode:'M1234567'});

@@ -49,6 +49,7 @@ function joinErrorText(e,lang){
  if(/קישור נפרד לכל משפחה/.test(msg))return tx(lang,"לחוויה הזו יש קישור נפרד לכל משפחה. בקשו את הקישור המשפחתי מהמארגן.","This experience has a separate link for each family. Ask the organizer for your family's link.");
  if(/משויך למשפחה אחרת/.test(msg))return tx(lang,"המכשיר כבר משויך למשפחה אחרת בחוויה הזו. השתמשו במכשיר אחר או פנו למארגן.","This device already belongs to another family in this experience. Use another device or ask the organizer.");
  if(/כמה הזמנות|כמה משתתפים/.test(msg))return tx(lang,"יש כמה הזמנות בשם הזה. השתמשו בקישור האישי שקיבלתם מהמארגן.","There is more than one invitation with this name. Use the personal link the organizer sent you.");
+ if(code==="resource-exhausted"||/החוויה מלאה/.test(msg))return tx(lang,"החוויה מלאה: כל המקומות כבר תפוסים. פנו למארגן.","This experience is full - every place is taken. Ask the organizer.");
  if(/לא פורסמה/.test(msg))return tx(lang,"החוויה עדיין לא פורסמה. נסו שוב אחרי שהמארגן יפרסם אותה.","This experience hasn't been published yet. Try again once the organizer publishes it.");
  if(code==="not-found"||code==="invalid-argument")return tx(lang,"הקישור אינו תקף. בקשו קישור חדש מהמארגן.","This link isn't valid. Ask the organizer for a new one.");
  if(code==="unavailable"||code==="deadline-exceeded"||/network|timed out/i.test(msg))return tx(lang,"אין חיבור כרגע. בדקו את האינטרנט ונסו שוב.","No connection right now. Check your internet and try again.");

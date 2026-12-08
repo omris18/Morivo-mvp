@@ -2,6 +2,9 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { ALLOWED_ORIGINS } = require('./origins');
 const { randomBytes } = require('node:crypto');
 const { canManageExperience } = require('./masterAccess');
+const { participantLimit, seatsTaken } = require('./plans');
+// The marker the apps look for to show "this experience is full" in the viewer's language.
+const FULL_MESSAGE = 'החוויה מלאה: כל המקומות ששולם עליהם כבר תפוסים.';
 const normalizeName = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').slice(0, 80);
 const cleanCode = value => String(value || '').trim().toUpperCase();
 
@@ -65,6 +68,15 @@ function handler(admin) {
         if (eligible.length > 1) throw new HttpsError('failed-precondition', 'יש כמה משתתפים בשם הזה. בקשו מהמארגן קישור מתוך רשומת המשתתף.');
         if (eligible.length === 1) { person = eligible[0]; pid = person.id; }
       }
+      // Every new person takes a place, checked here on the server - the only way anyone joins -
+      // so no app, website or devtools trick can add people beyond what was paid for.
+      const newPerson = !person?.exists;
+      let joinedNow = 0;
+      if (newPerson) {
+        joinedNow = (await tx.get(db.collection(`${base}/participants`).select())).size;
+        const openInvites = codes.filter(c => !c.participantId && c.code !== selected?.code).length;
+        if (seatsTaken(exp, joinedNow, openInvites) + 1 > participantLimit(exp)) throw new HttpsError('resource-exhausted', FULL_MESSAGE);
+      }
       const personalCode = selected?.code || freshCode;
       const resolvedName = person?.exists ? person.data().name : selected?.name || name;
       if (action === 'create' && !person?.exists) {
@@ -81,6 +93,7 @@ function handler(admin) {
       if (!person?.exists) {
         tx.create(personRef, { uid: pid, name: resolvedName, team: family?.name||'Participants', ...(familyId?{familyId}:{}), points: 0, missions: 0, joinedAt: now });
         tx.create(db.collection(`${base}/events`).doc(), { type: 'join', uid: pid, text: `👋 ${resolvedName} joined the experience`, createdAt: now });
+        tx.update(expRef, { seatsUsed: Math.max(Number(exp.seatsUsed) || 0, joinedNow) + 1 });
       }
       if (action !== 'create') tx.set(sessionRef, { participantId: pid, ...(familyId?{familyId}:{}), updatedAt: now });
       return { ...(family?{familyId,familyName:family.name}:{}), experienceId: eid, uid: pid, name: resolvedName, personalCode, joinCode: exp.joinCode || '', code: personalCode };
@@ -90,3 +103,4 @@ function handler(admin) {
 module.exports = admin => onCall({ maxInstances: 10, cors: ALLOWED_ORIGINS }, handler(admin));
 module.exports.handler = handler;
 module.exports.normalizeName = normalizeName;
+module.exports.FULL_MESSAGE = FULL_MESSAGE;

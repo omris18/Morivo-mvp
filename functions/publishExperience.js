@@ -30,7 +30,7 @@ module.exports = (admin, {paymentsEnabled}) => onCall({cors: ALLOWED_ORIGINS, ti
     }
     if (paymentsEnabled && !exp.paid && !master) {
       const tier = tierFor(exp);
-      return {paymentRequired: true, participants: participantsOf(exp), tier: tier.id, amount: tier.priceIls * 100, currency: CURRENCY};
+      return {paymentRequired: true, participants: participantsOf(exp), tier: tier.id, amount: Math.round(tier.priceIls * 100), currency: CURRENCY};
     }
     let joinCode = String(exp.joinCode || ("M" + id.slice(-7))).toUpperCase();
     let publicRef = db.collection("publicExperiences").doc(joinCode);

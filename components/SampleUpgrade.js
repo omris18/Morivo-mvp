@@ -49,13 +49,16 @@ export function SampleUpgradePanel({ experience, lang }) {
   const tier = tierFor(experience), people = participantsOf(experience);
   const paid = !!experience.paid;
 
+  const native = Capacitor.isNativePlatform();
   async function unlock() {
     if (busy) return;
     setError("");
     if (PAYMENTS_LIVE && !paid) {
-      // In the apps: App Store / Google Play purchase of tier.productId. On the website: the
-      // Israeli payment gateway. Neither is connected yet - see PAYMENTS_SETUP.md.
-      showToast(tx(lang, "התשלום יחובר בקרוב.", "Payment is being connected - coming soon."));
+      // Purchases happen only in the apps (App Store / Google Play purchase of tier.productId);
+      // the website does not sell. The in-app purchase is not connected yet - PAYMENTS_SETUP.md.
+      showToast(native
+        ? tx(lang, "התשלום יחובר בקרוב.", "Payment is being connected - coming soon.")
+        : tx(lang, "הרכישה מתבצעת באפליקציית Morivo בטלפון. התחברו שם עם אותו חשבון, והחוויה תחכה לכם.", "Purchases are made in the Morivo app on your phone. Sign in there with the same account and your experience will be waiting."));
       return;
     }
     setBusy(true);
@@ -69,7 +72,6 @@ export function SampleUpgradePanel({ experience, lang }) {
     } finally { setBusy(false); }
   }
 
-  const native = Capacitor.isNativePlatform();
   return <section className="sampleUpgrade" id="sample-upgrade" aria-live="polite">
     <div className="sampleUpgradeHead">
       <span className="sampleBadge">{tx(lang, "חוויה לדוגמה", "Sample experience")}</span>
@@ -97,7 +99,7 @@ export function SampleUpgradePanel({ experience, lang }) {
     <small>
       {tx(lang, "המשימה לדוגמה תוחלף בחוויה המלאה.", "The example mission is replaced by the full experience.")}
       {" "}{!PAYMENTS_LIVE && tx(lang, "תצוגה מקדימה: התשלום עוד לא פעיל, והשדרוג חינמי.", "Preview: payment isn't live yet, so upgrading is free.")}
-      {PAYMENTS_LIVE && native && " " + tx(lang, "התשלום מתבצע דרך החנות.", "Payment goes through the app store.")}
+      {PAYMENTS_LIVE && " " + (native ? tx(lang, "התשלום מתבצע דרך החנות.", "Payment goes through the app store.") : tx(lang, "הרכישה מתבצעת באפליקציה בלבד.", "Purchases are made in the app only."))}
     </small>
   </section>;
 }

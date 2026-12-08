@@ -67,7 +67,7 @@ function createCheckoutSession(admin, stripeSecretKey) {
         // second, independent place Stripe's own dashboard surfaces it for a human looking up a
         // specific payment later.
         client_reference_id: experienceId,
-        metadata: { experienceId },
+        metadata: { experienceId, participants: String(participants) },
         success_url: successUrl,
         cancel_url: cancelUrl,
       });
@@ -105,6 +105,8 @@ function stripeWebhook(admin, stripeSecretKey, stripeWebhookSecret) {
           paidAt: admin.firestore.FieldValue.serverTimestamp(),
           paidAmount: session.amount_total,
           paymentSessionId: session.id,
+          // The places paid for - the join limit (plans.participantLimit).
+          ...(Number(session.metadata?.participants) > 0 ? { paidMaxParticipants: Number(session.metadata.participants) } : {}),
         }, { merge: true });
       } else {
         console.error("Stripe checkout.session.completed with no experienceId in metadata", session.id);

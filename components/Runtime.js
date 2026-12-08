@@ -15,12 +15,14 @@ import {showToast} from "../lib/toast";
 import {subscribeEvents,subscribeParticipants,subscribeAllProgress,subscribeAnswers,sendOrganizerMessage,skipMissionForParticipant,awardBonusPoints,resetMissionForParticipant,updateExperienceRemote,addParticipantCode,subscribeParticipantCodes,removeParticipantCode,subscribeLocationVotes} from "../lib/morivoData";
 import {subscribeMedia} from "../lib/mediaData";
 import {writeNfcTag,nfcWriteSupported} from "../lib/nfc";
-import {tx,missionLabelsFor,getDir} from "../lib/i18n";
+import {tx,txf,missionLabelsFor,getDir} from "../lib/i18n";
+import {participantLimit,seatsTaken} from "../lib/plans";
 import {publicBaseUrl} from "../lib/publicUrl";
 const STUCK_MINUTES=3;
 function minutesAgo(ts){ if(!ts?.toMillis)return null; return Math.floor((Date.now()-ts.toMillis())/60000); }
 export default function Runtime({experience,setExperience,setView,t,user,lang,isMaster=false,onManageFamily}){
  const r=t.runtime;
+ const fullText=e=>String(e?.code||"").endsWith("resource-exhausted")?tx(lang,"החוויה מלאה: כל המקומות ששולם עליהם כבר תפוסים.","The experience is full - every place paid for is taken."):"";
  const [people,setPeople]=useState([]),[feed,setFeed]=useState([]),[media,setMedia]=useState([]),[progress,setProgress]=useState([]),[answers,setAnswers]=useState([]),[locationVotes,setLocationVotes]=useState([]),[pendingAttractionPicks,setPendingAttractionPicks]=useState({});
  const [decisionsModalOpen,setDecisionsModalOpen]=useState(false);
  useEffect(()=>{if(!decisionsModalOpen)return;const onKey=e=>{if(e.key==="Escape")setDecisionsModalOpen(false)};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[decisionsModalOpen]);
@@ -50,7 +52,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
      setRosterName("");
      await copyPersonalLink(code,name);
    }
-   catch(e){ showToast(e.message); }
+   catch(e){ showToast(fullText(e)||e.message); }
    finally{ setAddingRoster(false); }
  }
  async function removeRoster(entry){
@@ -93,7 +95,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
    try{
      const code=roster.find(entry=>entry.participantId===p.id)?.code||await addParticipantCode(experience.id, experience.ownerUid||user?.uid, name, p.id);
      await copyPersonalLink(code,name);
-   }catch(e){ showToast(e.message); }
+   }catch(e){ showToast(fullText(e)||e.message); }
    finally{ setGeneratingFor(null); }
  }
  async function copyJoinLink(){
@@ -294,6 +296,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
  <div className="panel" style={{marginTop:18}}>
   <div className="tag">{r.roster} ({roster.length})</div>
   <p className="rosterHint">{tx(lang,"לכל משתתף קישור אישי קבוע. גם מצטרפים דרך הקישור הכללי מופיעים כאן אוטומטית. העתיקו את הקישור או צרבו אותו על תג NFC — הוא מחזיר לאותו משתתף ולאותה התקדמות. אפשר גם להכין הזמנות מראש לפי שם.","Every participant has a permanent personal link. People joining through the shared link appear here automatically. Copy or write their link to an NFC tag to resume the same journey. You can also prepare invitations by name.")}</p>
+  <p className="seatsLine">{txf(lang,"{0} מתוך {1} מקומות בשימוש","{0} of {1} places in use",seatsTaken(experience,people.length,roster.filter(c=>!c.participantId).length),participantLimit(experience))}</p>
   {!experience.families?.length&&<div className="reviseBar"><input placeholder={r.rosterNamePlaceholder} value={rosterName} onChange={e=>setRosterName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addRoster()} disabled={addingRoster}/><button disabled={addingRoster||!rosterName.trim()} onClick={addRoster}>{addingRoster?r.saving:r.rosterAdd}</button></div>}
   {roster.length>0&&<div className="rosterList">{roster.map(entry=>
    <div className="rosterRow" key={entry.code}>

@@ -28,4 +28,13 @@ const flow = [
 assert.deepStrictEqual(plans.sampleFlow(flow).map(m => m.id), ["a"]); // one example mission, never a poll
 assert.strictEqual(plans.sampleFlow(null).length, 0);
 assert.strictEqual(plans.samplePlan([1, 2, 3, 4, 5]).length, plans.SAMPLE_MISSION_LIMIT);
-console.log("plans: tiers, sample lock and sample trimming");
+// The join limit: what was paid for, fixed at payment time.
+assert.strictEqual(plans.participantLimit({}), plans.MAX_PARTICIPANTS);
+assert.strictEqual(plans.participantLimit({ paid: true, paidMaxParticipants: 6, adultsCount: 40 }), 6);
+assert.strictEqual(plans.participantLimit({ paid: true, people: 10 }), 15);
+assert.strictEqual(plans.participantLimit({ paidMaxParticipants: 500 }), plans.MAX_PARTICIPANTS);
+assert.strictEqual(plans.seatsTaken({ seatsUsed: 5 }, 3, 1), 6);
+assert.strictEqual(plans.seatsTaken({}, 4, 0), 4);
+// The smallest tier leaves about 40 ILS after Israeli VAT (18%) and the store's 15%.
+assert.ok(Math.abs(plans.TIERS[0].priceIls / 1.18 * 0.85 - 40) < 0.5);
+console.log("plans: tiers, sample lock, sample trimming and paid places");

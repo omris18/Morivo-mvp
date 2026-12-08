@@ -28,6 +28,10 @@ const {doc,setDoc,getDoc,updateDoc,deleteDoc,addDoc,collection,writeBatch}=sdkRe
   await assertFails(updateDoc(doc(owner,'experiences/draft-trip'),{status:'live'}));
   await assertFails(updateDoc(doc(owner,'experiences/draft-trip'),{joinCode:'MCODE01'}));
   await assertFails(updateDoc(doc(owner,'experiences/draft-trip'),{paid:true}));
+  // The places paid for and the places used are server-only, or a 6-person tier could be stretched.
+  await assertFails(updateDoc(doc(owner,'experiences/draft-trip'),{paidMaxParticipants:60}));
+  await assertFails(updateDoc(doc(owner,'experiences/draft-trip'),{seatsUsed:0}));
+  await assertFails(addDoc(collection(owner,'experiences'),{ownerUid:'owner',name:'Client places',flow:[],paidMaxParticipants:60}));
   await assertFails(updateDoc(doc(owner,'experiences/live-trip'),{joinCode:'MOTHER1'}));
   await assertFails(setDoc(doc(owner,'publicExperiences/MCODE01'),{ownerUid:'owner',experienceId:'draft-trip',status:'live',joinCode:'MCODE01'}));
   await assertFails(updateDoc(doc(owner,'publicExperiences/MLIVE01'),{experienceId:'draft-trip'}));

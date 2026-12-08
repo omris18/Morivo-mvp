@@ -5,11 +5,12 @@ vm.runInNewContext(fs.readFileSync(require.resolve('../functions/participantIden
 let serial=0;
 const records=new Map();
 const ref=path=>({path,id:path.split('/').at(-1)});
-const collection=path=>({path,doc:id=>ref(path+'/'+(id||`p${++serial}`)),where:(field,op,value)=>({path,field,value})});
+const collection=path=>({path,doc:id=>ref(path+'/'+(id||`p${++serial}`)),where:(field,op,value)=>({path,field,value}),select:()=>({path,all:true})});
+const children=path=>[...records.keys()].filter(k=>k.startsWith(path+'/')&&k.split('/').length===path.split('/').length+1);
 const snapshot=r=>({...r,exists:records.has(r.path),data:()=>records.get(r.path)});
 const db={doc:ref,collection,runTransaction:async fn=>{
  const pending=[];
- const tx={get:async r=>{assert.equal(pending.length,0,'Reads must precede writes');return r.field?{docs:[...records].filter(([k,v])=>k.startsWith(r.path+'/')&&k.split('/').length===r.path.split('/').length+1&&v[r.field]===r.value).map(([k])=>snapshot(ref(k)))}:snapshot(r)},
+ const tx={get:async r=>{assert.equal(pending.length,0,'Reads must precede writes');if(r.all){const docs=children(r.path).map(k=>snapshot(ref(k)));return{docs,size:docs.length}}return r.field?{docs:[...records].filter(([k,v])=>k.startsWith(r.path+'/')&&k.split('/').length===r.path.split('/').length+1&&v[r.field]===r.value).map(([k])=>snapshot(ref(k)))}:snapshot(r)},
  create:(r,d)=>{assert(!records.has(r.path),'Must not overwrite');pending.push(()=>records.set(r.path,d))},
  set:(r,d,o)=>pending.push(()=>records.set(r.path,o?.merge?{...records.get(r.path),...d}:d)),
  update:(r,d)=>pending.push(()=>records.set(r.path,{...records.get(r.path),...d}))};
@@ -56,6 +57,23 @@ const create=(name,participantId)=>request('owner',{action:'create',experienceId
  assert.equal((await familyJoin('fa1','FAMILY_A')).uid,a1.uid);
  await assert.rejects(familyJoin('fa1','FAMILY_B','Wrong'),e=>e.code==='permission-denied');
  await assert.rejects(familyJoin('fresh','GROUP123','No family'),e=>e.code==='failed-precondition');
+ // Paid places: the server stops joins at the tier paid for, whatever the client does.
+ records.set('experiences/small',{ownerUid:'owner',status:'live',joinCode:'SMALL123',paid:true,paidMaxParticipants:2,adultsCount:40});
+ records.set('publicExperiences/SMALL123',{experienceId:'small'});
+ const smallJoin=(uid,name)=>request(uid,{action:'join',code:'SMALL123',name});
+ const reserved=await request('owner',{action:'create',experienceId:'small',name:'Ori'});
+ const s1=await smallJoin('s1','Avi');assert.equal(records.get('experiences/small').seatsUsed,1);
+ await assert.rejects(smallJoin('s2','Bat'),e=>e.code==='resource-exhausted','an unused invitation keeps its place');
+ await assert.rejects(request('owner',{action:'create',experienceId:'small',name:'Extra'}),e=>e.code==='resource-exhausted','the organizer cannot add invitations past the limit');
+ const oriJoin=await smallJoin('s3','Ori');assert.equal(oriJoin.personalCode,reserved.code);assert.equal(records.get('experiences/small').seatsUsed,2);
+ assert.equal((await smallJoin('s1')).uid,s1.uid,'people who joined can always come back');
+ assert.equal((await personal('s1-phone',s1.personalCode)).uid,s1.uid,'and on another device');
+ records.delete(`experiences/small/participants/${s1.uid}`);
+ await assert.rejects(smallJoin('s4','Gil'),e=>e.code==='resource-exhausted','removing someone does not free a paid place');
+ records.set('experiences/free',{ownerUid:'owner',status:'live',joinCode:'FREE1234'});records.set('publicExperiences/FREE1234',{experienceId:'free'});
+ for(let i=0;i<60;i++)await request('f'+i,{action:'join',code:'FREE1234',name:'P'+i});
+ await assert.rejects(request('f60',{action:'join',code:'FREE1234',name:'P60'}),e=>e.code==='resource-exhausted','unpaid experiences stop at the product maximum');
+ console.log('PASS: joins stop at the places paid for (reserved invitations, organizer invites, rejoin, removal, product maximum)');
  console.log('PASS: separate family invitations, individual identities, stable membership, personal resume, cross-family and generic-link rejection');
  console.log('PASS: auth, organizer authorization, automatic resume, name typo, cross-device stable ID/progress, pre-registration reuse, organizer link reuse, identity switching, same-name separation, legacy migration, missing code, idempotent events and private codes');
 })().catch(e=>{console.error(e);process.exit(1)});

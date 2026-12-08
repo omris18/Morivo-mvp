@@ -17,15 +17,16 @@ const SAMPLE_MISSION_LIMIT = 1;
 const MAX_TRIP_DAYS = 25;
 const MAX_PARTICIPANTS = 60;
 
-// One-time price per experience, by group size. App Store / Google Play can only sell fixed
-// prices, so the per-participant price became size tiers. priceIls values are PLACEHOLDERS until
-// the real prices are decided - the store products (productId) must be created with the same
-// prices in App Store Connect and Play Console.
+// One-time price per experience, by group size, sold only inside the apps (App Store / Google
+// Play in-app purchase - the website does not sell). Priced so the smallest tier leaves about
+// 40 ILS after Israeli VAT (18%) and the store's 15%: price / 1.18 * 0.85 (store/STORE_GUIDE_HE.md).
+// The store products (productId) must be created with the same prices in App Store Connect and
+// Play Console.
 const TIERS = [
-  { id: "small", maxParticipants: 6, priceIls: 49, productId: "com.morivo.app.experience.small" },
-  { id: "medium", maxParticipants: 15, priceIls: 99, productId: "com.morivo.app.experience.medium" },
-  { id: "large", maxParticipants: 30, priceIls: 179, productId: "com.morivo.app.experience.large" },
-  { id: "xl", maxParticipants: 60, priceIls: 299, productId: "com.morivo.app.experience.xl" },
+  { id: "small", maxParticipants: 6, priceIls: 55.9, productId: "com.morivo.app.experience.small" },
+  { id: "medium", maxParticipants: 15, priceIls: 112.9, productId: "com.morivo.app.experience.medium" },
+  { id: "large", maxParticipants: 30, priceIls: 204.9, productId: "com.morivo.app.experience.large" },
+  { id: "xl", maxParticipants: 60, priceIls: 339.9, productId: "com.morivo.app.experience.xl" },
 ];
 
 // Family trips keep the headcount as adultsCount/childrenCount, other types as "people".
@@ -42,6 +43,25 @@ function participantsOf(exp) {
 function tierFor(exp) {
   const n = participantsOf(exp);
   return TIERS.find(t => n <= t.maxParticipants) || TIERS[TIERS.length - 1];
+}
+
+// How many people may join an experience. A paid experience is capped at the tier it was paid
+// for - paidMaxParticipants, written by the server when the payment is confirmed (the in-app
+// purchase verification must set it from the product bought), and never by a client
+// (firestore.rules) - so raising the headcount after paying does not add places. Unpaid
+// experiences (payments off, or master) get the product maximum.
+function participantLimit(exp) {
+  const paidMax = Number(exp?.paidMaxParticipants);
+  if (Number.isFinite(paidMax) && paidMax > 0) return Math.min(Math.floor(paidMax), MAX_PARTICIPANTS);
+  if (exp?.paid) return tierFor(exp).maxParticipants;
+  return MAX_PARTICIPANTS;
+}
+
+// Places taken: everyone who ever joined (seatsUsed only goes up, so removing a participant
+// and letting someone else in can't stretch a paid tier) plus personal invitations the
+// organizer created that nobody has used yet.
+function seatsTaken(exp, joinedNow = 0, openInvites = 0) {
+  return Math.max(Number(exp?.seatsUsed) || 0, joinedNow) + openInvites;
 }
 
 // Still a sample: made in sample mode and not unlocked yet. `unlocked` is set only by the
@@ -62,4 +82,4 @@ function samplePlan(plan) {
   return (Array.isArray(plan) ? plan : []).slice(0, SAMPLE_MISSION_LIMIT);
 }
 
-module.exports = { SAMPLE_MISSION_LIMIT, MAX_TRIP_DAYS, MAX_PARTICIPANTS, TIERS, participantsOf, tierFor, isLockedSample, sampleFlow, samplePlan };
+module.exports = { SAMPLE_MISSION_LIMIT, MAX_TRIP_DAYS, MAX_PARTICIPANTS, TIERS, participantsOf, tierFor, participantLimit, seatsTaken, isLockedSample, sampleFlow, samplePlan };
