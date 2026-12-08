@@ -139,7 +139,7 @@
 ### שלב 2: רישום מזהה האפליקציה
 1. https://developer.apple.com/account → **Certificates, IDs & Profiles** → **Identifiers** → **+**.
 2. **App IDs → App** → Description: `Morivo`, Bundle ID: **Explicit** → `com.morivo.app`.
-3. ברשימת היכולות מסמנים **NFC Tag Reading** ו-**Push Notifications** → Continue → Register.
+3. ברשימת היכולות מסמנים **NFC Tag Reading**, **Push Notifications** ו-**Sign in with Apple** → Continue → Register.
 
 ### שלב 3: יצירת האפליקציה ב-App Store Connect
 1. https://appstoreconnect.apple.com → **Apps** → **+** → **New App**.
@@ -207,7 +207,7 @@
   אצלם את התוכן שלו. המארגן מטפל בדיווחים במסך הניהול החי (הסתרה, מחיקה, הסרת משתתף), וכל הדיווחים
   הפתוחים מופיעים גם במרכז הניהול של המאסטר. כדאי לטפל בכל דיווח תוך 24 שעות, ולציין את זה בהערות
   לבודקי אפל.
-- **התחברות עם Apple (סעיף 4.8):** עוד לא נבנתה. נדרשת לפני ההגשה לאפל, כי יש התחברות עם Google.
+- **התחברות עם Apple (סעיף 4.8):** נבנתה (גרסה 1.17.0), כי באפליקציה יש התחברות עם Google. נשארו הגדרות בחשבון אפל וב-Firebase (ראו "התחברות עם Google ועם Apple באפליקציות").
 
 - **אפל ו"אתר בתוך אפליקציה" (סעיף 4.2):** אפל דוחה לפעמים אפליקציות שמרגישות כמו אתר עטוף.
   ל-Morivo יש שימוש במצלמה, סריקת QR, NFC ומיקום, וזה עוזר. אם תגיע דחייה כזו, אפשר להשיב
@@ -220,12 +220,36 @@
   צריך להיות כתוב **Unenforced** / **Monitoring**. אם כתוב **Enforced**, לוחצים **Unenforce**:
   בתוך האפליקציות App Check כבוי כרגע, ואכיפה תחסום אותן. הפעלה מלאה תהיה אחרי שנגדיר
   Play Integrity (אנדרואיד) ו-App Attest (אייפון), וזה דורש קודם חשבונות פעילים בחנויות.
-- **כניסה עם גוגל:** מושבתת בתוך האפליקציות (גוגל חוסמת אותה בתוך אפליקציה כזו), ונשארת
-  כניסה עם מייל וסיסמה. בזכות זה אפל לא מחייבת "Sign in with Apple".
+- **כניסה עם גוגל באפליקציות:** עובדת דרך ה-SDK של גוגל במכשיר (לא דרך דף אינטרנט, שגוגל חוסמת
+  בתוך אפליקציה). לכן באייפון יש גם "המשך עם Apple", כפי שאפל דורשת (סעיף 4.8).
 - **הגבלת מפתח Firebase:** אם פעם הוגבל מפתח ה-API של Firebase לכתובות אתר מסוימות
   (Google Cloud → Credentials), צריך להוסיף גם `localhost`, כי משם האפליקציות פונות.
 
 ---
+
+## התחברות עם Google ועם Apple באפליקציות
+
+באפליקציות אפשר להתחבר עם Google (אנדרואיד ואייפון) ועם Apple (אייפון), לאותו חשבון כמו באתר.
+הקוד מוכן, ונשארו הגדרות שרק בעל החשבון יכול לעשות:
+
+### Apple (אחרי פתיחת חשבון המפתחים)
+1. **Certificates, IDs & Profiles → Identifiers → com.morivo.app** → לסמן **Sign in with Apple**
+   (יחד עם Push Notifications ו-NFC) → Save.
+2. **Keys**: אפשר להשתמש באותו מפתח של ההתראות (APNs) ולסמן בו גם **Sign in with Apple**, או ליצור
+   מפתח חדש. שומרים את הקובץ ‎.p8, את ה-Key ID ואת ה-Team ID.
+3. **Firebase Console → Authentication → Sign-in method → Apple → Enable.** בחלק "OAuth code flow
+   configuration" ממלאים Team ID, Key ID ואת תוכן הקובץ ‎.p8. זה נדרש כדי שמחיקת חשבון תבטל גם את
+   ההרשאה אצל Apple, כפי שאפל דורשת.
+
+### Google באנדרואיד (אחרי יצירת מפתח החתימה ופתיחת Play Console)
+1. Claude נותן את טביעת האצבע (SHA-1 ו-SHA-256) של מפתח ההעלאה.
+2. ב-Play Console → **Test and release → App integrity → App signing** מעתיקים את SHA-1 ו-SHA-256
+   של **מפתח החתימה של גוגל**.
+3. ב-**Firebase → Project settings → אפליקציית האנדרואיד → Add fingerprint** מוסיפים את ארבעתם.
+4. מריצים שוב את Firebase native app config ב-GitHub Actions, ו-Claude מעדכן את
+   `google-services.json`. בלי השלב הזה, התחברות עם Google באנדרואיד לא תעבוד.
+
+באייפון, Google עובד כבר עכשיו, כי ההגדרות נמצאות בקובץ `GoogleService-Info.plist`.
 
 ## התראות באפליקציות (טיסות והודעות מהמארגן)
 
