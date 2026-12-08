@@ -3,8 +3,9 @@
 // run on Morivo's server and AI budget. (Calls from outside a browser are bounded by sign-in,
 // ownership checks and the daily AI limits - and by App Check once it is enforced.)
 const ALLOWED_ORIGINS = [
-  // The live site and its Vercel preview deployments (they all end with the Vercel team's name).
-  /^https:\/\/morivo-mvp(-[a-z0-9]+)*-omris18s-projects\.vercel\.app$/,
+  // The live site and every Vercel deployment of it (the Vercel project is "morivo"; each deploy
+  // gets morivo-<id>-omris18s-projects.vercel.app, the alias is morivo-mvp-omris18s-projects).
+  /^https:\/\/morivo(-[a-z0-9]+)*-omris18s-projects\.vercel\.app$/,
   // Morivo's own domain once it is connected - exactly these names, with or without www.
   // Add the real one here if it is different.
   /^https:\/\/(www\.)?(morivo|getmorivo|morivoapp|trymorivo)\.(com|app|co\.il)$/,
