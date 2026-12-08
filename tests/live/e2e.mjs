@@ -125,6 +125,7 @@ try {
 
     if (joined) await step("participant completes missions (photos, words, answers)", async () => {
       const done = [];
+      let uploadConsentSeen = false;
       const photos = ["marketing/src/harness/p1.jpg", "marketing/src/harness/p2.jpg"].filter(f => fs.existsSync(f));
       for (let round = 0; round < 6; round++) {
         await dismissPolls(phone);
@@ -147,6 +148,12 @@ try {
         await phone.screenshot({ path: `${out}/07-mission-${round + 1}.png` });
         const go = card.locator("button.primary");
         if (await go.count() && await go.first().isEnabled()) await go.first().click();
+        // The first upload/answer on a device asks for consent (components/ConsentDialog.js).
+        const consent = phone.locator(".consentCard button.primary");
+        if (await consent.first().waitFor({ timeout: 2500 }).then(() => true).catch(() => false)) {
+          if (!uploadConsentSeen) uploadConsentSeen = true;
+          await consent.first().click();
+        }
         // Wait for the upload/save to finish and the card to close or the map to move on.
         for (let i = 0; i < 40; i++) { await phone.waitForTimeout(1000); if (!(await phone.locator(".missionPopupCard").count())) break; }
         if (await phone.locator(".missionPopupCard").count()) { await phone.keyboard.press("Escape"); await phone.locator(".missionPopupClose").first().click().catch(() => {}); }
@@ -156,7 +163,7 @@ try {
       }
       await phone.screenshot({ path: `${out}/08-journey-after.png` });
       if (!done.some(d => !/could not complete/.test(d))) throw new Error(`no mission completed: ${done.join("; ")}`);
-      return done.join("; ");
+      return done.join("; ") + (uploadConsentSeen ? " · upload consent shown and accepted" : "");
     });
     if (phoneErrors.length) results.push(`NOTE participant page errors: ${[...new Set(phoneErrors)].slice(0, 5).join(" | ")}`);
     await phoneCtx.close();
