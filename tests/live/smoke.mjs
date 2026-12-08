@@ -68,7 +68,12 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
       const sw = await page.evaluate(() => document.documentElement.scrollWidth);
       if (sw > viewport.width + 1) fail(where, `${path} scrolls sideways`);
     }
-    if (errors.length) fail(where, `JavaScript errors: ${[...new Set(errors)].slice(0, 5).join(" | ")}`);
+    // App Check isn't enforced yet; a refused reCAPTCHA exchange means the address is missing from
+    // the reCAPTCHA key's domains (a console setting) - report it, but it doesn't break the site.
+    const appCheck = errors.filter(e => /firebaseappcheck|requestStorageAccess/i.test(e));
+    if (appCheck.length) console.log(`  NOTE App Check refused on this address - add it to the reCAPTCHA key's domains`);
+    const real = errors.filter(e => !appCheck.includes(e));
+    if (real.length) fail(where, `JavaScript errors: ${[...new Set(real)].slice(0, 5).join(" | ")}`);
     await ctx.close();
   }
 }
