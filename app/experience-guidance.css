@@ -125,3 +125,25 @@
 .puzzleIntro p{margin:0;font-size:13.5px;line-height:1.55;color:#d6d0ea}
 .puzzleIntroCompact{margin:10px 0;color:#c9b8ff;font-size:13px;font-weight:600}
 .missionPuzzleLine{margin:10px 0;padding:9px 12px;border-radius:12px;background:rgba(139,92,246,.1);color:#4b3a8f;font-size:13.5px;font-weight:600;line-height:1.45}
+
+/* Family / "who's coming" editor: the app's dark card with clear text (was a white box with
+   pale labels, and its title sat on the border, half cut). */
+.familyEditorBox{margin:16px 0;padding:16px 18px 18px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:#161c30;color:#e5e7f0;min-width:0}
+.familyEditorBox>legend{float:inline-start;width:100%;padding:0;margin:0 0 10px;font-size:16px;font-weight:700;color:#fff;line-height:1.4}
+.familyEditorBox>legend+*{clear:both}
+.familyEditorBox>p{margin:0 0 12px;color:#c3c9d9;font-size:14px;line-height:1.55}
+.familyEditorCard{padding:14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);margin-bottom:12px;color:#e5e7f0}
+.familyEditorBox label{color:#c9d1e4}
+.familyEditorBox small{display:block;color:#98a2b8;font-size:12.5px;line-height:1.5}
+.familyEditorBox b{color:#fff}
+.familyEditorBox .familyCounts{display:flex;flex-wrap:wrap;gap:12px;margin-top:0}
+.familyEditorBox .familyCounts label{flex:1 1 110px;min-width:0}
+.familyEditorBox .familyCounts input{width:100%}
+.familyEditor.familyEditorBox{background:#161c30;color:#e5e7f0}
+.familyEditorBox>h3{margin:0 0 6px;font-size:16px;color:#fff}
+.familyEditor.familyEditorBox label{color:#c9d1e4}
+.familyEditor.familyEditorBox p{color:#c3c9d9}
+.familyEditor.familyEditorBox input{background:#07141f!important;color:#f3f5f6!important;border:1px solid #2c4152!important}
+.familyEditor.familyEditorBox button{background:#102330;color:#e9eef0;border:1px solid rgba(164,188,201,.25)}
+.familyEditor.familyEditorBox button.selected{background:#6d4fd8;border-color:#6d4fd8;color:#fff}
+.familyEditor.familyEditorBox button:disabled{opacity:.55}

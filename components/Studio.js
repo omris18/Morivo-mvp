@@ -238,7 +238,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
   const showFlights = multiDayTrip || (experience.flights || []).length > 0;
   const sampleFull = locked && flow.length >= SAMPLE_MISSION_LIMIT;
   function sampleLimitToast() {
-    showToast(txf(lang, "בחוויה לדוגמה יש עד {0} משימות. שדרגו כדי לקבל את כל המסלול.", "A sample has up to {0} missions. Upgrade to get the whole journey.", SAMPLE_MISSION_LIMIT));
+    showToast(tx(lang, "בחוויה לדוגמה יש משימה אחת לדוגמה. שדרגו כדי לקבל את כל המסלול.", "A sample has one example mission. Upgrade to get the whole journey."));
   }
 
   function add(type) {

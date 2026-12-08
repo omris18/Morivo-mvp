@@ -1,4 +1,5 @@
 const {normalizeFamilies,totals}=require("./families");
+const { ALLOWED_ORIGINS } = require("./origins");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {randomBytes} = require("crypto");
 const {canManageExperience, isMasterToken} = require("./masterAccess");
@@ -9,7 +10,7 @@ const {isLockedSample, tierFor, participantsOf} = require("./plans");
 // paid for" could only ever be checked in the browser too - anyone could skip it. firestore.rules
 // now refuses a client setting status "live", a join code or a publicExperiences entry, so this
 // function is the only way an experience goes live and the payment check cannot be bypassed.
-module.exports = (admin, {paymentsEnabled}) => onCall({cors: true, timeoutSeconds: 30}, async request => {
+module.exports = (admin, {paymentsEnabled}) => onCall({cors: ALLOWED_ORIGINS, timeoutSeconds: 30}, async request => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const id = request.data?.experienceId;
   if (typeof id !== "string" || !id || id.includes("/")) throw new HttpsError("invalid-argument", "An experience is required.");

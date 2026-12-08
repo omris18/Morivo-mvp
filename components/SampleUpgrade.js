@@ -73,8 +73,8 @@ export function SampleUpgradePanel({ experience, lang }) {
   return <section className="sampleUpgrade" id="sample-upgrade" aria-live="polite">
     <div className="sampleUpgradeHead">
       <span className="sampleBadge">{tx(lang, "חוויה לדוגמה", "Sample experience")}</span>
-      <h3>{txf(lang, "אלה {0} המשימות הראשונות של החוויה שלכם", "These are the first {0} missions of your experience", SAMPLE_MISSION_LIMIT)}</h3>
-      <p>{tx(lang, "אפשר לערוך אותן ולראות איך זה ייראה למשתתפים. בשדרוג, Morivo בונה את כל החוויה ואפשר לפרסם אותה מיד.", "Edit them and preview what participants will see. Upgrade and Morivo builds the whole experience, ready to publish.")}</p>
+      <h3>{tx(lang, "זו משימה לדוגמה מתוך החוויה שלכם", "This is an example mission from your experience")}</h3>
+      <p>{tx(lang, "אפשר לערוך אותה ולראות איך זה ייראה למשתתפים. בשדרוג, Morivo בונה את כל המשימות והמסלול, ואפשר לפרסם מיד.", "Edit it and preview what participants will see. Upgrade and Morivo builds every mission and the whole route, ready to publish.")}</p>
     </div>
     <LockedFeatures lang={lang} lockedParts={experience.sampleLockedParts || 0} multiDay={!!experience.aiRequest?.multiDay}/>
     <div className="sampleTier">
@@ -95,7 +95,7 @@ export function SampleUpgradePanel({ experience, lang }) {
         </button>}
     {error && <p className="guidanceError" role="alert">⚠ {error}</p>}
     <small>
-      {tx(lang, "המשימות לדוגמה יוחלפו בחוויה המלאה.", "The sample missions are replaced by the full experience.")}
+      {tx(lang, "המשימה לדוגמה תוחלף בחוויה המלאה.", "The example mission is replaced by the full experience.")}
       {" "}{!PAYMENTS_LIVE && tx(lang, "תצוגה מקדימה: התשלום עוד לא פעיל, והשדרוג חינמי.", "Preview: payment isn't live yet, so upgrading is free.")}
       {PAYMENTS_LIVE && native && " " + tx(lang, "התשלום מתבצע דרך החנות.", "Payment goes through the app store.")}
     </small>

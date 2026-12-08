@@ -1,4 +1,5 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { ALLOWED_ORIGINS } = require('./origins');
 const { randomBytes } = require('node:crypto');
 const { canManageExperience } = require('./masterAccess');
 const normalizeName = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').slice(0, 80);
@@ -86,6 +87,6 @@ function handler(admin) {
     });
   };
 }
-module.exports = admin => onCall({ maxInstances: 10 }, handler(admin));
+module.exports = admin => onCall({ maxInstances: 10, cors: ALLOWED_ORIGINS }, handler(admin));
 module.exports.handler = handler;
 module.exports.normalizeName = normalizeName;

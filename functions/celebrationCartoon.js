@@ -1,4 +1,5 @@
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const { ALLOWED_ORIGINS } = require("./origins");
 const {isLockedSample} = require("./plans");
 const {randomUUID} = require("crypto");
 const {OpenAI, toFile} = require("openai");
@@ -6,7 +7,7 @@ const {canManageExperience} = require("./masterAccess");
 const {consumeAiQuota} = require("./aiQuota");
 const {geminiImage} = require("./geminiImage");
 module.exports = function celebrationCartoon(admin, secret, geminiSecret) {
-  return onCall({secrets:[secret,geminiSecret].filter(Boolean),cors:true,timeoutSeconds:180,memory:"512MiB",maxInstances:3}, async request => {
+  return onCall({secrets:[secret,geminiSecret].filter(Boolean),cors: ALLOWED_ORIGINS,timeoutSeconds:180,memory:"512MiB",maxInstances:3}, async request => {
     if (!request.auth) throw new HttpsError("unauthenticated","Sign in first.");
     const id = request.data?.experienceId;
     if (typeof id !== "string" || !id || id.includes("/")) throw new HttpsError("invalid-argument","Experience required.");

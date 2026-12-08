@@ -25,7 +25,7 @@ const flow = [
   { id: "h", isLocationPoll: true, organizerDecides: true },
   { id: "a" }, { id: "att", isAttractionsPoll: true }, { id: "b" }, { id: "c" }, { id: "d" },
 ];
-assert.deepStrictEqual(plans.sampleFlow(flow).map(m => m.id), ["a", "b", "c"]);
+assert.deepStrictEqual(plans.sampleFlow(flow).map(m => m.id), ["a"]); // one example mission, never a poll
 assert.strictEqual(plans.sampleFlow(null).length, 0);
 assert.strictEqual(plans.samplePlan([1, 2, 3, 4, 5]).length, plans.SAMPLE_MISSION_LIMIT);
 console.log("plans: tiers, sample lock and sample trimming");

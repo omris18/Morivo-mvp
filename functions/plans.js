@@ -1,8 +1,9 @@
 // Free sample vs. paid experience - shared by the Cloud Functions and the web/app client (the
 // client imports this file directly, like masterAccess.js and families.js).
 //
-// A sample is what an organizer can make before paying: the AI writes only its first
-// SAMPLE_MISSION_LIMIT missions, with no hotel suggestions, a single family and no AI drawing.
+// A sample is what an organizer can make before paying: the AI writes ONE example mission (the
+// opening of the trip), with no hotel suggestions, a single family and no AI drawing - enough to
+// see how Morivo works, too little to copy the trip plan from.
 // Paying for the experience's tier unlocks it: the server then has the AI write the whole
 // experience (completeExperience in index.js) and the organizer continues straight to publishing.
 //
@@ -10,7 +11,7 @@
 // NEXT_PUBLIC_PAYMENTS_LIVE on the client). Before that, anyone can try the sample flow by
 // opening the site with ?sample=1 - the unlock is then free (there is nothing to pay with yet).
 
-const SAMPLE_MISSION_LIMIT = 3;
+const SAMPLE_MISSION_LIMIT = 1;
 // The longest trip the AI plans in full (long trips are planned in parallel chunks - see
 // proposeItinerary in index.js) and the biggest group a price tier covers.
 const MAX_TRIP_DAYS = 25;

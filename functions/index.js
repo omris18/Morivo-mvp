@@ -1,4 +1,5 @@
 const familiesDomain = require("./families");
+const { ALLOWED_ORIGINS } = require("./origins");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
@@ -697,7 +698,7 @@ async function proposeItineraryHandler(request, internal = {}) {
       }),
   };
 }
-exports.proposeItinerary = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: true, timeoutSeconds: 300 }, (request) => proposeItineraryHandler(request));
+exports.proposeItinerary = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 300 }, (request) => proposeItineraryHandler(request));
 
 // Same reasoning as proposeItinerary above - a long trip's mission-building step chunks into
 // several parallel calls too (see MISSION_CHUNK_THRESHOLD below), each now also trying grounded
@@ -743,7 +744,7 @@ async function generateExperienceHandler(request, internal = {}) {
       ? `The organizer already reviewed and approved this exact outline - build missions that follow it part by part, in this order, do not invent a different structure, skip a part, or move a day to a different destination than the one given for it:\n${approvedItinerary.plan.map((p) => `${p.step}. ${p.title}${p.destination ? ` [${p.destination}]` : ""} - ${p.summary}`).join("\n")}`
       : null,
     `Write "name", and every mission's "title", "text" and "reward", in the same language the Description above is written in - detect it automatically, it can be any language (Hebrew, English, Arabic, French, Spanish, German, Russian, or any other). Use natural, native-sounding phrasing for that language and its culture, not a literal translation. Only if the Description is too short or ambiguous to confidently detect a language, default to ${lang === "he" ? "Hebrew" : "English"}.`,
-    sample ? `This is a short FREE PREVIEW of the experience: write exactly ${plans.SAMPLE_MISSION_LIMIT} missions in total, for the opening parts listed above only. Do not cover the rest of the trip and do not write a closing or farewell mission.` : PUZZLE_OPENING_INSTRUCTION,
+    sample ? `This is a short FREE PREVIEW of the experience: write exactly ${plans.SAMPLE_MISSION_LIMIT} mission${plans.SAMPLE_MISSION_LIMIT === 1 ? "" : "s"} in total - the opening of the journey only, as an example of what a Morivo mission feels like. Do not cover the rest of the trip and do not write a closing or farewell mission.` : PUZZLE_OPENING_INSTRUCTION,
   ].filter(Boolean).join("\n");
 
   // When the organizer already picked specific attractions/hotel in the planning-review step,
@@ -924,14 +925,14 @@ async function generateExperienceHandler(request, internal = {}) {
     flow: routeFlow,
   };
 }
-exports.generateExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: true, timeoutSeconds: 400 }, (request) => generateExperienceHandler(request));
+exports.generateExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 400 }, (request) => generateExperienceHandler(request));
 
 // Turns a paid free sample into the whole experience (functions/plans.js). The AI plans the full
 // trip from what the organizer described when creating the sample (aiRequest), picks the first
 // suggested hotel per destination (the other suggestions stay as options the group can vote on)
 // and writes every mission - then the organizer continues straight to publishing. The sample's
 // own missions are replaced by the full journey.
-exports.completeExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: true, timeoutSeconds: 900, memory: "512MiB" }, async (request) => {
+exports.completeExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 900, memory: "512MiB" }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const id = request.data?.experienceId;
   if (typeof id !== "string" || !id || id.includes("/")) throw new HttpsError("invalid-argument", "An experience is required.");
@@ -985,7 +986,7 @@ const LANG_NAMES = {
   hu: "Hungarian", ja: "Japanese", it: "Italian", th: "Thai",
 };
 
-exports.translateExperience = onCall({ secrets: [openaiApiKey], cors: true, timeoutSeconds: 60 }, async (request) => {
+exports.translateExperience = onCall({ secrets: [openaiApiKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 60 }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in before translating an experience.");
   }
@@ -1134,7 +1135,7 @@ exports.translateExperience = onCall({ secrets: [openaiApiKey], cors: true, time
   return result;
 });
 
-exports.generateMemoryStory = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: true, timeoutSeconds: 120 }, async (request) => {
+exports.generateMemoryStory = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 120 }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in before generating a story.");
   }
@@ -1220,7 +1221,7 @@ const REVISE_SYSTEM_PROMPT = `You revise existing interactive "experiences" (mis
 
 "type" must be one of: ${MISSION_TYPES.join(", ")}. "points" is an integer between 50 and 200. "answer" must only be present when "type" is "puzzle" or "quiz". "options" must only be present when "type" is "quiz".`;
 
-exports.reviseExperience = onCall({ secrets: [openaiApiKey], cors: true, timeoutSeconds: 60 }, async (request) => {
+exports.reviseExperience = onCall({ secrets: [openaiApiKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 60 }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in before revising an experience.");
   }
@@ -1407,7 +1408,7 @@ const BRAND_IMAGE_SPECS = {
   },
 };
 
-exports.generateBrandImage = onCall({ secrets: [openaiApiKey], cors: true, timeoutSeconds: 120 }, async (request) => {
+exports.generateBrandImage = onCall({ secrets: [openaiApiKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 120 }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in before generating brand art.");
   }

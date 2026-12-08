@@ -3,6 +3,7 @@ import familyJourney from "../functions/familyJourney";
 import {safeHref} from "../lib/safeUrl";
 import FamilyEditor from "./FamilyEditor";
 import {TYPE_OPTIONS} from "../lib/tripTypes";
+const WIZARD_KEY="morivo_wizard_form";
 import {LockedFeatures} from "./SampleUpgrade";
 import {startsAsSample,sampleFlow,SAMPLE_MISSION_LIMIT,MAX_TRIP_DAYS} from "../lib/plans";
 import familiesDomain from "../functions/families";
@@ -77,13 +78,18 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
  const [savingDraft,setSavingDraft]=useState(false);
  const [draftSavedAt,setDraftSavedAt]=useState(null);
  const [portraitFile,setPortraitFile]=useState(null);
- const [form,setForm]=useState(()=>{const f=resumedDraft?.wizardForm?{...defaultForm(),...resumedDraft.wizardForm}:defaultForm();if(resumedDraft?.wizardForm&&!resumedDraft.wizardForm.families)f.families=[{id:"family-1",name:tx(lang,"משפחה 1","Family 1"),adults:Number(f.adults)||2,children:Number(f.children)||0,childrenAges:f.childrenAges||[],rooms:1}];return f});
+ // What was typed on this device is kept as it's typed (WIZARD_KEY): if the app, the phone or
+ // the browser closes before anything is saved, the form comes back on the next visit.
+ const [restored]=useState(()=>{if(resumedDraft)return null;try{const v=JSON.parse(localStorage.getItem(WIZARD_KEY)||"null");return v&&Date.now()-v.savedAt<14*864e5&&v.form?.prompt?.trim()?v:null}catch{return null}});
+ const [form,setForm]=useState(()=>{const f=resumedDraft?.wizardForm?{...defaultForm(),...resumedDraft.wizardForm}:restored?{...defaultForm(),...restored.form}:defaultForm();if(resumedDraft?.wizardForm&&!resumedDraft.wizardForm.families)f.families=[{id:"family-1",name:tx(lang,"משפחה 1","Family 1"),adults:Number(f.adults)||2,children:Number(f.children)||0,childrenAges:f.childrenAges||[],rooms:1}];return f});
  const [building,setBuilding]=useState(false),[step,setStep]=useState(0);
  const [destinationInput,setDestinationInput]=useState("");
  const dragFromIndexRef=useRef(null);
  const [dragOverIndex,setDragOverIndex]=useState(null);
  const TOTAL_STEPS=3;
- const [formStep,setFormStep]=useState(()=>typeof resumedDraft?.wizardStep==="number"?resumedDraft.wizardStep:1);
+ const [formStep,setFormStep]=useState(()=>typeof resumedDraft?.wizardStep==="number"?resumedDraft.wizardStep:typeof restored?.formStep==="number"?restored.formStep:1);
+ useEffect(()=>{try{if(form.prompt.trim())localStorage.setItem(WIZARD_KEY,JSON.stringify({form,formStep,savedAt:Date.now()}))}catch{}},[form,formStep]);
+ useEffect(()=>{if(!restored)return;const id=setTimeout(()=>showToast(tx(lang,"שחזרנו את מה שכתבתם בפעם הקודמת.","We restored what you typed last time."),"success"),700);return()=>clearTimeout(id)},[]);
  const [stepError,setStepError]=useState("");
  const stepTitles=[tx(lang,"מה החוויה שלכם?","What's the experience?"),tx(lang,"מתי ומי מגיעים?","When, and who's coming?"),tx(lang,"מה יהפוך אותה למיוחדת?","What makes it special?")];
  useEffect(()=>{if(formStep>1){const el=document.getElementById("ai-step-heading");el?.scrollIntoView({behavior:"smooth",block:"start"});el?.focus({preventScroll:true})}},[formStep]);
@@ -184,6 +190,10 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    setPhase("form");
   }
  }
+ // The plan the AI wrote is saved as a draft on the server as soon as it arrives, so a crash or a
+ // lost connection before "approve and build" never loses it (it waits on the dashboard).
+ const planAutoSaved=useRef(false);
+ useEffect(()=>{if(phase==="review"&&itinerary&&firebaseConfigured&&!planAutoSaved.current){planAutoSaved.current=true;saveDraft({quiet:true})}},[phase,itinerary]);
  function updatePlanStep(stepNum,values){
   setItinerary(it=>({...it,plan:it.plan.map(p=>p.step===stepNum?{...p,...values}:p)}));
  }
@@ -196,8 +206,8 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
  // Persists the in-progress wizard - whatever's been filled in so far, and the approved
  // itinerary/selections too once past planning - as an ordinary (draft-status) experience doc,
  // so it shows up on the dashboard and can be resumed later exactly where it was left off.
- async function saveDraft(){
-  if(!firebaseConfigured)return showToast(a.needsFirebase);
+ async function saveDraft({quiet=false}={}){
+  if(!firebaseConfigured)return quiet?null:showToast(a.needsFirebase);
   setSavingDraft(true);
   try{
    const u=user||await ensureUser();
@@ -217,7 +227,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    const id=await saveWizardDraftRemote(u.uid,draftId,payload);
    if(!draftId){setDraftId(id);setActiveId(id);}
    setDraftSavedAt(Date.now());
-  }catch(e){showToast(e.message)}finally{setSavingDraft(false)}
+  }catch(e){if(!quiet)showToast(e.message)}finally{setSavingDraft(false)}
  }
  async function build(){
   const hasDestinations=(itinerary?.hotelsByDestination||[]).length>0;
@@ -259,6 +269,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    // A resumed/saved draft becomes the real experience in place (same doc id) instead of
    // leaving the wizard-in-progress draft behind as a stale duplicate alongside a new doc.
    const id=draftId?await finalizeWizardDraftRemote(draftId,u.uid,data,portrait):await createExperienceRemote(u.uid,data,portrait);
+   try{localStorage.removeItem(WIZARD_KEY)}catch{}
    setExperience({...data,id,ownerUid:u.uid});setActiveId(id);
    setView("studio");
    if(aiError)showToast(a.aiFailedNote+aiError);
@@ -284,7 +295,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
      <textarea value={p.summary} onChange={e=>updatePlanStep(p.step,{summary:e.target.value})}/>
     </div>)}
    </div>
-   {itinerary.sample&&<><p className="contextHint">{txf(lang,"זו חוויה לדוגמה: Morivo תבנה עכשיו את {0} המשימות הראשונות. את כל השאר בונים בשדרוג, מתוך הסטודיו.","This is a sample: Morivo builds the first {0} missions now. The rest is built when you upgrade, from Studio.",SAMPLE_MISSION_LIMIT)}</p><LockedFeatures lang={lang} lockedParts={itinerary.lockedParts||0} multiDay={isMultiDayFamilyTrip}/></>}
+   {itinerary.sample&&<><p className="contextHint">{tx(lang,"זו חוויה לדוגמה: Morivo תבנה עכשיו משימה אחת לדוגמה. את כל המסלול והמשימות בונים בשדרוג, מתוך הסטודיו.","This is a sample: Morivo builds one example mission now. The whole route and every mission are built when you upgrade, from Studio.")}</p><LockedFeatures lang={lang} lockedParts={itinerary.lockedParts||0} multiDay={isMultiDayFamilyTrip}/></>}
    {itinerary.attractions?.length>0&&<div className="itineraryOptions">
     <div className="tag">{a.attractionsLabel}</div>
     {itinerary.attractions.map((att,i)=><label className="itineraryOptionRow" key={i}>

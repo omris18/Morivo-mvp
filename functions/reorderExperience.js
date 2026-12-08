@@ -1,7 +1,8 @@
 const {onCall,HttpsError}=require('firebase-functions/v2/https');
+const { ALLOWED_ORIGINS } = require("./origins");
 const {reorderProgress}=require('./journeyProgress');
 const {canManageExperience}=require('./masterAccess');
-module.exports=admin=>onCall({cors:true,timeoutSeconds:60},async request=>{
+module.exports=admin=>onCall({cors: ALLOWED_ORIGINS,timeoutSeconds:60},async request=>{
  if(!request.auth)throw new HttpsError('unauthenticated','Sign in first.');
  const {experienceId,order,expectedOrder}=request.data||{};
  if(typeof experienceId!=='string'||!experienceId||experienceId.includes('/')||!Array.isArray(order)||!Array.isArray(expectedOrder))throw new HttpsError('invalid-argument','Experience and mission order are required.');

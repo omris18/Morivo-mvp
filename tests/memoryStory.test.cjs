@@ -21,7 +21,7 @@ async function run({gemini=null,openai=null,denied=false,quota=false}={}){
  };
 
  class HttpsError extends Error{constructor(code,message){super(message);this.code=code}}
- const context={exports:{},onCall:(_options,fn)=>fn,db:{collection:()=>({doc:()=>ref})},openaiApiKey:{value:()=>''},geminiApiKey:{value:()=>''},canManageExperience:()=>!denied,consumeAiQuota:async()=>{if(quota)throw new HttpsError('resource-exhausted','daily limit')},admin:{firestore:{FieldValue:{serverTimestamp:()=>0}}},HttpsError,askGeminiJSON:async text=>{prompt=text;return gemini},OpenAI:class{constructor(){this.chat={completions:{create:async()=>{openaiCalls++;if(openai instanceof Error)throw openai;return{choices:[{message:{content:JSON.stringify(openai)}}]}}}}}},extractJson:JSON.parse,console:{error:()=>{}},require:functionsRequire};
+ const context={exports:{},ALLOWED_ORIGINS:[],onCall:(_options,fn)=>fn,db:{collection:()=>({doc:()=>ref})},openaiApiKey:{value:()=>''},geminiApiKey:{value:()=>''},canManageExperience:()=>!denied,consumeAiQuota:async()=>{if(quota)throw new HttpsError('resource-exhausted','daily limit')},admin:{firestore:{FieldValue:{serverTimestamp:()=>0}}},HttpsError,askGeminiJSON:async text=>{prompt=text;return gemini},OpenAI:class{constructor(){this.chat={completions:{create:async()=>{openaiCalls++;if(openai instanceof Error)throw openai;return{choices:[{message:{content:JSON.stringify(openai)}}]}}}}}},extractJson:JSON.parse,console:{error:()=>{}},require:functionsRequire};
  vm.runInNewContext(source.slice(start,end),context);
  let result,error;try{result=await context.exports.generateMemoryStory({auth:{uid:'owner'},data:{experienceId:'trip',familyId:'a'}})}catch(e){error=e}
  return{result,error,saved,openaiCalls,prompt,queries};
