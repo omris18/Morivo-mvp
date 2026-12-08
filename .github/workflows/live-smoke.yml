@@ -34,9 +34,17 @@ jobs:
           # Vercel addresses can be behind Vercel's login. Otherwise the deployment's own address.
           URL: ${{ github.event.inputs.url || vars.LIVE_URL || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
         run: node tests/live/smoke.mjs "$URL" "$(node -p "require('./package.json').version")" live-smoke
+      # The production address people actually use - checked as well, so a server change that
+      # refuses calls from it (it happened once with the functions' allowed-origins list) shows up
+      # at once. No version check: the address can switch to a new deploy a little later.
+      - name: Smoke test (production address)
+        if: ${{ !github.event.inputs.url }}
+        run: node tests/live/smoke.mjs "https://morivo-mvp-l6ep.vercel.app" "" live-smoke-production
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: live-smoke-screens
-          path: live-smoke
+          path: |
+            live-smoke
+            live-smoke-production
           retention-days: 14
