@@ -24,6 +24,14 @@
 
         </activity>
 
+        <!-- Notifications (flight alerts, organizer messages): white status-bar icon, brand colour. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_morivo" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/colorPrimary" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -38,6 +46,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: asked only when someone turns on flight or trip notifications. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Scanning mission QR codes and taking photos/videos for missions. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Setting a mission's place and confirming arrival; only while the app is in use. -->

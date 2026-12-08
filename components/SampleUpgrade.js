@@ -59,7 +59,7 @@ export function SampleUpgradePanel({ experience, lang }) {
     setBusy(true);
     try {
       await completeExperienceRemote(experience.id);
-      showToast(tx(lang, "החוויה המלאה מוכנה. אפשר לעבור עליה ולפרסם.", "Your full experience is ready. Review it and publish."));
+      showToast(tx(lang, "החוויה המלאה מוכנה. אפשר לעבור עליה ולפרסם.", "Your full experience is ready. Review it and publish."), "success");
     } catch (e) {
       setError(e?.code === "functions/aborted"
         ? tx(lang, "החוויה המלאה כבר נבנית. חכו רגע, היא תופיע כאן לבד.", "The full experience is already being built - it will appear here by itself.")

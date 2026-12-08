@@ -1,5 +1,6 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { isLockedSample } = require("./plans");
+const { PUSH_DELIVERY } = require("./pushOptions");
 
 // Check each flight at exactly these milestones instead of continuously polling - once
 // travelers are actually at the airport (a few hours out), the airport itself is the source
@@ -62,7 +63,7 @@ async function notifyFlightChange(admin, experienceId, exp, flightNumber, info) 
     const response = await admin.messaging().sendEachForMulticast({
       tokens: uniqueTokens,
       notification: { title: exp.name || "Morivo", body },
-      webpush: { fcmOptions: { link: "/" } },
+      ...PUSH_DELIVERY,
     });
     console.log(`Flight push sent for ${experienceId}: ${response.successCount}/${uniqueTokens.length} succeeded`);
   } catch (err) {

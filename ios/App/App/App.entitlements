@@ -4,6 +4,10 @@
 <dict>
 	<!-- Writing a mission link onto an NFC tag (lib/nfc.js). "TAG" covers NDEF tags too; the
 	     older "NDEF" value is refused by App Store Connect for apps targeting iOS 13+. -->
+	<!-- Push notifications (flight alerts, organizer messages). Xcode switches this to
+	     "production" when the app is exported for the App Store. -->
+	<key>aps-environment</key>
+	<string>development</string>
 	<key>com.apple.developer.nfc.readersession.formats</key>
 	<array>
 		<string>TAG</string>

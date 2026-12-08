@@ -28,9 +28,10 @@
 | Location | Precise location | ✔ | ✘ | Optional | App functionality |
 | App activity | Other user-generated content (תשובות למשימות) | ✔ | ✘ | Optional | App functionality |
 | App activity | App interactions (התקדמות במשימות) | ✔ | ✘ | Required | App functionality |
+| Device or other IDs | Device or other IDs (אסימון התראות) | ✔ | ✘ | Optional | App functionality |
 
 **לא לסמן:** Financial info, Health, Messages (SMS/email), Contacts, Calendar, Audio files, Files and docs,
-Web browsing, App info and performance (אין כלי קריסות), Device or other IDs (אין התראות push באפליקציה עדיין).
+Web browsing, App info and performance (אין כלי קריסות).
 
 **"Is this data processed ephemerally?"** לא (נשמר כל עוד החוויה קיימת).
 
@@ -48,12 +49,12 @@ Web browsing, App info and performance (אין כלי קריסות), Device or o
 | User Content | Photos or Videos, Other User Content |
 | Identifiers | User ID |
 | Location | Precise Location |
+| Identifiers | Device ID (אסימון התראות, רק למי שמפעיל התראות) |
 
 **לא לסמן:** Health & Fitness, Financial Info, Sensitive Info, Contacts, Browsing/Search History,
 Purchases (התשלומים כבויים כרגע), Usage Data, Diagnostics, Other Data.
 
-> כשמפעילים תשלומים או התראות push באפליקציה, צריך להוסיף כאן Purchases ו-Device ID, וגם
-> ב-`PrivacyInfo.xcprivacy`.
+> כשמפעילים תשלומים באפליקציה, צריך להוסיף כאן Purchases (גם ב-`PrivacyInfo.xcprivacy`).
 
 ---
 
@@ -66,3 +67,4 @@ Purchases (התשלומים כבויים כרגע), Usage Data, Diagnostics, Oth
 | מיקרופון | הקלטת קול בסרטון משימה | רק בצילום סרטון |
 | מיקום (בזמן שימוש בלבד) | קביעת מקום של משימה, אישור הגעה | רק כשלוחצים על פעולת מיקום |
 | NFC | כתיבת קישור משימה על תג | רק כשהמארגן בוחר לכתוב תג |
+| התראות | התראות טיסה והודעות מהמארגן | רק כשלוחצים להפעיל התראות |

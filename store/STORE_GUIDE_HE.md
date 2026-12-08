@@ -138,7 +138,7 @@
 ### שלב 2: רישום מזהה האפליקציה
 1. https://developer.apple.com/account → **Certificates, IDs & Profiles** → **Identifiers** → **+**.
 2. **App IDs → App** → Description: `Morivo`, Bundle ID: **Explicit** → `com.morivo.app`.
-3. ברשימת היכולות מסמנים **NFC Tag Reading** → Continue → Register.
+3. ברשימת היכולות מסמנים **NFC Tag Reading** ו-**Push Notifications** → Continue → Register.
 
 ### שלב 3: יצירת האפליקציה ב-App Store Connect
 1. https://appstoreconnect.apple.com → **Apps** → **+** → **New App**.
@@ -205,9 +205,8 @@
 - **אפל ו"אתר בתוך אפליקציה" (סעיף 4.2):** אפל דוחה לפעמים אפליקציות שמרגישות כמו אתר עטוף.
   ל-Morivo יש שימוש במצלמה, סריקת QR, NFC ומיקום, וזה עוזר. אם תגיע דחייה כזו, אפשר להשיב
   לבודקים, ולפעמים להוסיף יכולת "טבעית" (למשל התראות push) ולהגיש שוב.
-- **התראות (push):** לא עובדות עדיין בתוך האפליקציות (רק באתר), ולכן הכפתור מוסתר שם. זה שלב
-  נפרד שדורש הגדרות ב-Firebase ובחשבון אפל. **חובה לפני הפעלת התשלומים**, כי התראות הטיסה
-  מופיעות ברשימת הפיצ'רים בתשלום.
+- **התראות (push) באפליקציות:** הקוד מוכן באנדרואיד ובאייפון (התראות טיסה והודעות מהמארגן).
+  כדי שיעבדו צריך את הפרק "התראות באפליקציות" למטה. **חובה לפני ההשקה.**
 - **App Check:** הוגדרו שלבים 1–3 של `APP_CHECK_SETUP.md` (מפתח reCAPTCHA, חיבור ל-Firebase,
   משתנה ב-Vercel). האתר שולח "אישור" עם כל בקשה, אבל שום דבר לא נחסם. את **Enforce** דחינו
   בכוונה. איך בודקים: Firebase → **App Check** → לשונית **APIs**: ליד Cloud Firestore ו-Storage
@@ -218,6 +217,33 @@
   כניסה עם מייל וסיסמה. בזכות זה אפל לא מחייבת "Sign in with Apple".
 - **הגבלת מפתח Firebase:** אם פעם הוגבל מפתח ה-API של Firebase לכתובות אתר מסוימות
   (Google Cloud → Credentials), צריך להוסיף גם `localhost`, כי משם האפליקציות פונות.
+
+---
+
+## התראות באפליקציות (טיסות והודעות מהמארגן)
+
+הקוד מוכן בשתי האפליקציות. נשארו שלושה צעדים, שרק בעל החשבון יכול לעשות:
+
+### 1. רישום שתי האפליקציות ב-Firebase (5 דקות, אפשר כבר עכשיו)
+1. נכנסים ל-https://console.firebase.google.com → הפרויקט **morivo-mvp** → גלגל השיניים ליד
+   Project Overview → **Project settings** → למטה **Your apps** → **Add app**.
+2. בוחרים **Android**. Package name: `com.morivo.app`, כינוי: `Morivo Android` → **Register app**.
+   את שאר השלבים (הורדת קובץ, הוספת SDK) מדלגים עם Next / Continue to console.
+3. שוב **Add app** → בוחרים **Apple (iOS)**. Bundle ID: `com.morivo.app`, כינוי: `Morivo iOS` →
+   **Register app** → גם כאן מדלגים על שאר השלבים.
+4. מודיעים ל-Claude. הוא מריץ את הבנייה "Firebase native apps (config)", שמביאה את קבצי ההגדרה
+   של שתי האפליקציות ומכניסה אותם לפרויקט. מאותו רגע התראות עובדות באנדרואיד.
+
+### 2. מפתח התראות של אפל (אחרי פתיחת חשבון המפתחים)
+1. https://developer.apple.com/account → **Certificates, IDs & Profiles** → **Keys** → **+**.
+2. שם: `Morivo Push`, מסמנים **Apple Push Notifications service (APNs)** → Continue → Register.
+3. מורידים את קובץ ה-`.p8` (**אפשר להוריד רק פעם אחת**, שומרים גיבוי) ורושמים את ה-**Key ID**.
+4. ב-Firebase → Project settings → לשונית **Cloud Messaging** → **Apple app configuration** →
+   **APNs Authentication Key** → **Upload**: הקובץ, ה-Key ID וה-Team ID (מ-Membership details).
+
+### 3. בדיקה
+מתקינים את האפליקציה, פותחים חוויה עם טיסה, לוחצים "קבלת התראות על שינויים בטיסות" ומאשרים.
+באנדרואיד 13 ומעלה ובאייפון הטלפון ישאל אם לאפשר התראות.
 
 ---
 

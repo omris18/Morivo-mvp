@@ -21,6 +21,7 @@ const {normalizeMission} = require("./missionAnswers");
 const {sanitizeFlow, MISSION_TYPES} = require("./sanitizeFlow");
 const {insertExtrasIntoFlow} = require("./routeExtras");
 const {consumeAiQuota} = require("./aiQuota");
+const {PUSH_DELIVERY} = require("./pushOptions");
 exports.generateExperienceArtwork = require("./experienceArtwork")(admin, openaiApiKey, geminiApiKey);
 exports.generateCelebrationCartoon = require("./celebrationCartoon")(admin, openaiApiKey, geminiApiKey);
 exports.reorderExperience = require("./reorderExperience")(admin);
@@ -1308,7 +1309,7 @@ exports.notifyOnOrganizerMessage = onDocumentCreated(
       const response = await admin.messaging().sendEachForMulticast({
         tokens,
         notification: { title: expName, body: message.text.slice(0, 180) },
-        webpush: { fcmOptions: { link: "/" } },
+        ...PUSH_DELIVERY,
       });
       console.log(`Push sent: ${response.successCount}/${tokens.length} succeeded`);
     } catch (err) {

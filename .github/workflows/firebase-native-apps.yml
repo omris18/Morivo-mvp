@@ -1,9 +1,11 @@
-name: Firebase native apps (register + config)
+name: Firebase native apps (config)
 
-# Registers the Android and iOS apps (com.morivo.app) in the Firebase project if they aren't
-# there yet, and prints their config files (google-services.json / GoogleService-Info.plist),
-# which the native push notifications need. These files hold the same public identifiers as the
-# website's Firebase config - no secrets. Run by hand: Actions -> this workflow -> Run workflow.
+# Prints the config files of the Android and iOS apps (com.morivo.app) registered in the
+# Firebase project - google-services.json / GoogleService-Info.plist, which native push
+# notifications need. They hold the same public identifiers as the website's Firebase config,
+# no secrets. The deploy service account may read apps but not create them, so the two apps are
+# added once by hand in the Firebase console (store/STORE_GUIDE_HE.md). Run by hand: Actions ->
+# this workflow -> Run workflow.
 on:
   workflow_dispatch: {}
 
@@ -20,18 +22,17 @@ jobs:
           project_id: morivo-mvp
           workload_identity_provider: projects/1018467228668/locations/global/workloadIdentityPools/morivo-github/providers/morivo-main
           service_account: morivo-functions-deploy@morivo-mvp.iam.gserviceaccount.com
-      - name: Register the apps and print their config
+      - name: Print the apps' config
         run: |
           set -e
           fb() { npx --yes firebase-tools@14 --project morivo-mvp "$@"; }
           fb apps:list --json > apps.json
           android=$(node -e "const a=require('./apps.json').result||[];const x=a.find(a=>a.platform==='ANDROID'&&a.namespace==='com.morivo.app');console.log(x?x.appId:'')")
           ios=$(node -e "const a=require('./apps.json').result||[];const x=a.find(a=>a.platform==='IOS'&&a.namespace==='com.morivo.app');console.log(x?x.appId:'')")
-          if [ -z "$android" ]; then fb apps:create ANDROID "Morivo Android" --package-name com.morivo.app; fi
-          if [ -z "$ios" ]; then fb apps:create IOS "Morivo iOS" --bundle-id com.morivo.app; fi
-          fb apps:list --json > apps.json
-          android=$(node -e "const a=require('./apps.json').result||[];console.log(a.find(a=>a.platform==='ANDROID'&&a.namespace==='com.morivo.app').appId)")
-          ios=$(node -e "const a=require('./apps.json').result||[];console.log(a.find(a=>a.platform==='IOS'&&a.namespace==='com.morivo.app').appId)")
+          if [ -z "$android" ] || [ -z "$ios" ]; then
+            echo "::error::Add the missing app(s) in the Firebase console first (Android: ${android:-missing}, iOS: ${ios:-missing}) - package / bundle id com.morivo.app"
+            exit 1
+          fi
           fb apps:sdkconfig ANDROID "$android" -o google-services.json
           fb apps:sdkconfig IOS "$ios" -o GoogleService-Info.plist
           echo "===== google-services.json ====="; cat google-services.json
