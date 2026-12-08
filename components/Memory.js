@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState} from "react";
 import { httpsCallable } from "firebase/functions";
 import { firebaseConfigured, functions } from "../lib/firebase";
 import { subscribeMedia } from "../lib/mediaData";
-import { subscribeFamilyBook, saveFamilyBook, subscribeAnswers, subscribeAllProgress, subscribeExperience, updateExperienceRemote, ensureUser } from "../lib/morivoData";
+import { subscribeFamilyBook, saveFamilyBook, subscribeAnswers, subscribeAllProgress, subscribeExperience, updateExperienceRemote, ensureUser, reportContentRemote } from "../lib/morivoData";
 import familyJourney from "../functions/familyJourney";
 import MemoryPhotoManager from "./MemoryPhotoManager";
 import coordination from "../functions/coordination";
@@ -12,6 +12,9 @@ import MemoryAlbum from "./MemoryAlbum";
 import {getExperienceTheme,buildMemoryChapters,journeyFinished} from "../lib/experienceVisuals";
 import {showToast} from "../lib/toast";
 import {tx} from "../lib/i18n";
+import {askConsent} from "./ConsentDialog";
+import {askReport} from "./ReportDialog";
+import {blockedUids,blockUid,unblockAll} from "../lib/blocks";
 import {publicBaseUrl} from "../lib/publicUrl";
 
 
@@ -43,9 +46,13 @@ export default function Memory({experience,setExperience,setView,t,user,publicVi
  const familyId=grouped?(isOwner?(exp.families.find(f=>f.id===selectedFamily)?.id||exp.families[0].id):participantFamilyId):null;
  const family=exp.families?.find(f=>f.id===familyId);
  const book=grouped?(familyBook._familyId===familyId?familyBook:{}):exp;
- const familyMedia=grouped?rawMedia.filter(m=>m.familyId===familyId):rawMedia;
+ // A participant who blocked someone (lib/blocks.js) doesn't see that person's photos and words.
+ const [blocked,setBlocked]=useState([]);
+ useEffect(()=>{if(!participantView||!exp.id)return;const read=()=>setBlocked(blockedUids(exp.id));read();window.addEventListener("morivo:blocks",read);return()=>window.removeEventListener("morivo:blocks",read)},[participantView,exp.id]);
+ const visible=x=>!blocked.length||!blocked.includes(x.uid);
+ const familyMedia=(grouped?rawMedia.filter(m=>m.familyId===familyId):rawMedia).filter(visible);
  const media=familyMedia.filter(m=>!m.deleted);
- const answers=grouped?rawAnswers.filter(m=>m.familyId===familyId):rawAnswers;
+ const answers=(grouped?rawAnswers.filter(m=>m.familyId===familyId):rawAnswers).filter(visible);
  const progress=grouped?rawProgress.filter(m=>m.familyId===familyId):rawProgress;
  useEffect(()=>{
   setMedia([]);setAnswers([]);setProgress([]);setFamilyBook({});
@@ -84,7 +91,29 @@ export default function Memory({experience,setExperience,setView,t,user,publicVi
    }catch(e){showToast(e.message)}finally{setWriting(false)}
  }
 
+ // Report a participant's content from the book (the album shows many photos per page, so the
+ // report names the person; the organizer and Morivo then see all of their content).
+ async function reportFromBook(){
+  const people=new Map();
+  for(const x of [...rawMedia,...rawAnswers])if(x.uid&&!people.has(x.uid))people.set(x.uid,x.participantName||tx(lang,"משתתף","Participant"));
+  const targets=[...people].map(([id,name])=>({id,name}));
+  if(!targets.length)return showToast(tx(lang,"אין עדיין תוכן לדווח עליו.","There's no content to report yet."));
+  const choice=await askReport({lang,dir,title:tx(lang,"דיווח על תוכן בספר","Report content in the book"),targets,canBlock:true});
+  if(!choice)return;
+  try{
+   await reportContentRemote({experienceId:exp.id,targetType:"participant",targetId:choice.targetId,reason:choice.reason,note:choice.note});
+   if(choice.block)blockUid(exp.id,choice.targetId);
+   showToast(tx(lang,"תודה. הדיווח נשלח, ואדם יבדוק אותו.","Thanks. Your report was sent and a person will review it."),"success");
+  }catch(e){showToast(tx(lang,"הדיווח לא נשלח. נסו שוב.","The report wasn't sent. Please try again."))}
+ }
  async function setShared(value){
+   if(value){
+     const ok=await askConsent({dir,title:tx(lang,"ליצור קישור שיתוף?","Create a sharing link?"),
+       body:[tx(lang,"כל מי שיקבל את הקישור יוכל לפתוח את הספר, גם אם אינו משתתף בחוויה. הספר כולל את התמונות והטקסט שמוצגים בתצוגה המקדימה.","Anyone who receives this link can open the book, including people outside the experience. The book includes the photos and text shown in the preview."),
+         tx(lang,"אפשר לבטל את הקישור בכל עת, אבל עותקים שכבר הורדו נשארים אצל מי שהוריד.","You can cancel the link at any time, but copies already downloaded stay with whoever downloaded them.")],
+       confirmLabel:tx(lang,"ליצור קישור","Create link"),cancelLabel:tx(lang,"ביטול","Cancel")});
+     if(!ok)return;
+   }
    setSharing(true);
    try{
      await updateExperienceRemote(exp.id,{memoryPublic:value});
@@ -107,6 +136,8 @@ export default function Memory({experience,setExperience,setView,t,user,publicVi
   <span className="mbToolbarLabel">{m2.morivoMemoryBook}</span>
   <div className="actions mbActions">
    {!publicView&&!participantView&&<button onClick={()=>setView("runtime")}>{m2.backToRuntime}</button>}
+   {participantView&&!publicView&&<button onClick={reportFromBook}>⚑ {tx(lang,"דיווח","Report")}</button>}
+   {participantView&&!publicView&&blocked.length>0&&<button onClick={()=>unblockAll(exp.id)}>{tx(lang,"הצגת כל המשתתפים","Show everyone again")}</button>}
    <button className="primary" onClick={()=>{const e=new Event("morivo:print-book",{cancelable:true});if(window.dispatchEvent(e)&&!bookShown)window.print()}}>{m2.exportPrint}</button>
   </div>
  </div>

@@ -35,6 +35,7 @@ exports.deleteAccount = require("./deleteAccount")(admin);
 exports.deleteExperience = require("./deleteExperience")(admin);
 exports.resolveParticipantIdentity = require("./participantIdentity")(admin);
 exports.removeParticipant = require("./removeParticipant")(admin);
+exports.reportContent = require("./reportContent")(admin);
 exports.checkFlightStatuses = require("./flightAlerts")(admin, aerodataboxApiKey);
 // createCheckoutSession/stripeWebhook (functions/payments.js) are deliberately NOT wired up here
 // yet - defineSecret("STRIPE_SECRET_KEY") makes Firebase try to resolve that secret at deploy

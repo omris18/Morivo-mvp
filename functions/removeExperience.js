@@ -4,7 +4,7 @@
 // Used by deleteExperience (one trip) and deleteAccount (every trip an organizer owns).
 async function removeExperience(admin, id) {
   const db = admin.firestore(), bucket = admin.storage().bucket();
-  for (const col of ['publicExperiences', 'participantCodes']) {
+  for (const col of ['publicExperiences', 'participantCodes', 'reports']) {
     const codes = await db.collection(col).where('experienceId', '==', id).get();
     for (let i = 0; i < codes.docs.length; i += 400) { const batch = db.batch(); codes.docs.slice(i, i + 400).forEach(c => batch.delete(c.ref)); await batch.commit(); }
   }

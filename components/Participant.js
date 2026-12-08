@@ -16,7 +16,7 @@ import {createPortal} from "react-dom";
 import ParticipantJourneyMap from "./ParticipantJourneyMap";
 import jsQR from "jsqr";
 import {firebaseConfigured} from "../lib/firebase";
-import {joinExperienceByCode,joinExperienceByPersonalCode,subscribeExperience,subscribeMyProgress,initializeProgress,completeJourneyMission,saveMissionAnswer,subscribeMessages,translateExperienceRemote,subscribeLocationVotes,castLocationVote} from "../lib/morivoData";
+import {joinExperienceByCode,joinExperienceByPersonalCode,subscribeExperience,subscribeMyProgress,initializeProgress,completeJourneyMission,skipJourneyMission,reportContentRemote,saveMissionAnswer,subscribeMessages,translateExperienceRemote,subscribeLocationVotes,castLocationVote} from "../lib/morivoData";
 import {uploadMissionPhoto,subscribeMedia} from "../lib/mediaData";
 import {computeBadges} from "../lib/badges";
 import LinkifiedText from "./LinkifiedText";
@@ -29,6 +29,9 @@ import {isStampMission} from "../lib/stampMissions";
 import {unlockedPieces,gridIndexForPiece,pieceAtGridIndex} from "../lib/familyPuzzle";
 import {isMissionDayLocked,missionUnlockDate} from "../lib/experienceVisuals";
 import {tx,txf,routeLabels,missionLabelsFor} from "../lib/i18n";
+import {askConsent,consentGiven,rememberConsent} from "./ConsentDialog";
+import {askReport} from "./ReportDialog";
+import {blockedUids,blockUid} from "../lib/blocks";
 function formatStopDate(dateStr,lang){
  try{ return new Intl.DateTimeFormat(lang==="he"?"he-IL":lang,{day:"numeric",month:"short"}).format(new Date(dateStr+"T00:00:00")); }
  catch{ return dateStr; }
@@ -64,6 +67,8 @@ export default function Participant({experience,setExperience,setView,setActiveI
  const [portalResolving,setPortalResolving]=useState(!!portal||!!deepLinkCode);
  const [portalError,setPortalError]=useState(null);
  const [coverMedia,setCoverMedia]=useState([]);
+ const [blocked,setBlocked]=useState([]);
+ useEffect(()=>{if(!eid)return;const read=()=>setBlocked(blockedUids(eid));read();window.addEventListener("morivo:blocks",read);return()=>window.removeEventListener("morivo:blocks",read)},[eid]);
  const [prog,setProg]=useState({completedMissionIds:[],currentMissionIndex:0,points:0}),[files,setFiles]=useState([]),[busy,setBusy]=useState(false),[pct,setPct]=useState(0),[uploadNotice,setUploadNotice]=useState("");
  const [revisitMission,setRevisitMission]=useState(null);
  const [revisitFiles,setRevisitFiles]=useState([]),[revisitBusy,setRevisitBusy]=useState(false),[revisitPct,setRevisitPct]=useState(0),[revisitNotice,setRevisitNotice]=useState("");
@@ -259,15 +264,53 @@ export default function Participant({experience,setExperience,setView,setActiveI
    await uploadMissionPhoto({experienceId:eid,mission:targetMission,file:batch[i],participantName:name,onProgress:filePct=>onOverallProgress(Math.round(((i+filePct/100)/batch.length)*100))});
   }
  }
- async function complete(){if(!mission)return;if(missionDayLocked)return showToast(p.missionDayLockedHint(missionUnlocksOn?formatStopDate(localDateKey(missionUnlocksOn),lang):""));if(experience.paused)return showToast(p.pausedByOrganizer);const isMedia=mission.type==="photo"||mission.type==="video";if(isMedia&&!files.length)return showToast(mission.type==="video"?tx(lang,"בחרו קודם סרטון","Choose a video first"):tx(lang,"בחרו קודם תמונה","Choose a photo first"));if(mission.type==="note"&&!noteText.trim())return showToast(p.writeSomethingFirst);if(mission.type==="puzzle"&&!puzzleAnswer.trim())return showToast(p.writeSomethingFirst);if(mission.type==="puzzle"&&mission.answer&&!missionAnswers.answerMatches(puzzleAnswer,mission.answer))return showToast(p.wrongAnswer);if(mission.type==="map"&&(hasGpsCheckpoint||hasQrCheckpoint)&&!((hasGpsCheckpoint&&locStatus&&locStatus.within)||(hasQrCheckpoint&&qrVerified)))return showToast(p.getCloserFirst);setBusy(true);try{
+ async function complete(){if(!mission)return;if(missionDayLocked)return showToast(p.missionDayLockedHint(missionUnlocksOn?formatStopDate(localDateKey(missionUnlocksOn),lang):""));if(experience.paused)return showToast(p.pausedByOrganizer);const isMedia=mission.type==="photo"||mission.type==="video";if(isMedia&&!files.length)return showToast(mission.type==="video"?tx(lang,"בחרו קודם סרטון","Choose a video first"):tx(lang,"בחרו קודם תמונה","Choose a photo first"));if(mission.type==="note"&&!noteText.trim())return showToast(p.writeSomethingFirst);if(mission.type==="puzzle"&&!puzzleAnswer.trim())return showToast(p.writeSomethingFirst);if(mission.type==="puzzle"&&mission.answer&&!missionAnswers.answerMatches(puzzleAnswer,mission.answer))return showToast(p.wrongAnswer);if(mission.type==="map"&&(hasGpsCheckpoint||hasQrCheckpoint)&&!((hasGpsCheckpoint&&locStatus&&locStatus.within)||(hasQrCheckpoint&&qrVerified)))return showToast(p.getCloserFirst);if(["photo","video","note","puzzle"].includes(mission.type)&&!(await ensureUploadConsent()))return;setBusy(true);try{
    if(isMedia&&firebaseConfigured)await uploadBatch(mission,files,setPct);
    if(["note","puzzle"].includes(mission.type)&&firebaseConfigured)await saveMissionAnswer(eid,mission,mission.type==="note"?noteText.trim():puzzleAnswer.trim(),name);
    if(firebaseConfigured)await completeJourneyMission(eid,mission,idx,name);else setProg(pr=>({completedMissionIds:[...pr.completedMissionIds,mission.id],currentMissionIndex:idx+1,points:pr.points+(mission.points||100)}));
    setConfettiKey(k=>k+1);
    setFiles([]);setPct(0);setNoteText("");setUploadNotice("");
  }catch(e){showToast(e.message)}finally{setBusy(false)}}
+ // Any mission can be skipped (no points), so nobody is forced to upload a photo, share their
+ // location or do something that doesn't feel safe to go on with the journey.
+ async function skipMission(){
+  if(!mission||busy)return;
+  if(missionDayLocked)return showToast(p.missionDayLockedHint(missionUnlocksOn?formatStopDate(localDateKey(missionUnlocksOn),lang):""));
+  if(experience.paused)return showToast(p.pausedByOrganizer);
+  if(!window.confirm(tx(lang,"לדלג על המשימה? היא תסומן כדילוג, בלי נקודות, ותמשיכו למשימה הבאה.","Skip this mission? It will be marked as skipped, with no points, and you'll go on to the next one.")))return;
+  setBusy(true);
+  try{
+   if(firebaseConfigured)await skipJourneyMission(eid,mission,name);
+   else setProg(pr=>({...pr,skippedMissionIds:[...(pr.skippedMissionIds||[]),mission.id],currentMissionIndex:idx+1}));
+   setFiles([]);setPct(0);setNoteText("");setUploadNotice("");
+  }catch(e){showToast(e.message)}finally{setBusy(false)}
+ }
+ // Report a photo (and optionally hide its uploader's content on this device).
+ async function reportItem(targetType,item){
+  const choice=await askReport({lang,dir,title:tx(lang,"דיווח על תמונה","Report a photo"),canBlock:true});
+  if(!choice)return;
+  try{
+   await reportContentRemote({experienceId:eid,targetType,targetId:item.id,reason:choice.reason,note:choice.note});
+   if(choice.block&&item.uid)blockUid(eid,item.uid);
+   showToast(tx(lang,"תודה. הדיווח נשלח, ואדם יבדוק אותו.","Thanks. Your report was sent and a person will review it."),"success");
+  }catch(e){showToast(tx(lang,"הדיווח לא נשלח. נסו שוב.","The report wasn't sent. Please try again."))}
+ }
+ // Before the first upload or written answer on this device: the content rules and the automatic
+ // check, with the option to skip the mission instead.
+ async function ensureUploadConsent(){
+  const key="upload_"+eid;
+  if(consentGiven(key))return true;
+  const ok=await askConsent({dir,title:tx(lang,"לפני שמעלים","Before you upload"),
+   body:[tx(lang,"אפשר להעלות רק תמונות ומילים שמותר לך לשתף, ואנשים אחרים, במיוחד ילדים, רק בהסכמתם או בהסכמת ההורים.","Share only photos and words you have the right to share, and other people, especially children, only with their or their parents' consent."),
+    tx(lang,"כל תמונה ותשובה נבדקת אוטומטית אצל OpenAI, ותוכן שמפר את הכללים נמחק. התמונות והתשובות יוצגו לקבוצה ובספר הזיכרונות.","Every photo and answer is checked automatically by OpenAI, and content that breaks the rules is deleted. Photos and answers are shown to the group and in the memory book."),
+    tx(lang,"לא רוצים להעלות? אפשר לדלג על המשימה ולהמשיך.","Don't want to upload? You can skip the mission and go on.")],
+   confirmLabel:tx(lang,"מסכימים, להעלות","I agree, upload"),cancelLabel:tx(lang,"לא עכשיו","Not now")});
+  if(ok)rememberConsent(key);
+  return ok;
+ }
  async function uploadMoreForRevisit(){
   if(!revisitMission||!revisitFiles.length||revisitBusy)return;
+  if(!(await ensureUploadConsent()))return;
   setRevisitBusy(true);
   try{
    await uploadBatch(revisitMission,revisitFiles,setRevisitPct);
@@ -438,7 +481,7 @@ export default function Participant({experience,setExperience,setView,setActiveI
   <h3>{p.albumTitle}</h3>
   {(()=>{const mine=coverMedia.filter(m=>familyId||m.uid===uid);return mine.length===0
    ? <p className="passportEmpty">{p.albumEmpty}</p>
-   : <div className="albumGrid">{mine.map(m=><a key={m.id} href={m.downloadURL} target="_blank" rel="noopener noreferrer" className="albumThumb">{m.contentType?.startsWith("video/")?<video src={m.downloadURL} muted/>:<img src={m.downloadURL} alt={m.missionTitle||""}/>}</a>)}</div>;})()}
+   : <div className="albumGrid">{mine.filter(m=>m.uid===uid||!blocked.includes(m.uid)).map(m=><div key={m.id} className="albumThumbWrap"><a href={m.downloadURL} target="_blank" rel="noopener noreferrer" className="albumThumb">{m.contentType?.startsWith("video/")?<video src={m.downloadURL} muted/>:<img src={m.downloadURL} alt={m.missionTitle||""}/>}</a>{m.uid!==uid&&<button type="button" className="albumReport" aria-label={tx(lang,"דיווח על התמונה","Report this photo")} title={tx(lang,"דיווח על התמונה","Report this photo")} onClick={()=>reportItem("media",m)}>⚑</button>}</div>)}</div>;})()}
  </div></div>,document.body)}
  {helpOpen&&typeof document!=="undefined"&&createPortal(<div dir={dir} className="missionPopupOverlay" role="presentation" onClick={()=>setHelpOpen(false)}><div className="missionPopupCard" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><button type="button" className="missionPopupClose" aria-label={tx(lang,"סגירה","Close")} onClick={()=>setHelpOpen(false)}>×</button>
   <div className="passportCrest">❓</div>
@@ -519,6 +562,7 @@ export default function Participant({experience,setExperience,setView,setActiveI
    })()}
  {mission.type!=="branch"&&!(mission.type==="story"&&mission.organizerDecides)&&<div className="mission">{p.reward}: {mission.reward||`${mission.points||100} pts`}</div>}
  {mission.type!=="branch"&&mission.type!=="quiz"&&!(mission.type==="story"&&mission.organizerDecides)&&<>{busy&&(mission.type==="photo"||mission.type==="video")&&<div className="uploadProgress"><div style={{width:`${pct}%`}}></div><span>{pct}%</span></div>}<button className="primary" disabled={busy||experience.paused} onClick={complete}>{busy?p.saving:p.completeContinue}</button></>}
+ <div className="missionSafety"><span>{tx(lang,"⚠ שמרו על בטיחות. משימה שלא מרגישה בטוחה או נוחה, אפשר לדלג עליה.","⚠ Stay safe. If a mission doesn't feel safe or comfortable, you can skip it.")}</span><button type="button" className="skipMissionBtn" disabled={busy||experience.paused} onClick={skipMission}>⏭ {tx(lang,"דילוג על המשימה","Skip this mission")}</button></div>
  </>}</div></div>,document.body)}
  {revisitMission&&typeof document!=="undefined"&&createPortal(<div dir={dir} className="missionPopupOverlay" role="presentation" onClick={()=>setRevisitMission(null)}><div className="missionPopupCard" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><button type="button" className="missionPopupClose" aria-label={tx(lang,"סגירה","Close")} onClick={()=>setRevisitMission(null)}>×</button>{revisitMission.day?<div className="missionPopupBadge">{revisitMission.day}</div>:null}{popupMeta(revisitMission,lang)&&<div className="missionPopupMeta">{popupMeta(revisitMission,lang)}</div>}<div className="missionType">{missionLabelsFor(lang)[revisitMission.type]||revisitMission.type}</div><h3>{revisitMission.title}</h3><div className="missionPopupStatus done">✓ {p.missionDoneHint}</div><p className="participantInstruction">{p.revisitUploadHint}</p>{revisitMission.hotel&&<div className="journeyStopHotel">🏨 {revisitMission.hotel}</div>}{navUrl(revisitMission)&&<a className="journeyNavigateBtn" href={navUrl(revisitMission)} target="_blank" rel="noopener noreferrer">🧭 {p.navigate}</a>}
   <div className="uploadChoiceGrid">

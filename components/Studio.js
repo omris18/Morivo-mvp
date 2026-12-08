@@ -23,6 +23,7 @@ import { getCurrentPosition, geocodeAddress } from "../lib/geo";
 import { pieceAtGridIndex } from "../lib/familyPuzzle";
 import { enableOrganizerPushNotifications, pushSupported } from "../lib/push";
 import {tx,txf,missionLabelsFor,getDir} from "../lib/i18n";
+import { askConsent, consentGiven, rememberConsent } from "./ConsentDialog";
 import {useFamilyPuzzle} from "../lib/useFamilyPuzzle";
 import coordination from "../functions/coordination";
 import CalendarField from "./CalendarField";
@@ -41,6 +42,12 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
   // The uploaded family photo becomes a cartoon for the puzzle (functions/familyPuzzleCartoon.js).
   async function drawPuzzle(){
     if(!experience.id)return;
+    // The photo leaves Morivo for an AI provider only after the organizer agrees, every time.
+    const ok=await askConsent({dir:getDir(lang),title:tx(lang,"ליצור איור לפאזל?","Create a puzzle illustration?"),
+      body:[tx(lang,"כדי ליצור איור לפאזל, נשלח את התמונה שבחרת אל OpenAI (ואם השירות לא זמין, אל Google).","To create a puzzle illustration, we will send the selected photo to OpenAI (or Google, if OpenAI is unavailable)."),
+        tx(lang,"אפשר לדלג על יצירת האיור, והפאזל ישתמש בתמונה עצמה.","You can skip this step, and the puzzle will use the photo itself.")],
+      confirmLabel:tx(lang,"לשלוח וליצור איור","Send and create"),cancelLabel:tx(lang,"דילוג","Skip")});
+    if(!ok)return;
     setPuzzleDrawing(true);setPuzzlePhotoError("");
     try{await generateFamilyPuzzleCartoonRemote(experience.id,puzzleFamilyId)}
     catch(err){setPuzzlePhotoError(tx(lang,"האיור לא הצליח הפעם. הפאזל משתמש בינתיים בתמונה עצמה, ואפשר לנסות שוב.","The illustration didn't work this time. The puzzle uses the photo for now - you can try again."))}

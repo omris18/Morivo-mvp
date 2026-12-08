@@ -148,3 +148,42 @@
 .familyEditor.familyEditorBox button.selected{background:#6d4fd8;border-color:#6d4fd8;color:#fff}
 .familyEditor.familyEditorBox button:disabled{opacity:.55}
 .seatsLine{margin:0 0 8px;font-size:13px;font-weight:600;color:#8fd3e8}
+/* Participant: safety line and skip (any mission can be skipped) */
+.missionSafety{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #e6e9f0;font-size:12.5px;line-height:1.5;color:#5d6880;text-align:start}
+.missionSafety span{flex:1 1 200px}
+.skipMissionBtn{background:#fff!important;border:1px solid #c8cfdb!important;color:#3a4560!important;box-shadow:none!important;font-size:13px!important;padding:6px 12px!important;border-radius:999px!important;min-height:0!important;width:auto!important}
+/* Consent dialogs (components/ConsentDialog.js) */
+.consentOverlay{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(8,12,24,.62);backdrop-filter:blur(3px)}
+.consentCard{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;background:#fff;color:#1a2233;border-radius:22px;padding:24px 22px 18px;box-shadow:0 30px 80px rgba(0,0,0,.4);text-align:start}
+.consentCard h3{margin:0 0 10px;font-size:20px;line-height:1.3;color:#152233}
+.consentCard p{margin:0 0 10px;font-size:15px;line-height:1.6;color:#36415a}
+.consentActions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.consentActions button{min-height:44px;padding:10px 18px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;border:1px solid #c8cfdb;background:#fff;color:#3a4560}
+.consentActions button.primary{background:#6d4fd8;border-color:#6d4fd8;color:#fff}
+/* Report dialog (components/ReportDialog.js) */
+.reportCard{display:grid;gap:10px}
+.reportCard h3{margin-bottom:2px}
+.reportField{display:grid;gap:6px;font-size:14px;font-weight:600;color:#36415a}
+.reportField select,.reportField textarea{font:inherit;font-weight:400;font-size:15px;padding:10px 12px;border:1px solid #c8cfdb;border-radius:12px;background:#fff;color:#1a2233;width:100%}
+.reportReasons{border:0;margin:0;padding:0;display:grid;gap:6px}
+.reportReasons legend{font-size:14px;font-weight:600;color:#36415a;margin-bottom:6px;padding:0}
+.reportReasons label,.reportBlock{display:flex;align-items:center;gap:10px;font-size:15px;color:#1a2233;padding:8px 10px;border:1px solid #e3e7ef;border-radius:12px;cursor:pointer}
+.reportReasons input,.reportBlock input{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:#6d4fd8}
+.reportHint{font-size:13px!important;color:#5d6880!important;margin:0!important}
+.consentActions button:disabled{opacity:.5;cursor:not-allowed}
+.albumThumbWrap{position:relative}
+.albumReport{position:absolute;inset-block-start:6px;inset-inline-end:6px;width:30px;height:30px;min-height:0!important;padding:0!important;border-radius:50%!important;border:0!important;background:rgba(10,15,30,.62)!important;color:#fff!important;font-size:14px!important;line-height:30px;cursor:pointer}
+.reportsPanel .reportRow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-top:1px solid rgba(255,255,255,.1)}
+.reportsPanel .reportThumb{width:72px;height:72px;border-radius:10px;object-fit:cover;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:24px}
+.reportsPanel .reportMeta{font-size:13px;color:#a9b6c9;margin:2px 0 6px}
+.reportsPanel .reportText{font-size:14px;margin:4px 0;white-space:pre-wrap}
+.reportsPanel .actions{display:flex;flex-wrap:wrap;gap:8px}
+.masterReports{margin:18px 0;padding:18px;border-radius:18px;border:1px solid rgba(255,180,90,.45);background:rgba(255,170,60,.08)}
+.masterReports h2{margin:0 0 6px;font-size:20px}
+.masterReports p{margin:0 0 12px;color:#c3cbe0;font-size:14px}
+.masterReports ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.masterReports li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.04)}
+.masterReports li img,.masterReports li>span{width:56px;height:56px;border-radius:10px;object-fit:cover;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.08)}
+.masterReports li small,.masterReports li q{display:block;font-size:13px;color:#a9b6c9;margin-top:2px}
+.masterReportActions{display:flex;flex-direction:column;gap:6px}
+@media(max-width:640px){.masterReports li{grid-template-columns:56px minmax(0,1fr)}.masterReportActions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}}

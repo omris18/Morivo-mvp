@@ -11,6 +11,7 @@ const {doc,setDoc,getDoc,updateDoc,deleteDoc,addDoc,collection,writeBatch}=sdkRe
    await setDoc(doc(db,'experiences/live-trip'),{ownerUid:'owner',name:'Live',flow:[{id:'a'}],status:'live',joinCode:'MLIVE01',paused:false});
    await setDoc(doc(db,'publicExperiences/MLIVE01'),{ownerUid:'owner',experienceId:'live-trip',status:'live',joinCode:'MLIVE01'});
    await setDoc(doc(db,'aiUsage/2026-01-01_owner'),{generate:1});
+   await setDoc(doc(db,'reports/r1'),{experienceId:'live-trip',ownerUid:'owner',status:'open',reason:'other',reporterAuthUid:'p1'});
   });
   const owner=env.authenticatedContext('owner').firestore();
   const master=env.authenticatedContext('master',{email:'omris18@gmail.com',email_verified:true}).firestore();
@@ -21,6 +22,16 @@ const {doc,setDoc,getDoc,updateDoc,deleteDoc,addDoc,collection,writeBatch}=sdkRe
   await assertSucceeds(setDoc(doc(owner,'experiences/draft-trip'),{wizardDraft:true,status:'draft'},{merge:true}));
   await assertSucceeds(updateDoc(doc(owner,'experiences/live-trip'),{flow:[{id:'a'},{id:'c'}],paused:true}));
   await assertSucceeds(getDoc(doc(owner,'publicExperiences/MLIVE01')));
+  // Reports: written by the server; the organizer and master read them and only mark them handled.
+  const stranger=env.authenticatedContext('stranger').firestore();
+  const {query,where,getDocs}=sdkRequire('firebase/firestore');
+  await assertSucceeds(getDocs(query(collection(owner,'reports'),where('experienceId','==','live-trip'),where('ownerUid','==','owner'),where('status','==','open'))));
+  await assertSucceeds(getDocs(query(collection(master,'reports'),where('status','==','open'))));
+  await assertFails(getDocs(query(collection(stranger,'reports'),where('status','==','open'))));
+  await assertFails(getDoc(doc(stranger,'reports/r1')));
+  await assertFails(addDoc(collection(stranger,'reports'),{experienceId:'live-trip',ownerUid:'owner',status:'open'}));
+  await assertFails(updateDoc(doc(owner,'reports/r1'),{reason:'changed'}));
+  await assertSucceeds(updateDoc(doc(owner,'reports/r1'),{status:'resolved'}));
   // Going live, join codes and payment fields are set by Cloud Functions only.
   await assertFails(addDoc(collection(owner,'experiences'),{ownerUid:'owner',name:'Client live',flow:[],status:'live'}));
   await assertFails(addDoc(collection(owner,'experiences'),{ownerUid:'owner',name:'Client code',flow:[],status:'draft',joinCode:'MCODE01'}));

@@ -182,6 +182,16 @@ service cloud.firestore {
       allow delete: if signedIn() && (isMaster() || resource.data.ownerUid == request.auth.uid);
     }
 
+    // Reports about content or participants (functions/reportContent.js creates them). The
+    // organizer of the experience and master read them and can only mark them handled.
+    match /reports/{reportId} {
+      allow read: if isMaster() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update: if (isMaster() || (signedIn() && resource.data.ownerUid == request.auth.uid))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt']);
+      allow create: if false;
+      allow delete: if isMaster();
+    }
+
     // AI usage counters (functions/aiQuota.js) - server-only, no client access at all.
     match /aiUsage/{id} {
       allow read, write: if false;

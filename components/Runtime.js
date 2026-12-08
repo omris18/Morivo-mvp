@@ -12,8 +12,9 @@ import journeyProgress from "../functions/journeyProgress";
 import QRCode from "qrcode";
 import {firebaseConfigured} from "../lib/firebase";
 import {showToast} from "../lib/toast";
-import {subscribeEvents,subscribeParticipants,subscribeAllProgress,subscribeAnswers,sendOrganizerMessage,skipMissionForParticipant,awardBonusPoints,resetMissionForParticipant,updateExperienceRemote,addParticipantCode,subscribeParticipantCodes,removeParticipantCode,subscribeLocationVotes} from "../lib/morivoData";
-import {subscribeMedia} from "../lib/mediaData";
+import {subscribeEvents,subscribeParticipants,subscribeAllProgress,subscribeAnswers,sendOrganizerMessage,skipMissionForParticipant,awardBonusPoints,resetMissionForParticipant,updateExperienceRemote,addParticipantCode,subscribeParticipantCodes,removeParticipantCode,subscribeLocationVotes,subscribeExperienceReports,resolveReport,removeAnswer} from "../lib/morivoData";
+import {REPORT_REASONS} from "./ReportDialog";
+import {subscribeMedia,editMemoryPhoto} from "../lib/mediaData";
 import {writeNfcTag,nfcWriteSupported} from "../lib/nfc";
 import {tx,txf,missionLabelsFor,getDir} from "../lib/i18n";
 import {participantLimit,seatsTaken} from "../lib/plans";
@@ -54,6 +55,20 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
    }
    catch(e){ showToast(fullText(e)||e.message); }
    finally{ setAddingRoster(false); }
+ }
+ const [reports,setReports]=useState([]),[handlingReport,setHandlingReport]=useState(null);
+ useEffect(()=>{if(!firebaseConfigured||!experience.id||!experience.ownerUid)return;return subscribeExperienceReports(experience.id,experience.ownerUid,setReports)},[experience.id,experience.ownerUid]);
+ const reportReason=id=>(REPORT_REASONS(lang).find(([k])=>k===id)||[null,id])[1];
+ async function handleReport(rep,action){
+   if(action==="remove"&&!window.confirm(txf(lang,"להסיר את {0} מהחוויה לגמרי? התמונות, התשובות וההתקדמות יימחקו, הקישור האישי יפסיק לעבוד והמקום יתפנה. אי אפשר לבטל את זה.","Remove {0} from the experience completely? Their photos, answers and progress will be deleted, their personal link will stop working and their place will be freed. This can't be undone.",rep.targetName||tx(lang,"המשתתף","this participant"))))return;
+   setHandlingReport(rep.id);
+   try{
+     if(action==="hide"&&rep.targetType==="media")await editMemoryPhoto(experience.id,{id:rep.targetId},{deleted:true});
+     if(action==="hide"&&rep.targetType==="answer")await removeAnswer(experience.id,rep.targetId);
+     if(action==="remove")await removeParticipantCode(null,experience.id,rep.targetUid);
+     await resolveReport(rep.id);
+     showToast(tx(lang,"הדיווח טופל.","Report handled."),"success");
+   }catch(e){showToast(e.message)}finally{setHandlingReport(null)}
  }
  async function removeRoster(entry){
    if(!window.confirm(entry.participantId?txf(lang,"להסיר את {0} מהחוויה לגמרי? התמונות, התשובות וההתקדמות יימחקו, הקישור האישי יפסיק לעבוד והמקום יתפנה. אי אפשר לבטל את זה.","Remove {0} from the experience completely? Their photos, answers and progress will be deleted, their personal link will stop working and their place will be freed. This can't be undone.",entry.name):r.confirmRemoveRoster(entry.name)))return;
@@ -261,6 +276,25 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
  })}</div></details>
  <div className="actions"><button onClick={()=>setView("studio")}>{r.studioBtn}</button><button onClick={togglePause}>{experience.paused?`▶ ${r.resumeBtn}`:`⏸ ${r.pauseBtn}`}</button><button onClick={messageEveryone}>{r.messageEveryone}</button>{experience.joinCode&&!experience.families?.length&&<button className="primary" onClick={copyJoinLink}>{r.participantMode}</button>}</div></div>
  <div className="grid2" style={{marginTop:18}}><div className="panel"><div className="tag">{r.liveActivity}</div><div className="feed">{feed.map((x,i)=><div key={i}>{x}</div>)}</div></div><div className="panel"><div className="tag">{r.latestMemories}</div>{media.length?<div className="runtimeMedia">{media.slice(0,6).map(m=>m.contentType?.startsWith("video/")?<video key={m.id} src={m.downloadURL} muted/>:<img key={m.id} src={m.downloadURL} alt="memory"/>)}</div>:<p>{r.noPhotosYet}</p>}</div></div>
+ {reports.length>0&&<div className="panel reportsPanel" style={{marginTop:18}} id="reports">
+  <div className="tag">⚑ {txf(lang,"דיווחים לטיפול ({0})","Reports to handle ({0})",reports.length)}</div>
+  <p className="rosterHint">{tx(lang,"משתתפים דיווחו על התוכן הזה. בדקו אותו והחליטו: להסתיר את התוכן מכולם, להסיר את המשתתף מהחוויה, או לסגור את הדיווח אם הכל תקין.","Participants reported this content. Review it and decide: hide the content from everyone, remove the participant, or close the report if all is fine.")}</p>
+  {reports.map(rep=><div className="reportRow" key={rep.id}>
+   {rep.preview?.url&&!rep.preview.video?<img className="reportThumb" src={rep.preview.url} alt=""/>:<span className="reportThumb" aria-hidden="true">{rep.targetType==="answer"?"✍️":rep.targetType==="media"?"🎬":"👤"}</span>}
+   <div>
+    <b>{reportReason(rep.reason)}</b>
+    <div className="reportMeta">{txf(lang,"על: {0} · דיווח: {1}","About: {0} · Reported by: {1}",rep.targetName||tx(lang,"משתתף","a participant"),rep.reporterName||tx(lang,"משתתף","a participant"))}</div>
+    {rep.preview?.text&&<p className="reportText">“{rep.preview.text}”</p>}
+    {rep.note&&<p className="reportText">{rep.note}</p>}
+    <div className="actions">
+     {rep.targetType==="media"&&<button disabled={handlingReport===rep.id} onClick={()=>handleReport(rep,"hide")}>{tx(lang,"הסתרת התמונה מכולם","Hide the photo from everyone")}</button>}
+     {rep.targetType==="answer"&&<button disabled={handlingReport===rep.id} onClick={()=>handleReport(rep,"hide")}>{tx(lang,"מחיקת התשובה","Delete the answer")}</button>}
+     {rep.targetUid&&<button className="danger" disabled={handlingReport===rep.id} onClick={()=>handleReport(rep,"remove")}>{tx(lang,"הסרת המשתתף","Remove the participant")}</button>}
+     <button disabled={handlingReport===rep.id} onClick={()=>handleReport(rep,"close")}>{tx(lang,"הכל תקין, לסגור","All fine, close")}</button>
+    </div>
+   </div>
+  </div>)}
+ </div>}
  {answers.length>0&&<div className="panel" style={{marginTop:18}}><div className="tag">{r.sharedMemories}</div><div className="feed">{answers.slice(0,8).map(a=><div key={a.id}><b>{a.participantName}</b> — {a.text}</div>)}</div></div>}
  {missionPerf.length>0&&<div className="panel" style={{marginTop:18}}><div className="tag">{r.missionPerformance}</div><div className="missionPerf">{missionPerf.map(m=><div className="missionPerfRow" key={m.id}><b>{m.title}</b><div className="missionPerfBar"><span style={{width:`${m.pct}%`}}></span></div><small>{m.pct}%</small></div>)}</div></div>}
  {canManage&&flow.length>0&&(()=>{
