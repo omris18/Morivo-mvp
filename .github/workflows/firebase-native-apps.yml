@@ -1,0 +1,39 @@
+name: Firebase native apps (register + config)
+
+# Registers the Android and iOS apps (com.morivo.app) in the Firebase project if they aren't
+# there yet, and prints their config files (google-services.json / GoogleService-Info.plist),
+# which the native push notifications need. These files hold the same public identifiers as the
+# website's Firebase config - no secrets. Run by hand: Actions -> this workflow -> Run workflow.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: morivo-mvp
+          workload_identity_provider: projects/1018467228668/locations/global/workloadIdentityPools/morivo-github/providers/morivo-main
+          service_account: morivo-functions-deploy@morivo-mvp.iam.gserviceaccount.com
+      - name: Register the apps and print their config
+        run: |
+          set -e
+          fb() { npx --yes firebase-tools@14 --project morivo-mvp "$@"; }
+          fb apps:list --json > apps.json
+          android=$(node -e "const a=require('./apps.json').result||[];const x=a.find(a=>a.platform==='ANDROID'&&a.namespace==='com.morivo.app');console.log(x?x.appId:'')")
+          ios=$(node -e "const a=require('./apps.json').result||[];const x=a.find(a=>a.platform==='IOS'&&a.namespace==='com.morivo.app');console.log(x?x.appId:'')")
+          if [ -z "$android" ]; then fb apps:create ANDROID "Morivo Android" --package-name com.morivo.app; fi
+          if [ -z "$ios" ]; then fb apps:create IOS "Morivo iOS" --bundle-id com.morivo.app; fi
+          fb apps:list --json > apps.json
+          android=$(node -e "const a=require('./apps.json').result||[];console.log(a.find(a=>a.platform==='ANDROID'&&a.namespace==='com.morivo.app').appId)")
+          ios=$(node -e "const a=require('./apps.json').result||[];console.log(a.find(a=>a.platform==='IOS'&&a.namespace==='com.morivo.app').appId)")
+          fb apps:sdkconfig ANDROID "$android" -o google-services.json
+          fb apps:sdkconfig IOS "$ios" -o GoogleService-Info.plist
+          echo "===== google-services.json ====="; cat google-services.json
+          echo "===== GoogleService-Info.plist ====="; cat GoogleService-Info.plist
+          echo "===== end ====="
