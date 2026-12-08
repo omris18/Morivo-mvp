@@ -187,3 +187,7 @@
 .masterReports li small,.masterReports li q{display:block;font-size:13px;color:#a9b6c9;margin-top:2px}
 .masterReportActions{display:flex;flex-direction:column;gap:6px}
 @media(max-width:640px){.masterReports li{grid-template-columns:56px minmax(0,1fr)}.masterReportActions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}}
+/* Sign in with Apple (iPhone app) - Apple's black button style */
+.accountPanel .accountApple{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:0;background:#000;color:#fff;font:inherit;font-weight:600;font-size:16px;cursor:pointer;margin-bottom:8px}
+.accountPanel .accountApple span{font-size:19px;line-height:1;font-family:-apple-system,system-ui,sans-serif}
+.accountPanel .accountApple:disabled{opacity:.6}

@@ -10,6 +10,13 @@
         "badge",
         "sound"
       ]
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com",
+        "apple.com"
+      ]
     }
   },
   "experimental": {
@@ -18,7 +25,16 @@
         "packageOptions": {
           "@capacitor-firebase/messaging": {
             "symlink": true
+          },
+          "@capacitor-firebase/authentication": {
+            "symlink": true
           }
+        },
+        "swiftToolsVersion": "6.1",
+        "packageTraits": {
+          "@capacitor-firebase/authentication": [
+            "Google"
+          ]
         }
       }
     }

@@ -1,4 +1,6 @@
 ext {
+    // Native Google sign-in (@capacitor-firebase/authentication); Facebook stays out.
+    rgcfaIncludeGoogle = true
     minSdkVersion = 24
     compileSdkVersion = 36
     targetSdkVersion = 36

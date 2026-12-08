@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {Capacitor} from "@capacitor/core";
 import {firebaseConfigured} from "../lib/firebase";
-import {upgradeToEmailAccount, signInWithEmail, signOutUser, signInWithGoogle, deleteMyAccount} from "../lib/morivoData";
+import {upgradeToEmailAccount, signInWithEmail, signOutUser, signInWithGoogle, signInWithGoogleNative, signInWithAppleNative, deleteMyAccount} from "../lib/morivoData";
 import {tx,getDir} from "../lib/i18n";
 
 export default function Account({user,t,isMaster=false,lang}){
@@ -47,11 +47,25 @@ export default function Account({user,t,isMaster=false,lang}){
    </div>;
  }
 
- // Google's own OAuth policy refuses to complete inside an embedded WebView (this app's
- // Capacitor shell, not a real browser) - signInWithPopup/signInWithRedirect just navigate
- // there and never come back, leaving the app stuck until it's force-closed. Disable it on
- // native rather than let people hit that dead end; email/password still works everywhere.
+ // In the apps Google's web sign-in can't run inside the WebView, so the native Google SDK signs
+ // in instead (lib/morivoData.js signInWithGoogleNative) - the same account as on the website.
+ // Sign in with Apple is offered on iPhone (Apple's guideline 4.8, since Google is offered).
  const nativeApp = typeof window!=="undefined" && Capacitor.isNativePlatform();
+ const iosApp = nativeApp && Capacitor.getPlatform()==="ios";
+ const signInError=e=>{
+   const code=String(e?.code||"");
+   if(/cancel/i.test(code)||/cancel/i.test(e?.message||""))return "";
+   if(code==="auth/account-exists-with-different-credential"||code==="auth/email-already-in-use")return tx(lang,"כבר יש חשבון עם המייל הזה. התחברו בדרך שבה נרשמתם (למשל מייל וסיסמה).","There's already an account with this email. Sign in the way you signed up (for example, email and password).");
+   if(code==="auth/network-request-failed")return tx(lang,"אין חיבור כרגע. בדקו את האינטרנט ונסו שוב.","No connection right now. Check your internet and try again.");
+   return tx(lang,"ההתחברות לא הצליחה. נסו שוב.","Sign-in didn't work. Please try again.");
+ };
+ async function apple(){
+   if(busy||!iosApp)return;
+   setError("");setBusy(true);
+   try{ await signInWithAppleNative(); }
+   catch(e){ setError(signInError(e)); }
+   finally{ setBusy(false); }
+ }
 
  async function submit(event){
    event.preventDefault();
@@ -66,11 +80,11 @@ export default function Account({user,t,isMaster=false,lang}){
  }
 
  async function google(){
-   if(busy||nativeApp)return;
+   if(busy)return;
    setError("");
    setBusy(true);
-   try{ await signInWithGoogle(); }
-   catch(e){ if(e.code!=="auth/popup-closed-by-user") setError(e.message); }
+   try{ if(nativeApp)await signInWithGoogleNative(); else await signInWithGoogle(); }
+   catch(e){ if(e.code!=="auth/popup-closed-by-user") setError(nativeApp?signInError(e):e.message); }
    finally{ setBusy(false); }
  }
 
@@ -94,8 +108,8 @@ export default function Account({user,t,isMaster=false,lang}){
     </div>
    </div>
    <form className="accountForm" onSubmit={submit}>
-    <button className="accountGoogle" type="button" disabled={busy||nativeApp} onClick={google}>{a.continueGoogle}</button>
-    {nativeApp&&<small className="accountGoogleHint">{a.googleUnavailableInApp}</small>}
+    {iosApp&&<button className="accountApple" type="button" disabled={busy} onClick={apple}><span aria-hidden="true"></span>{tx(lang,"המשך עם Apple","Continue with Apple")}</button>}
+    <button className="accountGoogle" type="button" disabled={busy} onClick={google}>{a.continueGoogle}</button>
     <div className="accountOr"><span>{tx(lang,"או עם אימייל","or with email")}</span></div>
     <label className="accountField">
      <span>{a.email}</span>

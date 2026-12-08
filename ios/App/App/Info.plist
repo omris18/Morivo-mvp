@@ -97,5 +97,16 @@
 	<!-- Only standard HTTPS (exempt) - answers App Store Connect's export compliance question. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- Native Google sign-in returns to the app through this URL scheme (REVERSED_CLIENT_ID
+	     from GoogleService-Info.plist). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.1018467228668-mif90m6618bg7tc8sqqfgm56b4kl0aeq</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

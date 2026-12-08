@@ -1,6 +1,6 @@
 {
   "name": "morivo-mvp",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
@@ -10,6 +10,7 @@
     "cap:sync": "next build && node scripts/sync-native-version.js && npx cap sync"
   },
   "dependencies": {
+    "@capacitor-firebase/authentication": "8.7.0",
     "@capacitor-firebase/messaging": "8.7.0",
     "@capacitor/app": "8.1.2",
     "@capgo/capacitor-nfc": "^8.2.8",
