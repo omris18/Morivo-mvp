@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {safeHref} from "../lib/safeUrl";
 import {missionDone,missionActive,missionMapUrl} from "../lib/experienceVisuals";
 import missionAnswers from "../functions/missionAnswers";
 import LinkifiedText from "./LinkifiedText";
@@ -21,7 +22,7 @@ export default function RouteMissionPanel({mission,index,flow,people,media,answe
    <div className="routeCounts"><span><b>{active.length}</b>{tx(lang,"כאן עכשיו","Here now")}</span><span><b>{completed.length}</b>{tx(lang,"השלימו","Completed")}</span><span><b>{photos.length+quotes.length}</b>{tx(lang,"תוצרים","Submissions")}</span></div>
    {!people.length&&<p>{tx(lang,"עדיין לא הצטרפו משתתפים לחוויה.","No participants have joined yet.")}</p>}
    <div className="routeParticipantGroups">{groups.filter(g=>g[1].length).map(([title,rows,status])=><section key={status}><h4>{title} · {rows.length}</h4>{rows.map(p=><div className={"routeParticipantRow "+status} key={p.id||p.uid}><span className="routeStatusDot"/><strong>{p.name||p.participantName}</strong><small>{p.pending?(tx(lang,"טרם הצטרף","Not joined")):`${photos.filter(x=>x.uid===(p.uid||p.id)).length+quotes.filter(x=>x.uid===(p.uid||p.id)).length} ${tx(lang,"תוצרים","submissions")}`}</small></div>)}</section>)}</div>
-   {mapUrl&&<a className="routeMapLink" href={mapUrl} target="_blank" rel="noopener noreferrer">{tx(lang,"פתיחת מיקום במפות ↗","Open location in Maps ↗")}</a>}
+   {mapUrl&&<a className="routeMapLink" href={safeHref(mapUrl)} target="_blank" rel="noopener noreferrer">{tx(lang,"פתיחת מיקום במפות ↗","Open location in Maps ↗")}</a>}
    <div className="routeSubmissions"><h4>{tx(lang,"מה נשלח בתחנה","Submissions at this stop")}</h4>{!photos.length&&!quotes.length&&<p>{tx(lang,"עדיין לא נשלחו תמונות או תשובות למשימה הזאת.","No photos or answers for this mission yet.")}</p>}{quotes.map(q=><blockquote key={q.id}><LinkifiedText text={q.text}/><cite>{q.participantName}</cite></blockquote>)}{photos.map(p=><figure key={p.id}>{p.contentType?.startsWith("video/")?<video controls preload="metadata" src={p.downloadURL}/>:<a href={p.downloadURL} target="_blank" rel="noopener noreferrer"><img src={p.downloadURL} alt={p.missionTitle||mission.title} loading="lazy"/></a>}<figcaption>{p.participantName}</figcaption></figure>)}</div>
   </div>:<form role="tabpanel" onSubmit={save} className="routeMissionEditor">
    <label>{tx(lang,"כותרת","Title")}<input value={draft.title||""} maxLength={120} onChange={e=>patch({title:e.target.value})}/></label>

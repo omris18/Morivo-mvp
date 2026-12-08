@@ -1004,6 +1004,16 @@ exports.translateExperience = onCall({ secrets: [openaiApiKey], cors: true, time
     throw new HttpsError("not-found", "Experience not found.");
   }
   const exp = expSnap.data();
+  // Only people who belong to this trip (organizer, master, a participant who joined, or anyone
+  // when the organizer shared its memory book) may read its content - the trip id alone is not
+  // a key. Being signed in proves nothing: anyone can sign in anonymously from the console.
+  const member = canManageExperience(request.auth, exp)
+    || (await expRef.collection("participantSessions").doc(request.auth.uid).get()).exists
+    || (await expRef.collection("participants").doc(request.auth.uid).get()).exists
+    || (exp.memoryPublic === true && !(Array.isArray(exp.families) && exp.families.length));
+  if (!member) {
+    throw new HttpsError("permission-denied", "Join this experience to see it.");
+  }
 
   // The organizer's own language never needs translating - and for experiences created
   // before this field existed, exp.lang is undefined, so this just falls through to
@@ -1416,6 +1426,11 @@ exports.generateBrandImage = onCall({ secrets: [openaiApiKey], cors: true, timeo
     ? `${spec.prompt}\n\nPersonalize the mood, colors and any suggested motifs to fit this specific real experience (do not render any text, words or logos in the image): "${cleanContext}"`
     : spec.prompt;
 
+  // The shared, un-personalized images are the site's own artwork, seen by everyone - only the
+  // admin may replace them. Anyone may still make a personalized one for their own draft.
+  if (!cleanContext && !isMasterToken(request.auth.token)) {
+    throw new HttpsError("permission-denied", "Only the admin can change the site's artwork.");
+  }
   await consumeAiQuota(admin, request.auth, "image");
   const client = new OpenAI({ apiKey: openaiApiKey.value().trim() });
   let result;

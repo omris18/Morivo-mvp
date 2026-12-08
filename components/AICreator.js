@@ -1,5 +1,6 @@
 "use client";
 import familyJourney from "../functions/familyJourney";
+import {safeHref} from "../lib/safeUrl";
 import FamilyEditor from "./FamilyEditor";
 import {TYPE_OPTIONS} from "../lib/tripTypes";
 import {LockedFeatures} from "./SampleUpgrade";
@@ -289,7 +290,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
     {itinerary.attractions.map((att,i)=><label className="itineraryOptionRow" key={i}>
      <input type="checkbox" checked={selectedAttractionIds.has(i)} onChange={()=>toggleAttraction(i)}/>
      <div><b>{att.name}</b><p>{att.why}</p></div>
-     <a href={att.url} target="_blank" rel="noopener noreferrer">🔗</a>
+     <a href={safeHref(att.url)} target="_blank" rel="noopener noreferrer">🔗</a>
     </label>)}
    </div>}
    {itinerary.hotelsByDestination?.length>0?itinerary.hotelsByDestination.map(d=><div className="itineraryOptions" key={d.destination}>
@@ -297,7 +298,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
     {(d.options||[]).map((h,i)=><label className="itineraryOptionRow" key={i}>
      <input type="radio" name={"itineraryHotel-"+d.destination} checked={selectedHotelByDestination[d.destination]===i} onChange={()=>setDestinationHotelIndex(d.destination,i)}/>
      <div><b>{h.name}</b><p>{h.why}</p></div>
-     <a href={h.url} target="_blank" rel="noopener noreferrer">🔗</a>
+     <a href={safeHref(h.url)} target="_blank" rel="noopener noreferrer">🔗</a>
     </label>)}
     {(d.options||[]).length>1&&<label className="itineraryOptionRow"><input type="radio" name={"itineraryHotel-"+d.destination} checked={selectedHotelByDestination[d.destination]===-2} onChange={()=>setDestinationHotelIndex(d.destination,-2)}/><div><b>{a.letGroupVote}</b><p>{a.letGroupVoteDesc}</p></div></label>}
     <label className="itineraryOptionRow"><input type="radio" name={"itineraryHotel-"+d.destination} checked={selectedHotelByDestination[d.destination]===-1} onChange={()=>setDestinationHotelIndex(d.destination,-1)}/><div><b>{a.noHotelOption}</b></div></label>
@@ -306,7 +307,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
     {itinerary.hotels.map((h,i)=><label className="itineraryOptionRow" key={i}>
      <input type="radio" name="itineraryHotel" checked={selectedHotelIndex===i} onChange={()=>setSelectedHotelIndex(i)}/>
      <div><b>{h.name}</b><p>{h.why}</p></div>
-     <a href={h.url} target="_blank" rel="noopener noreferrer">🔗</a>
+     <a href={safeHref(h.url)} target="_blank" rel="noopener noreferrer">🔗</a>
     </label>)}
     {itinerary.hotels.length>1&&<label className="itineraryOptionRow"><input type="radio" name="itineraryHotel" checked={selectedHotelIndex===-2} onChange={()=>setSelectedHotelIndex(-2)}/><div><b>{a.letGroupVote}</b><p>{a.letGroupVoteDesc}</p></div></label>}
     <label className="itineraryOptionRow"><input type="radio" name="itineraryHotel" checked={selectedHotelIndex===-1} onChange={()=>setSelectedHotelIndex(-1)}/><div><b>{a.noHotelOption}</b></div></label>

@@ -1,5 +1,6 @@
 "use client";
 import CoordinationPanel from "./CoordinationPanel";
+import {safeHref} from "../lib/safeUrl";
 import coordination from "../functions/coordination";
 import {useFamilyPuzzle} from "../lib/useFamilyPuzzle";
 import {localDateKey} from "../lib/tripDates";
@@ -488,7 +489,7 @@ export default function Participant({experience,setExperience,setView,setActiveI
        const myVote=myVoteIds.includes(o.id);
        return <button key={o.id} type="button" className={"locationPollOption "+(myVote?"selected":"")} onClick={()=>voteLocation(o.id)}>
         <b>{o.name}</b>{o.why&&<span>{o.why}</span>}
-        <div className="locationPollOptionFooter">{o.url&&<BookingLink className="locationPollLink" href={o.url} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}>🔗 {p.viewOption}</BookingLink>}<small>{p.votesCount(count)}</small></div>
+        <div className="locationPollOptionFooter">{o.url&&<BookingLink className="locationPollLink" href={safeHref(o.url)} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}>🔗 {p.viewOption}</BookingLink>}<small>{p.votesCount(count)}</small></div>
        </button>;
       })}
       <p className="locationPollHint">{p.locationPollHint}</p>
@@ -505,7 +506,7 @@ export default function Participant({experience,setExperience,setView,setActiveI
       const myVote=myVoteIds.includes(o.id);
       return <button key={o.id} type="button" className={"locationPollOption "+(myVote?"selected":"")} onClick={()=>voteLocation(o.id,o.id.startsWith("custom-")?o:undefined)}>
        <b>{o.name}</b>{o.why&&<span>{o.why}</span>}
-       <div className="locationPollOptionFooter">{o.url&&<BookingLink className="locationPollLink" href={o.url} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}>🔗 {p.viewOption}</BookingLink>}<small>{p.votesCount(count)}</small></div>
+       <div className="locationPollOptionFooter">{o.url&&<BookingLink className="locationPollLink" href={safeHref(o.url)} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}>🔗 {p.viewOption}</BookingLink>}<small>{p.votesCount(count)}</small></div>
       </button>;
      })}
      <div className="locationPollSuggest">

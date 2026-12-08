@@ -26,6 +26,21 @@ service cloud.firestore {
     function familyRead(eid) { return signedIn() && (isExperienceOwner(eid) || !familyMode(eid) || familyMember(eid, resource.data.get('familyId', null))); }
     function familyCreate(eid) { return !familyMode(eid) || familyMember(eid, request.resource.data.get('familyId', null)); }
     function stableFamily() { return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['familyId', 'uid']); }
+    // Someone who belongs to this trip: its organizer (or master) or a participant who joined
+    // through the server (participantSessions / participants are written only by Cloud
+    // Functions). Being signed in is not enough - anyone can get an anonymous sign-in from the
+    // browser console with the site's public Firebase settings.
+    function isMember(eid) {
+      return signedIn() && (
+        exists(/databases/$(database)/documents/experiences/$(eid)/participantSessions/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/experiences/$(eid)/participants/$(request.auth.uid)) ||
+        isExperienceOwner(eid));
+    }
+    // A memory book the organizer chose to share by link (one book for the whole trip).
+    function publicBook(eid) {
+      let exp = get(/databases/$(database)/documents/experiences/$(eid)).data;
+      return signedIn() && exp.get('memoryPublic', false) == true && exp.get('families', []).size() == 0;
+    }
 
     match /users/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
@@ -72,7 +87,7 @@ service cloud.firestore {
         allow write: if false;
       }
       match /participants/{uid} {
-        allow read: if signedIn();
+        allow read: if isMember(experienceId) || publicBook(experienceId);
         allow create: if false;
         allow update: if isParticipant(experienceId, uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pushToken']);
@@ -80,19 +95,19 @@ service cloud.firestore {
       }
 
       match /events/{eventId} {
-        allow read: if signedIn();
-        allow create: if signedIn();
+        allow read: if isMember(experienceId);
+        allow create: if isMember(experienceId);
         allow delete: if isExperienceOwner(experienceId);
       }
 
       match /media/{mediaId} {
-        allow read: if familyRead(experienceId);
+        allow read: if (isMember(experienceId) || publicBook(experienceId)) && familyRead(experienceId);
         allow create: if familyCreate(experienceId) && signedIn() && isParticipant(experienceId, request.resource.data.uid);
         allow update: if stableFamily() && signedIn() && (isParticipant(experienceId, resource.data.uid) || isExperienceOwner(experienceId));
         allow delete: if signedIn() && (isParticipant(experienceId, resource.data.uid) || isExperienceOwner(experienceId));
       }
       match /progress/{uid} {
-        allow read: if isParticipant(experienceId, uid) || familyRead(experienceId);
+        allow read: if isParticipant(experienceId, uid) || ((isMember(experienceId) || publicBook(experienceId)) && familyRead(experienceId));
         allow create: if familyCreate(experienceId) && isParticipant(experienceId, uid)
           && request.resource.data.points == 0
           && request.resource.data.completedMissionIds.size() == 0;
@@ -115,7 +130,7 @@ service cloud.firestore {
       // destination, an attractions poll...) - participants can only ever write their own vote;
       // the organizer's final pick lives on the experience doc itself (locationDecisions).
       match /locationVotes/{voteId} {
-        allow read: if signedIn();
+        allow read: if isMember(experienceId);
         allow create, update: if isParticipant(experienceId, request.resource.data.uid)
           && request.resource.data.missionId is string
           && request.resource.data.optionIds is list;
@@ -123,7 +138,7 @@ service cloud.firestore {
       }
 
       match /answers/{answerId} {
-        allow read: if familyRead(experienceId);
+        allow read: if (isMember(experienceId) || publicBook(experienceId)) && familyRead(experienceId);
         allow create: if familyCreate(experienceId) && signedIn() && isParticipant(experienceId, request.resource.data.uid)
           && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
         allow update: if stableFamily() && signedIn() && isParticipant(experienceId, resource.data.uid)
@@ -132,7 +147,7 @@ service cloud.firestore {
       }
 
       match /messages/{messageId} {
-        allow read: if signedIn();
+        allow read: if isMember(experienceId);
         allow create: if isExperienceOwner(experienceId)
           && request.resource.data.text is string && request.resource.data.text.size() <= 500;
         allow delete: if isExperienceOwner(experienceId);
@@ -142,7 +157,7 @@ service cloud.firestore {
       // only the translateExperience Cloud Function writes here (via admin credentials,
       // which bypass these rules entirely); clients may only ever read a cached translation.
       match /translations/{lang} {
-        allow read: if signedIn();
+        allow read: if isMember(experienceId) || publicBook(experienceId);
         allow write: if false;
       }
     }
@@ -156,7 +171,9 @@ service cloud.firestore {
     }
 
     match /publicExperiences/{joinCode} {
-      allow read: if signedIn();
+      // Join codes are resolved only by the server (resolveParticipantIdentity). Readable by
+      // everyone they used to be listable, which handed out every live trip's join code.
+      allow read: if signedIn() && (isMaster() || resource.data.ownerUid == request.auth.uid);
       // Written only by the publishExperience function (admin SDK) - see experiences above.
       allow create, update: if isMaster();
       allow delete: if signedIn() && (isMaster() || resource.data.ownerUid == request.auth.uid);

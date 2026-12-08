@@ -18,6 +18,13 @@ const fs=require('node:fs');
  await setDoc(doc(db,'familyCodes/SECRET'),{familyId:'a'});
  await setDoc(doc(db,'experiences/legacy'),{ownerUid:'owner',memoryPublic:true});
  await setDoc(doc(db,'experiences/legacy/media/photo'),{uid:'old'});
+ // A regular (non-family) trip that is NOT shared publicly: only its members may read it.
+ await setDoc(doc(db,'experiences/closed'),{ownerUid:'owner'});
+ await setDoc(doc(db,'experiences/closed/media/p'),{uid:'m1'});
+ await setDoc(doc(db,'experiences/closed/participants/m1'),{name:'M'});
+ await setDoc(doc(db,'experiences/closed/participantSessions/m1'),{participantId:'m1'});
+ await setDoc(doc(db,'experiences/closed/messages/hello'),{text:'hi'});
+ await setDoc(doc(db,'publicExperiences/CLOSED1'),{experienceId:'closed',ownerUid:'owner'});
  });
  const a=env.authenticatedContext('a1').firestore(),a2=env.authenticatedContext('a2').firestore(),b=env.authenticatedContext('b1').firestore(),owner=env.authenticatedContext('owner').firestore(),stranger=env.authenticatedContext('stranger').firestore();
  for(const col of ['media','answers','progress']){
@@ -54,6 +61,21 @@ const fs=require('node:fs');
  await assertSucceeds(updateDoc(doc(owner,'experiences/trip'),{familyMissionOverrides:{a:{one:{title:'Family A only'}}}}));
  await assertFails(updateDoc(doc(a,'experiences/trip'),{familyMissionOverrides:{a:{one:{title:'Spoof'}}}}));
  await assertSucceeds(getDoc(doc(stranger,'experiences/legacy/media/photo')));
+ // Signed in (anyone can be, anonymously, from the browser console) is not membership.
+ const m1=env.authenticatedContext('m1').firestore();
+ await assertFails(getDoc(doc(stranger,'experiences/closed/media/p')));
+ await assertFails(getDocs(collection(stranger,'experiences/closed/participants')));
+ await assertFails(getDocs(collection(stranger,'experiences/closed/messages')));
+ await assertFails(setDoc(doc(stranger,'experiences/closed/events/spam'),{type:'x'}));
+ await assertSucceeds(getDoc(doc(m1,'experiences/closed/media/p')));
+ await assertSucceeds(getDocs(collection(m1,'experiences/closed/participants')));
+ await assertSucceeds(getDocs(collection(m1,'experiences/closed/messages')));
+ await assertSucceeds(setDoc(doc(m1,'experiences/closed/events/e1'),{type:'x'}));
+ await assertSucceeds(getDocs(collection(owner,'experiences/closed/participants')));
+ // Nobody can list every trip's join code; the organizer still sees their own.
+ await assertFails(getDocs(collection(stranger,'publicExperiences')));
+ await assertFails(getDoc(doc(stranger,'publicExperiences/CLOSED1')));
+ await assertSucceeds(getDoc(doc(owner,'publicExperiences/CLOSED1')));
  const storageA=env.authenticatedContext('a1').storage(),storageB=env.authenticatedContext('b1').storage();
  await assertSucceeds(uploadBytes(ref(env.authenticatedContext('owner').storage(),'experiences/trip/media/owner/family-puzzle.jpg'),new Uint8Array([1]),{contentType:'image/jpeg'}));
  const ownerStorage=env.authenticatedContext('owner').storage();
@@ -67,6 +89,10 @@ const fs=require('node:fs');
  await assertFails(getBytes(ref(storageB,path)));
  await assertFails(uploadBytes(ref(storageA,'experiences/trip/families/b/media/a1/no.jpg'),new Uint8Array([1]),{contentType:'image/jpeg'}));
  await assertFails(uploadBytes(ref(storageA,'experiences/trip/media/a1/old.jpg'),new Uint8Array([1]),{contentType:'image/jpeg'}));
+ // A regular trip: its participant uploads; a stranger who is merely signed in cannot.
+ await assertSucceeds(uploadBytes(ref(env.authenticatedContext('m1').storage(),'experiences/closed/media/m1/p.jpg'),new Uint8Array([1]),{contentType:'image/jpeg'}));
+ await assertFails(uploadBytes(ref(env.authenticatedContext('stranger').storage(),'experiences/closed/media/stranger/x.jpg'),new Uint8Array([1]),{contentType:'image/jpeg'}));
+ await assertFails(getBytes(ref(env.authenticatedContext('stranger').storage(),'experiences/closed/media/m1/p.jpg')));
  console.log('PASS: family reads, scoped queries, same-family sharing, cross-family denial, spoofing denial, private invites/books, membership locking, Storage isolation and legacy compatibility');
  }finally{await env.cleanup()}
 })().catch(e=>{console.error(e);process.exit(1)});
