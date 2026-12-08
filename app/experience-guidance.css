@@ -191,3 +191,20 @@
 .accountPanel .accountApple{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:0;background:#000;color:#fff;font:inherit;font-weight:600;font-size:16px;cursor:pointer;margin-bottom:8px}
 .accountPanel .accountApple span{font-size:19px;line-height:1;font-family:-apple-system,system-ui,sans-serif}
 .accountPanel .accountApple:disabled{opacity:.6}
+/* Hotel bar above the participant map (functions/stays.js) */
+.stayBar{display:flex;align-items:center;gap:12px;margin:8px 0 10px;padding:12px 14px;border-radius:18px;background:#fff;color:#152233;text-decoration:none;box-shadow:0 10px 26px rgba(15,23,42,.14);border:1px solid rgba(15,23,42,.06)}
+.stayBarIcon{font-size:24px;line-height:1}
+.stayBarText{flex:1;min-width:0;display:grid}
+.stayBarText small{font-size:12px;color:#5d6880}
+.stayBarText b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stayBarGo{flex:0 0 auto;padding:8px 12px;border-radius:999px;background:#6d4fd8;color:#fff;font-weight:700;font-size:13.5px;white-space:nowrap}
+.journeySvgMap .mapHotelBtn{background:#fff7e6}
+.missionStay{display:flex;align-items:center;gap:8px;margin:8px auto 4px;padding:9px 12px;border-radius:14px;background:#fff7e6;color:#3a2a06;text-decoration:none;font-size:13.5px;text-align:start;max-width:100%}
+.missionStay span{flex:1;min-width:0}
+.missionStay i{font-style:normal;font-weight:700;color:#6d4fd8;white-space:nowrap}
+/* Car preferences in the AI wizard (functions/carRental.js) */
+.carPrefs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 14px;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05)}
+.carPrefs label{display:grid;gap:6px;font-size:13.5px;font-weight:600}
+.carPrefs select,.carPrefs input{width:100%;min-width:0}
+.carPrefs .carPlace{grid-column:1/-1}
+.carPrefs small{grid-column:1/-1;opacity:.8;font-size:12.5px}

@@ -674,7 +674,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
             <input
               value={atom.hotel || ""}
               placeholder={s.hotelPlaceholder}
-              onChange={(e) => patch({ hotel: e.target.value })}
+              onChange={(e) => patch({ hotel: e.target.value, hotelAuto: false })}
             />
             </>}
 

@@ -3,6 +3,7 @@
 import {buildRouteGroups,dayRangeText} from "../lib/routeGroups";
 import {routeLabels} from "../lib/i18n";
 import {tx,txf} from "../lib/i18n";
+import staysDomain from "../functions/stays";
 
 const ROUTE_D="M92 60 C470 95, 500 180, 135 235 S95 390, 470 420 S500 585, 130 635 S115 760, 500 780";
 const typeIcons={photo:"📸",video:"🎬",map:"🗺️",quiz:"✅",puzzle:"🧩",note:"✍️",story:"📖",branch:"🔀"};
@@ -40,10 +41,21 @@ export default function ParticipantJourneyMap({experience,flow,prog,idx,finished
  const activeGroupIndex=finished?groups.length:groups.findIndex(g=>g.missions.some(({i})=>i===idx));
  const progress=groups.length<=1?(finished?1:0):Math.max(0,Math.min(1,(finished?groups.length-1:activeGroupIndex)/Math.max(1,groups.length-1)));
  const statusText=finished?p.journeyComplete:p.missionOf(idx+1,flow.length);
+ // Where the group sleeps (functions/stays.js): the hotel of the current mission's destination,
+ // shown above the route with one-tap directions; it changes as the trip moves on.
+ const stays=staysDomain.staysOf(experience);
+ const currentStay=(!finished&&flow[idx]&&staysDomain.stayForMission(experience,flow[idx],stays))||(stays.length===1?stays[0]:null);
+ const multiStay=stays.length>1;
  function showMission(event,m,i,isActive){onOpenMission(m,isActive)}
  // The cartoon drawn for this trip (functions/experienceArtwork.js) - the same picture the organizer sees.
  const art=experience?.routeArtwork?.url||experience?.celebrationPortrait?.useAsBackground&&experience?.celebrationPortrait?.cartoonUrl||null;
- return <div className={"journeySvgMap"+(art?" hasArt":"")} style={{"--stops-h":`${stopsHeight}px`}}>
+ return <>
+  {currentStay&&<a className="stayBar" href={staysDomain.stayNavUrl(currentStay)} target="_blank" rel="noopener noreferrer">
+   <span className="stayBarIcon" aria-hidden="true">🏨</span>
+   <span className="stayBarText"><small>{multiStay&&currentStay.destination?txf(lang,"המלון שלכם ב{0}","Your hotel in {0}",currentStay.destination):tx(lang,"המלון שלכם","Your hotel")}</small><b>{currentStay.name}</b></span>
+   <span className="stayBarGo">🧭 {tx(lang,"ניווט","Directions")}</span>
+  </a>}
+  <div className={"journeySvgMap"+(art?" hasArt":"")} style={{"--stops-h":`${stopsHeight}px`}}>
   {art&&<><div className="journeyArt" aria-hidden="true" style={{backgroundImage:`url("${art}")`}}/><div className="journeyArtHero" aria-hidden="true" style={{backgroundImage:`url("${art}")`}}/></>}
   <div className="mapTitle"><div><strong>{singleDestination?destinationLabel:L.movingBetweenStops}</strong><small>{statusText}</small></div><span>🗺️</span></div>
   <svg className="routeSvg" viewBox="0 0 600 820" preserveAspectRatio="none" aria-hidden="true">
@@ -56,9 +68,12 @@ export default function ParticipantJourneyMap({experience,flow,prog,idx,finished
    {groups.map((g,gi)=>{
     const pos=points[gi];
     const state=stopState(g);
-    const hotel=g.missions.map(({m})=>m.hotel).find(Boolean);
+    const stay=g.key==="coordination"?null:staysDomain.stayForMission(experience,g.missions[0].m,stays);
+    const hotel=stay?.name||null;
     const gpsMission=g.missions.find(({m})=>Number.isFinite(m.lat)&&Number.isFinite(m.lng))?.m;
-    const navHref=gpsMission?`https://www.google.com/maps/search/?api=1&query=${gpsMission.lat},${gpsMission.lng}`:hotel?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([hotel,g.destination||g.label].filter(Boolean).join(", "))}`:null;
+    const navHref=gpsMission?`https://www.google.com/maps/search/?api=1&query=${gpsMission.lat},${gpsMission.lng}`:null;
+    // Each destination shows its own hotel button when the hotel changes along the trip.
+    const hotelHref=multiStay&&stay?staysDomain.stayNavUrl(stay):null;
     const rangeText=dayRangeText(g.missions,lang);
     const stopCaption=g.key==="coordination"?L.coordinationCaption:L.journeyStop;
     const defaultMission=(g.missions.find(({i})=>i===idx)||g.missions[0]).m;
@@ -74,6 +89,7 @@ export default function ParticipantJourneyMap({experience,flow,prog,idx,finished
       </div>
       <div className="mapStopActions">
        {navHref&&<a className="mapMiniBtn" href={navHref} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}>📍 {p.navigate}</a>}
+       {hotelHref&&<a className="mapMiniBtn mapHotelBtn" href={hotelHref} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} aria-label={txf(lang,"ניווט למלון {0}","Directions to {0}",hotel)}>🏨 {tx(lang,"למלון","Hotel")}</a>}
        <button type="button" className="mapMiniBtn" onClick={e=>{e.stopPropagation();openDefault(e)}}>{p.openMission}</button>
       </div>
       <div className="destinationDays">
@@ -94,5 +110,6 @@ export default function ParticipantJourneyMap({experience,flow,prog,idx,finished
   {art&&<div className="journeySpacer" aria-hidden="true"/>}
   <div className="mapLegend"><span className="done"><i></i>{tx(lang,"הושלם","Done")}</span><span className="now"><i></i>{tx(lang,"עכשיו","Now")}</span><span className="next"><i></i>{tx(lang,"עתידי","Upcoming")}</span></div>
 
- </div>;
+ </div>
+ </>;
 }

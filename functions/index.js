@@ -16,6 +16,8 @@ if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
 
 const openaiApiKey = defineSecret("OPENAI_API_KEY");
+const carRental = require("./carRental");
+const stays = require("./stays");
 const { vertexGenerate } = require("./vertexAI");
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
 const aerodataboxApiKey = defineSecret("AERODATABOX_API_KEY");
@@ -418,6 +420,8 @@ function hotelMissionFromSelection(selected, location, lang, opts, destinationLa
     // it, not "complete" it like a real task. organizerDecides makes them wait until the
     // organizer confirms it in Runtime, then everyone advances together (see Participant.js).
     organizerDecides: true,
+    isHotel: true,
+    hotel: String(selected.name || "").slice(0, 120),
     destination: destinationLabel || location || "",
     ...(options.length ? { options } : {}),
   };
@@ -446,6 +450,7 @@ function hotelPollMission(candidates, location, lang, opts, destinationLabel) {
     reward: "",
     points: 0,
     isLocationPoll: true,
+    isHotel: true,
     organizerDecides: true,
     options,
     destination: destinationLabel || location || "",
@@ -538,7 +543,7 @@ async function proposeItineraryHandler(request, internal = {}) {
     throw new HttpsError("unauthenticated", "Sign in (even anonymously) before planning an experience.");
   }
 
-  const { families = [], prompt, type, location, duration, people, peopleDetails, lang, multiDay, needsHotel, interests, startDate, endDate, adults, children, childrenAges, destinations } = (()=>{try{return familiesDomain.withFamilyRequest(request.data||{})}catch(e){throw new HttpsError("invalid-argument",e.message)}})();
+  const { families = [], prompt, type, location, duration, people, peopleDetails, lang, multiDay, needsHotel, interests, startDate, endDate, adults, children, childrenAges, destinations, car } = (()=>{try{return familiesDomain.withFamilyRequest(request.data||{})}catch(e){throw new HttpsError("invalid-argument",e.message)}})();
 
   if (!prompt || !String(prompt).trim()) {
     throw new HttpsError("invalid-argument", "A description of the experience is required.");
@@ -585,6 +590,12 @@ async function proposeItineraryHandler(request, internal = {}) {
     multiDay ? dayCountInstruction(duration) : null,
   ].filter(Boolean).join("\n");
 
+  // "Also find me a car" (functions/carRental.js): rental options for the organizer's needs, each
+  // with a search link carrying the pickup place and dates.
+  const carRequest = !sample && car ? carRental.normalizeCarRequest(car, { startDate, endDate, place: destList[0] || location }) : null;
+  const carPromise = carRequest?.pickupPlace
+    ? askGeminiJSON(carRental.carPrompt(carRequest, { prompt, people }), "car rental", { grounded: true }).then((d) => carRental.cleanCarOptions(d?.options, carRequest)).catch(() => [])
+    : Promise.resolve([]);
   const attractionsPromise = (location && !sample) ? suggestAttractionOptions({ location, prompt, people, duration, lang, interests, childrenAges }) : Promise.resolve([]);
   const hotelPromise = sample ? Promise.resolve(multiDestination ? destList.map(() => []) : [])
     : multiDestination
@@ -654,7 +665,7 @@ async function proposeItineraryHandler(request, internal = {}) {
     throw new HttpsError("internal", "The AI returned an unexpected itinerary shape.");
   }
 
-  const [attractionOptions, hotelOptions] = await Promise.all([attractionsPromise, hotelPromise]);
+  const [attractionOptions, hotelOptions, carOptions] = await Promise.all([attractionsPromise, hotelPromise, carPromise]);
 
   const stayAdults = Math.max(1, Number(adults) || Number(people) || 2);
   const stayChildren = Math.max(0, Number(children) || 0);
@@ -672,6 +683,7 @@ async function proposeItineraryHandler(request, internal = {}) {
       summary: String(p.summary || "").slice(0, 400),
       ...(multiDestination ? { destination: String(p.destination || "").slice(0, 100) } : {}),
     })),
+    ...(carRequest ? { cars: carOptions || [], carRequest } : {}),
     attractions: attractionOptions.map((o) => ({
       name: String(o?.name || "").slice(0, 100),
       why: String(o?.why || "").slice(0, 220),
@@ -914,9 +926,14 @@ async function generateExperienceHandler(request, internal = {}) {
   }
 
   const [hotelMissions, attractionsMission] = await Promise.all([hotelMissionsPromise, attractionsMissionPromise]);
-  const extras = [...hotelMissions, attractionsMission].filter(Boolean);
+  const carMission = !sample && hasApprovedPlan && approvedItinerary.selectedCar
+    ? carRental.carMission(approvedItinerary.selectedCar, carRental.normalizeCarRequest(approvedItinerary.carRequest, { startDate, endDate, place: location }), lang) : null;
+  const extras = [...hotelMissions, carMission, attractionsMission].filter(Boolean);
   // A full experience gets its family puzzle pieces spread over the trip (functions/puzzlePlan.js).
-  const routeFlow = sample ? plans.sampleFlow(flow) : assignPuzzlePieces(insertExtrasIntoFlow(flow, extras));
+  // Every mission in a destination carries the hotel chosen there (functions/stays.js), so the
+  // participant sees and can navigate to the right hotel as the trip moves between destinations.
+  const chosenStays = hasApprovedPlan ? (Array.isArray(approvedItinerary.selectedHotels) ? approvedItinerary.selectedHotels : [{ destination: location, hotel: approvedItinerary.selectedHotel }]) : [];
+  const routeFlow = sample ? plans.sampleFlow(flow) : stays.attachStays(assignPuzzlePieces(insertExtrasIntoFlow(flow, extras)), chosenStays);
 
   return {
     ...(sample ? { sample: true } : {}),
@@ -964,6 +981,7 @@ exports.completeExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cor
       ...(Array.isArray(plan.hotelsByDestination)
         ? { selectedHotels: plan.hotelsByDestination.map(d => ({ destination: d.destination, hotel: pick(d.options) })) }
         : { selectedHotel: pick(plan.hotels) }),
+      ...(plan.carRequest && plan.cars?.length ? { selectedCar: plan.cars[0], carRequest: plan.carRequest } : {}),
     };
     const built = await generateExperienceHandler({ auth: request.auth, data: { ...data, approvedItinerary } }, { full: true, skipQuota: true });
     await ref.update({

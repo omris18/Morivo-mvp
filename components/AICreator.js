@@ -47,7 +47,7 @@ function daysBetween(start,end){
  return diff>0?diff:0;
 }
 function defaultForm(){
- return {prompt:"",type:"",location:"",duration:"",startDate:"",endDate:"",people:"",peopleDetails:"",hotelBooked:false,interests:[],adults:"2",children:"0",childrenAges:[],families:[{id:"family-1",name:"משפחה 1",adults:2,children:0,childrenAges:[],rooms:1}],destinations:[]};
+ return {prompt:"",type:"",location:"",duration:"",startDate:"",endDate:"",people:"",peopleDetails:"",hotelBooked:false,findCar:false,car:{luggage:"2",transmission:"any",size:"family",pickupDate:"",returnDate:"",pickupPlace:""},interests:[],adults:"2",children:"0",childrenAges:[],families:[{id:"family-1",name:"משפחה 1",adults:2,children:0,childrenAges:[],rooms:1}],destinations:[]};
 }
 function generateDraft(f){
  const subject=f.prompt.trim()||"your experience";
@@ -99,6 +99,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
  const [selectedAttractionIds,setSelectedAttractionIds]=useState(()=>new Set(resumedDraft?.wizardSelectedAttractionIds||[]));
  const [selectedHotelIndex,setSelectedHotelIndex]=useState(()=>Number.isFinite(resumedDraft?.wizardSelectedHotelIndex)?resumedDraft.wizardSelectedHotelIndex:-1);
  const [selectedHotelByDestination,setSelectedHotelByDestination]=useState(()=>resumedDraft?.wizardSelectedHotelByDestination||{});
+ const [selectedCarIndex,setSelectedCarIndex]=useState(()=>Number.isFinite(resumedDraft?.wizardSelectedCarIndex)?resumedDraft.wizardSelectedCarIndex:0);
  function addDestination(){
   const v=destinationInput.trim();
   if(!v||form.destinations.includes(v))return;
@@ -166,7 +167,8 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
  useEffect(()=>{if(phase!=="planning"){setPlanningPct(0);return}const id=setInterval(()=>setPlanningPct(x=>x<92?x+Math.max(0.4,(92-x)*0.03):x),300);return()=>clearInterval(id)},[phase]);
  function baseFields(){
   const needsHotel=isMultiDayFamilyTrip&&!form.hotelBooked;
-  return {families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],prompt:form.prompt,type:form.type,location:form.location,duration:isMultiDayFamilyTrip?(tripDays?`${tripDays} days`:""):form.duration,startDate:isMultiDayFamilyTrip?form.startDate:null,endDate:isMultiDayFamilyTrip?form.endDate:null,people:isFamilyTrip?String(Number(form.adults||0)+Number(form.children||0)):form.people,peopleDetails:form.peopleDetails,adults:isFamilyTrip?Number(form.adults||0):null,children:isFamilyTrip?Number(form.children||0):null,childrenAges:isFamilyTrip?form.childrenAges.map(Number).filter(Number.isFinite):[],lang,multiDay:isMultiDayFamilyTrip,needsHotel,interests:isFamilyTrip?form.interests:[],destinations:isMultiDayFamilyTrip?form.destinations:[]};
+  const car=isMultiDayFamilyTrip&&form.findCar?{...(form.car||{}),pickupPlace:(form.car?.pickupPlace||"").trim()||(form.destinations||[])[0]||form.location||""}:null;
+  return {car,families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],prompt:form.prompt,type:form.type,location:form.location,duration:isMultiDayFamilyTrip?(tripDays?`${tripDays} days`:""):form.duration,startDate:isMultiDayFamilyTrip?form.startDate:null,endDate:isMultiDayFamilyTrip?form.endDate:null,people:isFamilyTrip?String(Number(form.adults||0)+Number(form.children||0)):form.people,peopleDetails:form.peopleDetails,adults:isFamilyTrip?Number(form.adults||0):null,children:isFamilyTrip?Number(form.children||0):null,childrenAges:isFamilyTrip?form.childrenAges.map(Number).filter(Number.isFinite):[],lang,multiDay:isMultiDayFamilyTrip,needsHotel,interests:isFamilyTrip?form.interests:[],destinations:isMultiDayFamilyTrip?form.destinations:[]};
  }
  async function goPlan(){
   if(!form.prompt.trim())return showToast(a.describeFirst);
@@ -183,6 +185,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    setSelectedAttractionIds(new Set((result.data.attractions||[]).map((_,i)=>i)));
    setSelectedHotelIndex((result.data.hotels||[]).length?0:-1);
    setSelectedHotelByDestination(Object.fromEntries((result.data.hotelsByDestination||[]).map((d)=>[d.destination,d.options?.length?0:-1])));
+   setSelectedCarIndex((result.data.cars||[]).length?0:-1);
    setPhase("review");
   }catch(e){
    console.error("Itinerary planning failed",e);
@@ -222,6 +225,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
      wizardSelectedAttractionIds:[...selectedAttractionIds],
      wizardSelectedHotelIndex:selectedHotelIndex,
      wizardSelectedHotelByDestination:selectedHotelByDestination,
+     wizardSelectedCarIndex:selectedCarIndex,
     }:{}),
    };
    const id=await saveWizardDraftRemote(u.uid,draftId,payload);
@@ -243,6 +247,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    }:{
     selectedHotel:selectedHotelIndex===-2?{poll:true,candidates:itinerary.hotels||[]}:selectedHotelIndex>=0?{...(itinerary.hotels||[])[selectedHotelIndex],candidates:itinerary.hotels||[]}:null,
    }),
+   ...(itinerary.carRequest&&selectedCarIndex>=0&&(itinerary.cars||[])[selectedCarIndex]?{selectedCar:itinerary.cars[selectedCarIndex],carRequest:itinerary.carRequest}:{}),
   }:null;
   setPhase("building");setBuilding(true);setStep(0);
   const minWait=new Promise(r=>setTimeout(r,Math.max(4200,a.thinking.length*700)));
@@ -323,6 +328,16 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
     {itinerary.hotels.length>1&&<label className="itineraryOptionRow"><input type="radio" name="itineraryHotel" checked={selectedHotelIndex===-2} onChange={()=>setSelectedHotelIndex(-2)}/><div><b>{a.letGroupVote}</b><p>{a.letGroupVoteDesc}</p></div></label>}
     <label className="itineraryOptionRow"><input type="radio" name="itineraryHotel" checked={selectedHotelIndex===-1} onChange={()=>setSelectedHotelIndex(-1)}/><div><b>{a.noHotelOption}</b></div></label>
    </div>}
+   {itinerary.carRequest&&<div className="itineraryOptions">
+    <div className="tag">🚗 {tx(lang,"רכב לטיול","A car for the trip")}</div>
+    {(itinerary.cars||[]).length===0&&<p className="itineraryNote">{tx(lang,"לא מצאנו כרגע הצעות רכב מתאימות. אפשר לחפש בקישור, עם המקום והתאריכים שבחרתם.","We couldn't find matching car options right now. You can search with the link, using your place and dates.")} {itinerary.carRequest.pickupPlace&&<a href={safeHref(`https://www.kayak.com/cars/${encodeURIComponent(itinerary.carRequest.pickupPlace)}${itinerary.carRequest.pickupDate?"/"+itinerary.carRequest.pickupDate:""}${itinerary.carRequest.returnDate?"/"+itinerary.carRequest.returnDate:""}`)} target="_blank" rel="noopener noreferrer">🔗</a>}</p>}
+    {(itinerary.cars||[]).map((c,i)=><label className="itineraryOptionRow" key={i}>
+     <input type="radio" name="itineraryCar" checked={selectedCarIndex===i} onChange={()=>setSelectedCarIndex(i)}/>
+     <div><b>{c.name}{c.company?` · ${c.company}`:""}</b><p>{c.why}</p></div>
+     {c.url&&<a href={safeHref(c.url)} target="_blank" rel="noopener noreferrer">🔗</a>}
+    </label>)}
+    {(itinerary.cars||[]).length>0&&<label className="itineraryOptionRow"><input type="radio" name="itineraryCar" checked={selectedCarIndex===-1} onChange={()=>setSelectedCarIndex(-1)}/><div><b>{tx(lang,"בלי רכב","No car")}</b></div></label>}
+   </div>}
    <div className="actions">
     <button onClick={()=>setPhase("form")}>{a.backToDetails}</button>
     <button type="button" onClick={saveDraft} disabled={savingDraft}>{savingDraft?a.savingDraft:draftSavedAt?a.savedDraft:a.saveDraft}</button>
@@ -378,7 +393,19 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
 
    <div className={"aiFormStep "+(formStep===3?"active":"")} data-step="3">
     <label>{a.peopleDetails}</label><textarea className="peopleDetailsInput" placeholder={a.peopleDetailsPlaceholder} value={form.peopleDetails} onChange={e=>setForm({...form,peopleDetails:e.target.value})}/>
-    {isMultiDayFamilyTrip&&<label className="hotelCheck"><input type="checkbox" checked={form.hotelBooked} onChange={e=>setForm({...form,hotelBooked:e.target.checked})}/> {a.hotel}</label>}
+    {isMultiDayFamilyTrip&&<label className="hotelCheck"><input type="checkbox" checked={!form.hotelBooked} onChange={e=>setForm({...form,hotelBooked:!e.target.checked})}/> 🏨 {a.hotel}</label>}
+    {isMultiDayFamilyTrip&&<label className="hotelCheck"><input type="checkbox" checked={!!form.findCar} onChange={e=>setForm({...form,findCar:e.target.checked,car:{...(form.car||{}),pickupDate:form.car?.pickupDate||form.startDate||"",returnDate:form.car?.returnDate||form.endDate||""}})}/> 🚗 {tx(lang,"חפשו לי גם רכב","Also find me a car")}</label>}
+    {isMultiDayFamilyTrip&&form.findCar&&(()=>{const car=form.car||{},setCar=patch=>setForm({...form,car:{...car,...patch}});return <div className="carPrefs">
+     <label>{tx(lang,"סוג הרכב","Car type")}<select value={car.size||"family"} onChange={e=>setCar({size:e.target.value})}>
+      <option value="small">{tx(lang,"קטן וחסכוני","Small and economical")}</option><option value="family">{tx(lang,"משפחתי","Family")}</option><option value="suv">SUV</option><option value="van">{tx(lang,"ואן, 7 מקומות ומעלה","Van, 7+ seats")}</option></select></label>
+     <label>{tx(lang,"תיבת הילוכים","Gearbox")}<select value={car.transmission||"any"} onChange={e=>setCar({transmission:e.target.value})}>
+      <option value="any">{tx(lang,"לא משנה","Either")}</option><option value="automatic">{tx(lang,"אוטומטית","Automatic")}</option><option value="manual">{tx(lang,"ידנית","Manual")}</option></select></label>
+     <label>{tx(lang,"מזוודות גדולות","Large suitcases")}<select value={String(car.luggage??"2")} onChange={e=>setCar({luggage:e.target.value})}>{[0,1,2,3,4,5,6,7,8].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+     <label>{tx(lang,"איסוף","Pick-up")}<input type="date" value={car.pickupDate||form.startDate||""} min={form.startDate||undefined} max={form.endDate||undefined} onChange={e=>setCar({pickupDate:e.target.value})}/></label>
+     <label>{tx(lang,"החזרה","Return")}<input type="date" value={car.returnDate||form.endDate||""} min={car.pickupDate||form.startDate||undefined} max={form.endDate||undefined} onChange={e=>setCar({returnDate:e.target.value})}/></label>
+     <label className="carPlace">{tx(lang,"מקום איסוף","Pick-up place")}<input value={car.pickupPlace||""} placeholder={(form.destinations||[])[0]?txf(lang,"למשל: שדה התעופה של {0}","For example: {0} airport",(form.destinations||[])[0]):tx(lang,"למשל: שדה התעופה","For example: the airport")} maxLength={120} onChange={e=>setCar({pickupPlace:e.target.value})}/></label>
+     <small>{tx(lang,"התאריכים נלקחים מתאריכי הטיול, ואפשר לקצר אותם.","Dates come from the trip dates, and you can shorten them.")}</small>
+    </div>})()}
     {isFamilyTrip&&<div className="interestsField"><label>{a.interests}</label><div className="chipRow">{Object.keys(a.interestOptions).map(key=><button type="button" key={key} className={"chip "+(form.interests.includes(key)?"selected":"")} onClick={()=>toggleInterest(key)}>{a.interestOptions[key]}</button>)}</div></div>}
    </div>
 
