@@ -1,6 +1,7 @@
 "use client";
 import familyJourney from "../functions/familyJourney";
 import FamilyEditor from "./FamilyEditor";
+import {TYPE_OPTIONS} from "../lib/tripTypes";
 import {LockedFeatures} from "./SampleUpgrade";
 import {startsAsSample,sampleFlow,SAMPLE_MISSION_LIMIT,MAX_TRIP_DAYS} from "../lib/plans";
 import familiesDomain from "../functions/families";
@@ -26,17 +27,6 @@ function CircularProgress({pct}){
   <span className="circularProgressLabel">{Math.round(clamped)}%</span>
  </div>;
 }
-const TYPE_OPTIONS={
- en:["Family Trip","Family Day Trip","Birthday","Team Building","School","Museum"],
- he:["טיול משפחתי","טיול משפחתי חד יומי","יום הולדת","גיבוש צוות","בית ספר","מוזיאון"],
- de:["Familienreise","Familientagesausflug","Geburtstag","Teambuilding","Schule","Museum"],
- pl:["Podróż rodzinna","Rodzinna wycieczka jednodniowa","Urodziny","Budowanie zespołu","Szkoła","Muzeum"],
- el:["Οικογενειακό ταξίδι","Μονοήμερη οικογενειακή εκδρομή","Γενέθλια","Ομαδική συνεργασία","Σχολείο","Μουσείο"],
- hu:["Családi utazás","Egynapos családi kirándulás","Születésnap","Csapatépítés","Iskola","Múzeum"],
- ja:["家族旅行","家族日帰り旅行","誕生日","チームビルディング","学校","博物館"],
- it:["Viaggio in famiglia","Gita di un giorno in famiglia","Compleanno","Team building","Scuola","Museo"],
- th:["ทริปครอบครัว","ทริปครอบครัวแบบไปเช้าเย็นกลับ","วันเกิด","กิจกรรมสร้างทีม","โรงเรียน","พิพิธภัณฑ์"]
-};
 const DURATION_OPTIONS={
  en:["30 minutes","1 hour","2-3 hours","Half day (4-5 hours)","Full day"],
  he:["30 דקות","שעה","2-3 שעות","חצי יום (4-5 שעות)","יום שלם"],
@@ -371,7 +361,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
      <div className="fieldRow"><div><label>{a.duration}</label><select value={form.duration} onChange={e=>setForm({...form,duration:e.target.value})}><option value=""></option>{DURATION_OPTIONS[lang].map(x=><option key={x} value={x}>{x}</option>)}</select></div></div>
      :<div className="fieldRow"><div><label>{a.duration}</label><select value={form.duration} onChange={e=>setForm({...form,duration:e.target.value})}><option value=""></option>{DURATION_OPTIONS[lang].map(x=><option key={x} value={x}>{x}</option>)}</select></div><div><label>{a.people}</label><input type="number" value={form.people} onChange={e=>setForm({...form,people:e.target.value})}/></div></div>}
     {isMultiDayFamilyTrip&&<div className="fieldRow"><div><label>{a.days}</label><div className="tripLengthDisplay">{tripDays?a.tripLength(tripDays):"—"}</div></div></div>}
-    {isFamilyTrip&&<FamilyEditor single={asSample} lang={lang} value={form.families||[{id:"family-1",name:"משפחה 1",adults:Number(form.adults)||2,children:Number(form.children)||0,childrenAges:form.childrenAges||[],rooms:1}]} onChange={families=>{const sum=familiesDomain.totals(families);setForm({...form,families,adults:String(sum.adults),children:String(sum.children),childrenAges:sum.childrenAges})}}/>}
+    {isFamilyTrip&&<FamilyEditor single={asSample} dayTrip={isSingleDayFamilyTrip} lang={lang} value={form.families||[{id:"family-1",name:"משפחה 1",adults:Number(form.adults)||2,children:Number(form.children)||0,childrenAges:form.childrenAges||[],rooms:1}]} onChange={families=>{const sum=familiesDomain.totals(families);setForm({...form,families,adults:String(sum.adults),children:String(sum.children),childrenAges:sum.childrenAges})}}/>}
    </div>
 
    <div className={"aiFormStep "+(formStep===3?"active":"")} data-step="3">
