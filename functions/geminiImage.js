@@ -1,6 +1,8 @@
-// Image generation with Google Gemini - the second provider behind OpenAI for the experience
-// background (experienceArtwork.js) and the birthday cartoon (celebrationCartoon.js), so one
-// provider being down, out of credit or refusing a model doesn't stop the feature.
+// Image generation with Google Gemini (through Vertex AI - functions/vertexAI.js) - the second
+// provider behind OpenAI for the experience background (experienceArtwork.js), the birthday
+// cartoon (celebrationCartoon.js) and the puzzle illustration, so one provider being down, out
+// of credit or refusing a model doesn't stop the feature.
+const { vertexGenerate } = require("./vertexAI");
 // Several image models are tried in order: a retired or overloaded model is skipped.
 const GEMINI_IMAGE_MODELS = ["gemini-2.5-flash-image", "gemini-3-pro-image-preview", "gemini-2.5-flash-image-preview"];
 
@@ -14,8 +16,8 @@ function imageMime(buffer) {
 }
 
 // Returns {b64, mimeType} of the first image any model produces, or throws with every model's error.
-async function geminiImage({ apiKey, prompt, aspectRatio, image, fetchImpl = fetch, models = GEMINI_IMAGE_MODELS, timeoutMs = 120000 }) {
-  if (!apiKey) throw new Error("Gemini key missing");
+// apiKey is no longer used (Vertex AI signs in with the service account); callers may still pass it.
+async function geminiImage({ prompt, aspectRatio, image, fetchImpl = fetch, tokenImpl, models = GEMINI_IMAGE_MODELS, timeoutMs = 120000 }) {
   const parts = [{ text: prompt }];
   if (image) parts.push({ inlineData: { mimeType: imageMime(image), data: image.toString("base64") } });
   const errors = [];
@@ -24,12 +26,7 @@ async function geminiImage({ apiKey, prompt, aspectRatio, image, fetchImpl = fet
     for (const withRatio of aspectRatio ? [true, false] : [false]) {
       const generationConfig = { responseModalities: ["TEXT", "IMAGE"], ...(withRatio ? { imageConfig: { aspectRatio } } : {}) };
       try {
-        const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-          body: JSON.stringify({ contents: [{ parts }], generationConfig }),
-          signal: AbortSignal.timeout(timeoutMs),
-        });
+        const res = await vertexGenerate(model, { contents: [{ role: "user", parts }], generationConfig }, { fetchImpl, timeoutMs, ...(tokenImpl ? { tokenImpl } : {}) });
         if (!res.ok) {
           const text = (await res.text()).slice(0, 300);
           errors.push(`${model}${aspectRatio && !withRatio ? " (no ratio)" : ""}: HTTP ${res.status} ${text}`);

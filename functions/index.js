@@ -16,6 +16,7 @@ if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
 
 const openaiApiKey = defineSecret("OPENAI_API_KEY");
+const { vertexGenerate } = require("./vertexAI");
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
 const aerodataboxApiKey = defineSecret("AERODATABOX_API_KEY");
 const {normalizeMission} = require("./missionAnswers");
@@ -226,14 +227,10 @@ async function askGeminiJSON(promptText, label, opts) {
       // what made responses shrink further once search grounding turned thinking on. Turn it off
       // wherever the model supports the setting (older 1.5 models don't have it).
       if (!String(model).includes("1.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
-      const body = { contents: [{ parts: [{ text: promptText }] }], generationConfig };
+      const body = { contents: [{ role: "user", parts: [{ text: promptText }] }], generationConfig };
       if (grounded) body.tools = [groundingToolForModel(model)];
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey.value().trim()}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        ...(opts?.timeoutMs?{signal:AbortSignal.timeout(opts.timeoutMs)}:{}),
-      });
+      // Through Vertex AI (functions/vertexAI.js), not the Gemini API - see the note there.
+      const res = await vertexGenerate(model, body, { timeoutMs: opts?.timeoutMs });
       if (!res.ok) {
         console.error(`Gemini ${label} HTTP error (model ${model})`, res.status, await res.text());
         continue;
