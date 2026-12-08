@@ -10,7 +10,7 @@ import { generateFamilyPuzzleCartoonRemote, publishExperienceRemote, generateExp
 import LinkifiedText from "./LinkifiedText";
 import FamilyEditor from "./FamilyEditor";
 import FamilyAccommodation from "./FamilyAccommodation";
-import {isDayTripType} from "../lib/tripTypes";
+import {isDayTripType,isMultiDayTripType} from "../lib/tripTypes";
 import familiesDomain from "../functions/families";
 import {SampleUpgradePanel} from "./SampleUpgrade";
 import {assignPuzzlePieces} from "../functions/puzzlePlan";
@@ -232,6 +232,10 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
 
   // A free sample (functions/plans.js) holds its first missions only.
   const locked = isLockedSample(experience);
+  // Flights and hotels belong to multi-day family trips only (an older experience that already
+  // has some keeps them, so they can still be edited or removed).
+  const multiDayTrip = isMultiDayTripType(experience.type);
+  const showFlights = multiDayTrip || (experience.flights || []).length > 0;
   const sampleFull = locked && flow.length >= SAMPLE_MISSION_LIMIT;
   function sampleLimitToast() {
     showToast(txf(lang, "בחוויה לדוגמה יש עד {0} משימות. שדרגו כדי לקבל את כל המסלול.", "A sample has up to {0} missions. Upgrade to get the whole journey.", SAMPLE_MISSION_LIMIT));
@@ -467,7 +471,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
             </div>}
           </div>
           {flow.some((m) => Number(m.day) > 0) && <p className="contextHint">{tx(lang,"המשימות נפתחות לפי ימים, החל מתאריך ההתחלה. שינוי התאריך מזיז את כל הטיול, כולל קישורי המלונות.","Missions open day by day, counted from the start date. Changing it moves the whole trip, hotel links included.")}</p>}
-          {locked ? <p className="sampleLockLine"><span aria-hidden="true">🔒</span>{tx(lang,"מספרי טיסות והתראה למארגן יום לפני הטיסה, בגרסה המלאה","Flight numbers and organizer alerts the day before the flight, in the full version")}</p> : <>
+          {!showFlights ? null : locked ? <p className="sampleLockLine"><span aria-hidden="true">🔒</span>{tx(lang,"מספרי טיסות והתראה למארגן יום לפני הטיסה, בגרסה המלאה","Flight numbers and organizer alerts the day before the flight, in the full version")}</p> : <>
           <label>{s.flightsLabel}</label>
           {(experience.flights || []).map((f) => (
             <div className="flightRow" key={f.id}>
@@ -658,12 +662,14 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
                 />
               </div>
             </div>
+            {(multiDayTrip || atom.hotel) && <>
             <label>{s.hotelLabel}</label>
             <input
               value={atom.hotel || ""}
               placeholder={s.hotelPlaceholder}
               onChange={(e) => patch({ hotel: e.target.value })}
             />
+            </>}
 
             {atom.type === "puzzle" && (
               <>
