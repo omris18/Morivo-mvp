@@ -6,6 +6,8 @@ const ALLOWED_ORIGINS = [
   // The live site and every Vercel deployment of it (the Vercel project is "morivo"; each deploy
   // gets morivo-<id>-omris18s-projects.vercel.app, the alias is morivo-mvp-omris18s-projects).
   /^https:\/\/morivo(-[a-z0-9]+)*-omris18s-projects\.vercel\.app$/,
+  // The project's own production address that Vercel assigned (the one the organizer uses).
+  "https://morivo-mvp-l6ep.vercel.app",
   // Morivo's own domain once it is connected - exactly these names, with or without www.
   // Add the real one here if it is different.
   /^https:\/\/(www\.)?(morivo|getmorivo|morivoapp|trymorivo)\.(com|app|co\.il)$/,
