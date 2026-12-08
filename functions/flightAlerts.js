@@ -1,4 +1,5 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { isLockedSample } = require("./plans");
 
 // Check each flight at exactly these milestones instead of continuously polling - once
 // travelers are actually at the airport (a few hours out), the airport itself is the source
@@ -82,7 +83,8 @@ module.exports = (admin, aerodataboxApiKey) => onSchedule(
     for (const doc of snap.docs) {
       const exp = doc.data();
       const flights = Array.isArray(exp.flights) ? exp.flights : [];
-      if (!flights.length) continue;
+      // Flight tracking is part of the full experience, never the free sample (functions/plans.js).
+      if (!flights.length || isLockedSample(exp)) continue;
 
       let dirty = false;
       const nextFlights = await Promise.all(flights.map(async (f) => {

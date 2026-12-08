@@ -21,6 +21,8 @@ export function LockedFeatures({ lang, lockedParts = 0, multiDay = false }) {
       tx(lang, "מלונות ואטרקציות שנבחרו לפי הרכב המשפחה, תחומי העניין וגילאי הילדים, עם קישור ישיר להזמנה.", "Hotels and attractions picked for your family's make-up, interests and children's ages, with a direct booking link.")],
     ["👪", txf(lang, "עד {0} משתתפים, גם כמה משפחות", "Up to {0} participants, even several families", MAX_PARTICIPANTS),
       tx(lang, "לכל משפחה קישור הצטרפות וספר זיכרונות משלה. כל אחד מצטרף מהטלפון, בלי הרשמה.", "Each family gets its own join link and memory book. Everyone joins from their phone, no sign-up.")],
+    ["✈️", tx(lang, "מספרי טיסות והתראות", "Flight numbers and alerts"),
+      tx(lang, "מכניסים את הטיסות, והמארגן מקבל עדכון יום לפני הטיסה ובכל שינוי בשער או בזמנים.", "Add your flights and the organizer is updated the day before and on every gate or time change.")],
     ["🎨", tx(lang, "איור אישי של הטיול", "Your trip, illustrated"),
       tx(lang, "ציור שנוצר במיוחד מתוך הסיפור שלכם, ומלווה את המפה ואת הספר.", "A drawing made from your own story, on your map and in your book.")],
     ["📖", tx(lang, "ספר זיכרונות מעוצב אישית", "A personally designed memory book"),

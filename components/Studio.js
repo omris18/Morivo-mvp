@@ -456,6 +456,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
             </div>}
           </div>
           {flow.some((m) => Number(m.day) > 0) && <p className="contextHint">{tx(lang,"המשימות נפתחות לפי ימים, החל מתאריך ההתחלה. שינוי התאריך מזיז את כל הטיול, כולל קישורי המלונות.","Missions open day by day, counted from the start date. Changing it moves the whole trip, hotel links included.")}</p>}
+          {locked ? <p className="sampleLockLine"><span aria-hidden="true">🔒</span>{tx(lang,"מספרי טיסות והתראה למארגן יום לפני הטיסה, בגרסה המלאה","Flight numbers and organizer alerts the day before the flight, in the full version")}</p> : <>
           <label>{s.flightsLabel}</label>
           {(experience.flights || []).map((f) => (
             <div className="flightRow" key={f.id}>
@@ -496,6 +497,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
                   : (tx(lang,"🔔 קבלת התראות על שינויים בטיסות","🔔 Get notified about flight changes"))}
             </button>
           )}
+          </>}
         </div>
 
         <div className="familyPuzzleBox">
