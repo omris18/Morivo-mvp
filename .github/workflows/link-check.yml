@@ -1,0 +1,37 @@
+name: Link check
+
+# Opens a few external links in a real browser and prints where they land and the page title -
+# to confirm a booking/search link format really works before the app builds links with it.
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: Space-separated URLs to open
+        required: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Open the links
+        env: { URLS: "${{ github.event.inputs.urls }}" }
+        run: |
+          cat > check.mjs <<'JS'
+          import { chromium } from "playwright";
+          const b = await chromium.launch();
+          const p = await (await b.newContext({ locale: "he-IL", userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" })).newPage();
+          for (const u of process.env.URLS.split(/\s+/).filter(Boolean)) {
+            try {
+              const r = await p.goto(u, { waitUntil: "domcontentloaded", timeout: 45000 });
+              await p.waitForTimeout(6000);
+              const text = (await p.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+              console.log(`\n${u}\n  status ${r?.status()} -> ${p.url()}\n  title: ${await p.title()}\n  text: ${text}`);
+            } catch (e) { console.log(`\n${u}\n  ERROR ${e.message.slice(0, 200)}`); }
+          }
+          await b.close();
+          JS
+          node check.mjs
