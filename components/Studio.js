@@ -11,6 +11,8 @@ import LinkifiedText from "./LinkifiedText";
 import FamilyEditor from "./FamilyEditor";
 import FamilyAccommodation from "./FamilyAccommodation";
 import familiesDomain from "../functions/families";
+import {SampleUpgradePanel} from "./SampleUpgrade";
+import {isLockedSample,sampleFlow,SAMPLE_MISSION_LIMIT} from "../lib/plans";
 import ExperienceShare from "./ExperienceShare";
 import {showToast} from "../lib/toast";
 import {missionLabels} from "../lib/experienceGuidance";
@@ -18,7 +20,7 @@ import missionAnswers from "../functions/missionAnswers";
 import { getCurrentPosition, geocodeAddress } from "../lib/geo";
 import { pieceAtGridIndex } from "../lib/familyPuzzle";
 import { enableOrganizerPushNotifications, pushSupported } from "../lib/push";
-import {tx,missionLabelsFor,getDir} from "../lib/i18n";
+import {tx,txf,missionLabelsFor,getDir} from "../lib/i18n";
 import {useFamilyPuzzle} from "../lib/useFamilyPuzzle";
 import coordination from "../functions/coordination";
 import CalendarField from "./CalendarField";
@@ -208,7 +210,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
     try {
       const revise = httpsCallable(functions, "reviseExperience");
       const result = await revise({ flow, instruction: revisePrompt.trim(), prompt: experience.story, location: experience.location, lang: experience.lang });
-      await persist({ ...experience, flow: result.data.flow });
+      await persist({ ...experience, flow: locked ? sampleFlow(result.data.flow) : result.data.flow });
       setRevisePrompt("");
     } catch (e) {
       showToast(e.message);
@@ -217,7 +219,15 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
     }
   }
 
+  // A free sample (functions/plans.js) holds its first missions only.
+  const locked = isLockedSample(experience);
+  const sampleFull = locked && flow.length >= SAMPLE_MISSION_LIMIT;
+  function sampleLimitToast() {
+    showToast(txf(lang, "בחוויה לדוגמה יש עד {0} משימות. שדרגו כדי לקבל את כל המסלול.", "A sample has up to {0} missions. Upgrade to get the whole journey.", SAMPLE_MISSION_LIMIT));
+  }
+
   function add(type) {
+    if (sampleFull) { sampleLimitToast(); return; }
     const newAtom = {
       id: `${type}-${Date.now()}`,
       type,
@@ -334,6 +344,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
 
   function duplicate() {
     if (!atom) return;
+    if (sampleFull) { sampleLimitToast(); return; }
 
     const copy = { ...atom, id: `${atom.type}-${Date.now()}` };
     const index = flow.findIndex((x) => x.id === atom.id);
@@ -385,6 +396,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
     try {
       const result = await publishExperienceRemote(experience);
       if (result?.paymentRequired) { setPaymentInfo(result); return; }
+      if (result?.sampleLocked) { document.getElementById("sample-upgrade")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
       // Participants see the trip cartoon on their map: make sure it matches the trip as published
       // (cached server-side, so this costs nothing when the trip text hasn't changed).
       if (!experience.visualTheme || experience.visualTheme === "auto") generateExperienceArtworkRemote(experience.id).catch(() => {});
@@ -407,6 +419,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
   return (
     <section className="grid2 studioPage">
       <div className="panel studioWorkspace">
+        {locked&&<SampleUpgradePanel experience={experience} lang={lang}/>}
         {justPublished&&<ExperienceShare onManageFamily={onManageFamily} experience={experience} lang={lang} setView={setView} afterPublish/>}
         <div className="studioHeader"><div><div className="tag">
           {s.savingTag} · {saving ? s.saving : saveError ? s.saveErrorTag : s.saved}
@@ -416,7 +429,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
           <div className="tag">{s.tripDetailsTag}</div>
           <label>{tx(lang,"כותרת החוויה","Experience title")}<input value={titleDraft} maxLength={160} onChange={e=>setTitleDraft(e.target.value)}/></label>
           <button disabled={saving||!titleDraft.trim()||titleDraft.trim()===experience.name} onClick={()=>persist({...experience,name:titleDraft.trim()})}>{tx(lang,"שמירת הכותרת","Save title")}</button>
-          {experience.families?.length?<><FamilyEditor onManageFamily={onManageFamily} value={experience.families} lang={lang} disabled={!!experience.joinCode} onChange={families=>{const sum=familiesDomain.totals(families);persist({...experience,families,adultsCount:sum.adults,childrenCount:sum.children,people:sum.adults+sum.children})}}/><FamilyAccommodation experience={experience} lang={lang}/></>:<>
+          {experience.families?.length?<><FamilyEditor single={locked} onManageFamily={onManageFamily} value={experience.families} lang={lang} disabled={!!experience.joinCode} onChange={families=>{const sum=familiesDomain.totals(families);persist({...experience,families,adultsCount:sum.adults,childrenCount:sum.children,people:sum.adults+sum.children})}}/><FamilyAccommodation experience={experience} lang={lang}/></>:<>
           <div className="fieldRow">
             <div>
               <label>{s.adultsLabel}</label>
@@ -532,7 +545,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
         <div className="atomBar">
           {["photo", "video", "map", "quiz", "puzzle", "note", "reward", "story", "branch"].map(
             (type) => (
-              <button key={type} onClick={() => add(type)}>
+              <button key={type} onClick={() => add(type)} aria-disabled={sampleFull || undefined} className={sampleFull ? "sampleDisabled" : undefined}>
                 ＋ {labels[type]}
               </button>
             )
@@ -856,6 +869,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
               <button onClick={() => setView("runtime")}>{s.runtimeBtn}</button>
               <button id="publish-experience" className="primary" disabled={busy||saving||saveError||!flow.length||waitingOnWebhook} onClick={()=>{
                 if (experience.status==="live"&&experience.joinCode) { setView("runtime"); return; }
+                if (locked) { document.getElementById("sample-upgrade")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
                 if (needsPayment) { payAndContinue(); return; }
                 publish();
               }}>
@@ -863,6 +877,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
                   : paying ? s.openingCheckout
                   : publishing ? s.publishing
                   : experience.status==="live"&&experience.joinCode ? (tx(lang,"שיתוף וניהול החוויה","Share & manage experience"))
+                  : locked ? tx(lang,"🔒 פרסום אחרי השדרוג","🔒 Publish after upgrading")
                   : needsPayment ? s.payAndPublish
                   : s.publish}
               </button>

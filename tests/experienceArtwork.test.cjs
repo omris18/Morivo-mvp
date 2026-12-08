@@ -9,13 +9,17 @@ const admin={firestore:()=>db,storage:()=>({bucket:()=>({name:'bucket',file:path
 class HttpsError extends Error {constructor(code,msg){super(msg);this.code=code}}
 class OpenAI {constructor(){this.images={generate:async options=>{calls++;if(openaiDown)throw new Error('insufficient_quota');assert.ok(options.prompt.includes('חי פארק'));return {data:[{b64_json:Buffer.from('test').toString('base64')}]}}}}}
 const moduleMock={exports:{}};
-vm.runInNewContext(fs.readFileSync(require.resolve('../functions/experienceArtwork'),'utf8'),{module:moduleMock,require:name=>name==='firebase-functions/v2/https'?{onCall:(opts,fn)=>fn,HttpsError}:name==='openai'?OpenAI:name==='./experienceArtContext'?{experienceArtContext}:name==='./masterAccess'?require('../functions/masterAccess'):name==='./aiQuota'?require('../functions/aiQuota'):name==='./geminiImage'?{geminiImage:async o=>{geminiCalls++;assert.equal(o.apiKey,'gemini-test');assert.equal(o.aspectRatio,'3:2');assert.ok(o.prompt.includes('חי פארק'));return {b64:Buffer.from('jpg').toString('base64'),mimeType:'image/jpeg'}}}:require(name),Buffer,console});
+vm.runInNewContext(fs.readFileSync(require.resolve('../functions/experienceArtwork'),'utf8'),{module:moduleMock,require:name=>name==='firebase-functions/v2/https'?{onCall:(opts,fn)=>fn,HttpsError}:name==='openai'?OpenAI:name==='./experienceArtContext'?{experienceArtContext}:name==='./masterAccess'?require('../functions/masterAccess'):name==='./plans'?require('../functions/plans'):name==='./aiQuota'?require('../functions/aiQuota'):name==='./geminiImage'?{geminiImage:async o=>{geminiCalls++;assert.equal(o.apiKey,'gemini-test');assert.equal(o.aspectRatio,'3:2');assert.ok(o.prompt.includes('חי פארק'));return {b64:Buffer.from('jpg').toString('base64'),mimeType:'image/jpeg'}}}:require(name),Buffer,console});
 const handler=moduleMock.exports(admin,{value:()=> 'test-only'},{value:()=>' gemini-test '});
 (async()=>{
  await assert.rejects(handler({data:{experienceId:'trip'}}),e=>e.code==='unauthenticated');
  await assert.rejects(handler({auth:{uid:'other'},data:{experienceId:'trip'}}),e=>e.code==='permission-denied');
  assert.equal(calls,0);
  const request={auth:{uid:'owner'},data:{experienceId:'trip'}};
+ // A free sample gets no AI drawing until it is unlocked (functions/plans.js).
+ records.get('experiences/trip').sample=true;
+ await assert.rejects(handler(request),e=>e.code==='failed-precondition');assert.equal(calls,0);
+ records.get('experiences/trip').unlocked=true;
  const first=await handler(request);assert.equal(calls,1);assert.equal(saved,1);assert.ok(first.url.includes('firebasestorage.googleapis.com'));
  assert.equal(records.get('experiences/trip').routeArtwork.context,experienceArtContext(records.get('experiences/trip')));
  assert.deepEqual(await handler(request),first);assert.equal(calls,1);

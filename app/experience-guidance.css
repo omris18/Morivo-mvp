@@ -79,3 +79,32 @@
 .toastClose{flex-shrink:0;border:0;background:transparent;color:#8b93a8;font-size:18px;line-height:1;cursor:pointer;padding:0 2px}
 .toastClose:hover{color:#f3f4f9}
 @media(max-width:500px){.toastStack{padding:0 10px}.toast{max-width:none}}
+
+/* Free sample (functions/plans.js): what the full version adds, and the upgrade panel in Studio. */
+.sampleLocks{margin:14px 0;padding:14px 16px;border-radius:14px;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.28)}
+.sampleLocks .tag{margin-bottom:8px}
+.sampleLocks ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.sampleLocks li{display:flex;gap:9px;align-items:baseline;color:#ddd6f3;font-size:14px;line-height:1.45}
+.sampleLocks li span{flex:none;font-size:13px;opacity:.85}
+.sampleUpgrade{margin:0 0 20px;padding:20px;border-radius:20px;background:linear-gradient(160deg,rgba(109,79,216,.22),rgba(20,28,48,.92) 60%);border:1px solid rgba(139,92,246,.45);box-shadow:0 18px 44px -24px rgba(109,79,216,.7)}
+.sampleUpgradeHead h3{margin:10px 0 6px;font-size:19px;line-height:1.3;color:#fff}
+.sampleUpgradeHead p{margin:0;color:#c9c3dd;font-size:14px;line-height:1.6}
+.sampleBadge{display:inline-block;padding:4px 11px;border-radius:999px;background:#efc186;color:#2a1c06;font-size:12px;font-weight:700;letter-spacing:.02em}
+.sampleTier{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:6px 0 10px;padding:13px 16px;border-radius:14px;background:rgba(5,11,19,.55);border:1px solid rgba(255,255,255,.1)}
+.sampleTier div{display:grid;gap:3px}
+.sampleTier b{color:#fff;font-size:15px}
+.sampleTier span{color:#9eaabd;font-size:12.5px}
+.sampleTier strong{font-size:22px;color:#efc186;white-space:nowrap;font-variant-numeric:lining-nums}
+.sampleTiers{margin:0 0 14px;color:#b9c1d4;font-size:13px}
+.sampleTiers summary{cursor:pointer;padding:4px 0}
+.sampleTiers ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.sampleTiers li{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.04)}
+.sampleTiers li.current{background:rgba(239,193,134,.14);color:#fff}
+.sampleUpgradeBtn{width:100%;min-height:48px;font-size:15.5px}
+.sampleUpgrade small{display:block;margin-top:10px;color:#98a2b8;font-size:12px;line-height:1.55}
+.sampleBuilding{display:flex;gap:10px;align-items:center;margin:4px 0;padding:13px 16px;border-radius:14px;background:rgba(95,208,232,.1);color:#bfe9f3;font-size:14px;line-height:1.5}
+.sampleBuilding i{flex:none;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(191,233,243,.3);border-top-color:#5fd0e8;animation:sampleSpin 1s linear infinite}
+@keyframes sampleSpin{to{transform:rotate(360deg)}}
+.sampleLockLine{display:flex;gap:8px;align-items:baseline;margin:10px 0;color:#c9b8ff;font-size:13.5px}
+.atomBar button.sampleDisabled{opacity:.45}
+@media (max-width:520px){.sampleUpgrade{padding:16px}.sampleTier{flex-direction:column;align-items:flex-start}.sampleTier strong{font-size:20px}}

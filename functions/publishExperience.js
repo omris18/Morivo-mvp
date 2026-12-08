@@ -2,7 +2,8 @@ const {normalizeFamilies,totals}=require("./families");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {randomBytes} = require("crypto");
 const {canManageExperience, isMasterToken} = require("./masterAccess");
-const {participantCountOf, PRICE_PER_PARTICIPANT, CURRENCY} = require("./payments");
+const {CURRENCY} = require("./payments");
+const {isLockedSample, tierFor, participantsOf} = require("./plans");
 
 // Publishing used to be two writes made straight from the browser, which meant "has this been
 // paid for" could only ever be checked in the browser too - anyone could skip it. firestore.rules
@@ -20,9 +21,15 @@ module.exports = (admin, {paymentsEnabled}) => onCall({cors: true, timeoutSecond
     if (exp.wizardDraft || !Array.isArray(exp.flow) || !exp.flow.length) {
       throw new HttpsError("failed-precondition", "Add at least one mission before publishing.");
     }
-    if (paymentsEnabled && !exp.paid && !isMasterToken(request.auth.token)) {
-      const participants = participantCountOf(exp);
-      return {paymentRequired: true, participants, amount: participants * PRICE_PER_PARTICIPANT, currency: CURRENCY};
+    const master = isMasterToken(request.auth.token);
+    // A free sample is never published: the organizer first unlocks the full experience
+    // (payment, then completeExperience), and publishes that (functions/plans.js).
+    if (isLockedSample(exp) && !master) {
+      return {sampleLocked: true, participants: participantsOf(exp), tier: tierFor(exp).id};
+    }
+    if (paymentsEnabled && !exp.paid && !master) {
+      const tier = tierFor(exp);
+      return {paymentRequired: true, participants: participantsOf(exp), tier: tier.id, amount: tier.priceIls * 100, currency: CURRENCY};
     }
     let joinCode = String(exp.joinCode || ("M" + id.slice(-7))).toUpperCase();
     let publicRef = db.collection("publicExperiences").doc(joinCode);

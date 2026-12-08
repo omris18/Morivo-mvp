@@ -1,5 +1,20 @@
 # Payments — what's done and what you still need to do
 
+> **Free sample + size tiers (Dec 2026):** new organizers start with a free *sample* - the AI
+> writes only its first 3 missions, with no hotel search, a single family and no AI drawing
+> (`functions/plans.js`). Paying for the experience's size tier unlocks it:
+> `completeExperience` (functions/index.js) has the AI build the whole experience and the
+> organizer publishes it. Prices are per experience by group size (`TIERS` in
+> `functions/plans.js`: up to 6 / 15 / 30 / 60 participants - the prices there are
+> placeholders). Inside the apps the upgrade button will be an App Store / Google Play in-app
+> purchase of the tier's `productId` (consumable); on the website, the Israeli gateway.
+> **Switching on:** `PAYMENTS_ENABLED = true` in functions/index.js **and**
+> `NEXT_PUBLIC_PAYMENTS_LIVE=1` in Vercel and the app build, in the same release, once a payment
+> provider is connected (until then the upgrade button says payment is coming soon). Before
+> that, `?sample=1` on the site previews the whole sample flow with a free upgrade; `?sample=0`
+> turns the preview off. When switching on, existing draft experiences are not samples: they
+> keep publishing through the payment check in publishExperience.
+>
 > **Read first (Dec 2026):** Stripe does not let Israeli-registered businesses accept payments,
 > so before payments go live the Stripe integration below has to move to an Israeli gateway
 > (Grow/Meshulam, Cardcom, Tranzila, PayMe...). Also: inside the Android/iOS apps no price, buy

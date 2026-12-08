@@ -1,4 +1,5 @@
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {isLockedSample} = require("./plans");
 const {createHash, randomUUID} = require("crypto");
 const OpenAI = require("openai");
 const {experienceArtContext} = require("./experienceArtContext");
@@ -14,6 +15,8 @@ module.exports = function experienceArtwork(admin, secret, geminiSecret) {
     const exp = (await ref.get()).data();
     if (!exp) throw new HttpsError("not-found","Experience not found.");
     if (!canManageExperience(request.auth,exp)) throw new HttpsError("permission-denied","Only the organizer or master can create the background.");
+    // AI drawings are part of the full experience, not the free sample (functions/plans.js).
+    if (isLockedSample(exp)) throw new HttpsError("failed-precondition","The illustration comes with the full experience.");
     if (!String(exp.name || exp.location || "").trim()) throw new HttpsError("failed-precondition","Add a name or location first.");
     const context = experienceArtContext(exp), key = createHash("sha256").update(context).digest("hex").slice(0,24);
     const job = db.collection("experienceArtworkJobs").doc(id);

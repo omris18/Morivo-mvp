@@ -1,0 +1,31 @@
+// Free sample vs. paid experience (functions/plans.js).
+const assert = require("assert");
+const plans = require("../functions/plans");
+
+// Tiers by group size, biggest tier for anything above it.
+assert.strictEqual(plans.tierFor({ adultsCount: 2, childrenCount: 3 }).id, "small");
+assert.strictEqual(plans.tierFor({ people: 6 }).id, "small");
+assert.strictEqual(plans.tierFor({ people: 7 }).id, "medium");
+assert.strictEqual(plans.tierFor({ adultsCount: 20, childrenCount: 10 }).id, "large");
+assert.strictEqual(plans.tierFor({ people: 500 }).id, "xl");
+assert.strictEqual(plans.tierFor({}).id, "small");
+// Tiers go up in size and price, and every one has a store product.
+plans.TIERS.forEach((t, i) => {
+  assert.ok(t.productId.startsWith("com.morivo.app."));
+  if (i) { assert.ok(t.maxParticipants > plans.TIERS[i - 1].maxParticipants); assert.ok(t.priceIls > plans.TIERS[i - 1].priceIls); }
+});
+
+// Locked until the server unlocks it.
+assert.strictEqual(plans.isLockedSample({ sample: true }), true);
+assert.strictEqual(plans.isLockedSample({ sample: true, unlocked: true }), false);
+assert.strictEqual(plans.isLockedSample({}), false);
+
+// A sample keeps only its first missions, never a hotel or attractions poll.
+const flow = [
+  { id: "h", isLocationPoll: true, organizerDecides: true },
+  { id: "a" }, { id: "att", isAttractionsPoll: true }, { id: "b" }, { id: "c" }, { id: "d" },
+];
+assert.deepStrictEqual(plans.sampleFlow(flow).map(m => m.id), ["a", "b", "c"]);
+assert.strictEqual(plans.sampleFlow(null).length, 0);
+assert.strictEqual(plans.samplePlan([1, 2, 3, 4, 5]).length, plans.SAMPLE_MISSION_LIMIT);
+console.log("plans: tiers, sample lock and sample trimming");

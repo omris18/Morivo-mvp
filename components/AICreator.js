@@ -1,6 +1,8 @@
 "use client";
 import familyJourney from "../functions/familyJourney";
 import FamilyEditor from "./FamilyEditor";
+import {LockedFeatures} from "./SampleUpgrade";
+import {startsAsSample,sampleFlow,SAMPLE_MISSION_LIMIT} from "../lib/plans";
 import familiesDomain from "../functions/families";
 import PhotoJourney from "./PhotoJourney";
 import CelebrationPhotoPicker from "./CelebrationPhotoPicker";
@@ -69,7 +71,9 @@ function generateDraft(f){
  ];
 }
 
-export default function AICreator({setExperience,setView,setActiveId,user,lang,t,dir,experience,activeId}){
+export default function AICreator({setExperience,setView,setActiveId,user,isMaster,lang,t,dir,experience,activeId}){
+ // A free sample (functions/plans.js): the AI writes the first missions only.
+ const [asSample]=useState(()=>startsAsSample(isMaster));
  const a=t.aiCreator;
  // A "Save as draft" click on an earlier visit persists the in-progress wizard state onto the
  // experience doc (see saveWizardDraftRemote) - openExperience(x,"ai") from the dashboard sets
@@ -175,7 +179,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,lang,t
   try{
    await ensureUser();
    const propose=httpsCallable(functions,"proposeItinerary",{timeout:300000});
-   const result=await propose(baseFields());
+   const result=await propose({...baseFields(),...(asSample?{sample:true}:{})});
    setItinerary(result.data);
    setSelectedAttractionIds(new Set((result.data.attractions||[]).map((_,i)=>i)));
    setSelectedHotelIndex((result.data.hotels||[]).length?0:-1);
@@ -239,22 +243,23 @@ export default function AICreator({setExperience,setView,setActiveId,user,lang,t
   }:null;
   setPhase("building");setBuilding(true);setStep(0);
   const minWait=new Promise(r=>setTimeout(r,Math.max(4200,a.thinking.length*700)));
-  let flow,name,usedAI=false,aiError=null;
+  let flow,name,usedAI=false,aiError=null,sampleMade=asSample;
   try{
    await ensureUser();
    const generate=httpsCallable(functions,"generateExperience",{timeout:400000});
-   const result=await generate({...baseFields(),approvedItinerary});
-   flow=result.data.flow;name=result.data.name;usedAI=true;
+   const result=await generate({...baseFields(),approvedItinerary,...(asSample?{sample:true}:{})});
+   flow=result.data.flow;name=result.data.name;usedAI=true;sampleMade=!!result.data.sample;
   }catch(e){
    console.error("AI generation failed, falling back to the draft generator",e);
    aiError=`${e.code||"error"}: ${e.message||e}`;
   }
   if(!flow){
    flow=generateDraft(form);
+   if(sampleMade)flow=sampleFlow(flow);
    name=form.prompt.trim().split(/[.!?\n]/)[0].slice(0,48)||"New Experience";
   }
   await minWait;
-  const data={families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],name,type:form.type,location:form.location,people:isFamilyTrip?Number(form.adults||0)+Number(form.children||0):Number(form.people||0),story:form.prompt,flow,status:"draft",aiGenerated:usedAI,lang,...(isFamilyTrip?{adultsCount:Number(form.adults||0),childrenCount:Number(form.children||0),childrenAges:form.childrenAges.map(Number)}:{}),...(isFamilyTrip&&form.startDate?{startDate:form.startDate}:{}),...(isFamilyTrip&&form.endDate?{endDate:form.endDate}:{})};
+  const data={families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],name,type:form.type,location:form.location,people:isFamilyTrip?Number(form.adults||0)+Number(form.children||0):Number(form.people||0),story:form.prompt,flow,status:"draft",aiGenerated:usedAI,lang,...(isFamilyTrip?{adultsCount:Number(form.adults||0),childrenCount:Number(form.children||0),childrenAges:form.childrenAges.map(Number)}:{}),...(isFamilyTrip&&form.startDate?{startDate:form.startDate}:{}),...(isFamilyTrip&&form.endDate?{endDate:form.endDate}:{}),...(sampleMade?{sample:true,aiRequest:JSON.parse(JSON.stringify(baseFields()))}:{})};
   try{
    const u=user||await ensureUser();
    const portrait=/birthday|יום הולדת/i.test(form.type)?portraitFile:null;
@@ -286,6 +291,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,lang,t
      <textarea value={p.summary} onChange={e=>updatePlanStep(p.step,{summary:e.target.value})}/>
     </div>)}
    </div>
+   {itinerary.sample&&<><p className="contextHint">{txf(lang,"זו חוויה לדוגמה: Morivo תבנה עכשיו את {0} המשימות הראשונות. את כל השאר בונים בשדרוג, מתוך הסטודיו.","This is a sample: Morivo builds the first {0} missions now. The rest is built when you upgrade, from Studio.",SAMPLE_MISSION_LIMIT)}</p><LockedFeatures lang={lang} lockedParts={itinerary.lockedParts||0} multiDay={isMultiDayFamilyTrip}/></>}
    {itinerary.attractions?.length>0&&<div className="itineraryOptions">
     <div className="tag">{a.attractionsLabel}</div>
     {itinerary.attractions.map((att,i)=><label className="itineraryOptionRow" key={i}>
@@ -363,7 +369,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,lang,t
      <div className="fieldRow"><div><label>{a.duration}</label><select value={form.duration} onChange={e=>setForm({...form,duration:e.target.value})}><option value=""></option>{DURATION_OPTIONS[lang].map(x=><option key={x} value={x}>{x}</option>)}</select></div></div>
      :<div className="fieldRow"><div><label>{a.duration}</label><select value={form.duration} onChange={e=>setForm({...form,duration:e.target.value})}><option value=""></option>{DURATION_OPTIONS[lang].map(x=><option key={x} value={x}>{x}</option>)}</select></div><div><label>{a.people}</label><input type="number" value={form.people} onChange={e=>setForm({...form,people:e.target.value})}/></div></div>}
     {isMultiDayFamilyTrip&&<div className="fieldRow"><div><label>{a.days}</label><div className="tripLengthDisplay">{tripDays?a.tripLength(tripDays):"—"}</div></div></div>}
-    {isFamilyTrip&&<FamilyEditor lang={lang} value={form.families||[{id:"family-1",name:"משפחה 1",adults:Number(form.adults)||2,children:Number(form.children)||0,childrenAges:form.childrenAges||[],rooms:1}]} onChange={families=>{const sum=familiesDomain.totals(families);setForm({...form,families,adults:String(sum.adults),children:String(sum.children),childrenAges:sum.childrenAges})}}/>}
+    {isFamilyTrip&&<FamilyEditor single={asSample} lang={lang} value={form.families||[{id:"family-1",name:"משפחה 1",adults:Number(form.adults)||2,children:Number(form.children)||0,childrenAges:form.childrenAges||[],rooms:1}]} onChange={families=>{const sum=familiesDomain.totals(families);setForm({...form,families,adults:String(sum.adults),children:String(sum.children),childrenAges:sum.childrenAges})}}/>}
    </div>
 
    <div className={"aiFormStep "+(formStep===3?"active":"")} data-step="3">

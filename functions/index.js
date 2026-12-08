@@ -39,6 +39,15 @@ exports.checkFlightStatuses = require("./flightAlerts")(admin, aerodataboxApiKey
 // makes publishExperience demand a completed payment. While it is false, publishing is free.
 const PAYMENTS_ENABLED = false;
 exports.publishExperience = require("./publishExperience")(admin, {paymentsEnabled: PAYMENTS_ENABLED});
+const plans = require("./plans");
+const {isMasterToken} = require("./masterAccess");
+// Whether this AI request makes a free sample (functions/plans.js): once payments are live,
+// every organizer except master starts with one; before that, only when the client asks for it
+// (the ?sample=1 preview of the paid flow).
+function sampleRequested(request) {
+  if (PAYMENTS_ENABLED) return !isMasterToken(request.auth?.token);
+  return request.data?.sample === true;
+}
 // const stripeSecretKey = defineSecret("STRIPE_SECRET_KEY");
 // const stripeWebhookSecret = defineSecret("STRIPE_WEBHOOK_SECRET");
 // const {createCheckoutSession, stripeWebhook} = require("./payments");
@@ -505,7 +514,7 @@ Respond in the same language the description is written in - detect it automatic
 // and the whole call is only as fast as its slowest chunk. 120s was tuned against short trips
 // and silently failed every 20+ day trip organizers tried, reading as "it just doesn't do long
 // trips" rather than a timeout. Raised with headroom; the client call below must match.
-exports.proposeItinerary = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: true, timeoutSeconds: 300 }, async (request) => {
+async function proposeItineraryHandler(request, internal = {}) {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in (even anonymously) before planning an experience.");
   }
@@ -515,7 +524,9 @@ exports.proposeItinerary = onCall({ secrets: [openaiApiKey, geminiApiKey], cors:
   if (!prompt || !String(prompt).trim()) {
     throw new HttpsError("invalid-argument", "A description of the experience is required.");
   }
-  await consumeAiQuota(admin, request.auth, "plan", lang);
+  if (!internal.skipQuota) await consumeAiQuota(admin, request.auth, "plan", lang);
+  // A free sample (functions/plans.js) gets its first parts only, with no hotel suggestions.
+  const sample = !internal.full && sampleRequested(request);
 
   // Multiple named destinations (e.g. "Tokyo, Kyoto, Osaka") means one hotel choice per
   // destination rather than a single whole-trip hotel list - see hotelsByDestination below.
@@ -552,8 +563,9 @@ exports.proposeItinerary = onCall({ secrets: [openaiApiKey, geminiApiKey], cors:
     multiDay ? dayCountInstruction(duration) : null,
   ].filter(Boolean).join("\n");
 
-  const attractionsPromise = location ? suggestAttractionOptions({ location, prompt, people, duration, lang, interests, childrenAges }) : Promise.resolve([]);
-  const hotelPromise = multiDestination
+  const attractionsPromise = (location && !sample) ? suggestAttractionOptions({ location, prompt, people, duration, lang, interests, childrenAges }) : Promise.resolve([]);
+  const hotelPromise = sample ? Promise.resolve(multiDestination ? destList.map(() => []) : [])
+    : multiDestination
     ? (needsHotel ? Promise.all(destList.map((d) => suggestHotelOptions({ location: d, prompt, people, duration, lang }))) : Promise.resolve(null))
     : (needsHotel && location) ? suggestHotelOptions({ location, prompt, people, duration, lang }) : Promise.resolve([]);
 
@@ -627,9 +639,12 @@ exports.proposeItinerary = onCall({ secrets: [openaiApiKey, geminiApiKey], cors:
   const rooms = Math.max(1, Math.ceil((stayAdults + stayChildren) / 4));
   const hotelUrlOpts = { families, checkin: startDate, checkout: endDate, adults: stayAdults, children: stayChildren, childrenAges, rooms };
 
+  // A sample shows its first parts only, plus how many more the full version plans.
+  const fullPlan = data.plan.slice(0, 45);
   return {
+    ...(sample ? { sample: true, lockedParts: Math.max(0, fullPlan.length - plans.SAMPLE_MISSION_LIMIT) } : {}),
     name: String(data.name || prompt).slice(0, 120),
-    plan: data.plan.slice(0, 45).map((p, i) => ({
+    plan: (sample ? plans.samplePlan(fullPlan) : fullPlan).map((p, i) => ({
       step: Number.isFinite(Number(p.step)) ? Number(p.step) : i + 1,
       title: String(p.title || "").slice(0, 120),
       summary: String(p.summary || "").slice(0, 400),
@@ -640,7 +655,7 @@ exports.proposeItinerary = onCall({ secrets: [openaiApiKey, geminiApiKey], cors:
       why: String(o?.why || "").slice(0, 220),
       url: mapsSearchUrl(o?.name, location),
     })),
-    ...(multiDestination
+    ...(sample ? {} : multiDestination
       ? {
         hotelsByDestination: destList.map((d, i) => ({
           destination: d,
@@ -659,22 +674,31 @@ exports.proposeItinerary = onCall({ secrets: [openaiApiKey, geminiApiKey], cors:
         })),
       }),
   };
-});
+}
+exports.proposeItinerary = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: true, timeoutSeconds: 300 }, (request) => proposeItineraryHandler(request));
 
 // Same reasoning as proposeItinerary above - a long trip's mission-building step chunks into
 // several parallel calls too (see MISSION_CHUNK_THRESHOLD below), each now also trying grounded
 // Gemini before falling back to OpenAI, so it needs the same kind of headroom.
-exports.generateExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: true, timeoutSeconds: 400 }, async (request) => {
+// `internal.full` (completeExperience) builds the whole experience even in sample mode and skips
+// the AI quota - the organizer already paid for it.
+async function generateExperienceHandler(request, internal = {}) {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in (even anonymously) before generating an experience.");
   }
 
-  const { families = [], prompt, type, location, duration, people, peopleDetails, adults, children, childrenAges, lang, multiDay, needsHotel, interests, startDate, endDate, approvedItinerary } = (()=>{try{return familiesDomain.withFamilyRequest(request.data||{})}catch(e){throw new HttpsError("invalid-argument",e.message)}})();
+  const { families = [], prompt, type, location, duration, people, peopleDetails, adults, children, childrenAges, lang, multiDay, needsHotel, interests, startDate, endDate, approvedItinerary: approvedInput } = (()=>{try{return familiesDomain.withFamilyRequest(request.data||{})}catch(e){throw new HttpsError("invalid-argument",e.message)}})();
 
   if (!prompt || !String(prompt).trim()) {
     throw new HttpsError("invalid-argument", "A description of the experience is required.");
   }
-  await consumeAiQuota(admin, request.auth, "generate", lang);
+  if (!internal.skipQuota) await consumeAiQuota(admin, request.auth, "generate", lang);
+  // A free sample: only its first missions, built from the first approved parts, no hotel or
+  // attractions missions (functions/plans.js).
+  const sample = !internal.full && sampleRequested(request);
+  const approvedItinerary = sample && approvedInput
+    ? { name: approvedInput.name, plan: plans.samplePlan(approvedInput.plan), selectedAttractions: [] }
+    : approvedInput;
 
   const client = new OpenAI({ apiKey: openaiApiKey.value().trim() });
 
@@ -692,11 +716,12 @@ exports.generateExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cor
     Array.isArray(interests) && interests.length ? `The group is especially interested in: ${interests.map((i) => INTEREST_LABELS[i] || i).join(", ")} - favor missions built around these over generic sightseeing.` : null,
     needsHotel === false ? `The group already has accommodation booked - do not suggest or ask about where to stay.` : null,
     multiDay ? `This is a multi-day trip - structure the missions across the days as described above, not a single sitting.` : null,
-    multiDay ? dayCountInstruction(duration) : null,
+    (multiDay && !sample) ? dayCountInstruction(duration) : null,
     hasApprovedPlan
       ? `The organizer already reviewed and approved this exact outline - build missions that follow it part by part, in this order, do not invent a different structure, skip a part, or move a day to a different destination than the one given for it:\n${approvedItinerary.plan.map((p) => `${p.step}. ${p.title}${p.destination ? ` [${p.destination}]` : ""} - ${p.summary}`).join("\n")}`
       : null,
     `Write "name", and every mission's "title", "text" and "reward", in the same language the Description above is written in - detect it automatically, it can be any language (Hebrew, English, Arabic, French, Spanish, German, Russian, or any other). Use natural, native-sounding phrasing for that language and its culture, not a literal translation. Only if the Description is too short or ambiguous to confidently detect a language, default to ${lang === "he" ? "Hebrew" : "English"}.`,
+    sample ? `This is a short FREE PREVIEW of the experience: write exactly ${plans.SAMPLE_MISSION_LIMIT} missions in total, for the opening parts listed above only. Do not cover the rest of the trip and do not write a closing or farewell mission.` : null,
   ].filter(Boolean).join("\n");
 
   // When the organizer already picked specific attractions/hotel in the planning-review step,
@@ -706,7 +731,7 @@ exports.generateExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cor
   // A multi-destination trip approves one hotel choice per destination (selectedHotels) instead
   // of a single whole-trip hotel (selectedHotel) - each becomes its own "Where to Stay in X"
   // mission rather than one shared mission for the whole journey.
-  const hotelMissionsPromise = hasApprovedPlan
+  const hotelMissionsPromise = sample ? Promise.resolve([]) : hasApprovedPlan
     ? Promise.resolve(Array.isArray(approvedItinerary.selectedHotels)
         ? approvedItinerary.selectedHotels.map((sel) => sel?.hotel?.poll
             ? hotelPollMission(sel.hotel.candidates, sel.destination, lang, hotelUrlOpts, sel.destination)
@@ -715,7 +740,7 @@ exports.generateExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cor
             ? hotelPollMission(approvedItinerary.selectedHotel.candidates, location, lang, hotelUrlOpts)
             : hotelMissionFromSelection(approvedItinerary.selectedHotel, location, lang, hotelUrlOpts, undefined, approvedItinerary.selectedHotel?.candidates)].filter(Boolean))
     : (needsHotel && location) ? suggestHotel({ location, prompt, people, duration, lang, startDate, endDate, adults, children, childrenAges }).then((m) => m ? [m] : []) : Promise.resolve([]);
-  const attractionsMissionPromise = hasApprovedPlan
+  const attractionsMissionPromise = sample ? Promise.resolve(null) : hasApprovedPlan
     ? Promise.resolve(attractionsPollMission(approvedItinerary.selectedAttractions, location, lang))
     : (multiDay && location) ? suggestAttractions({ location, prompt, people, duration, lang, interests, childrenAges }) : Promise.resolve(null);
 
@@ -868,12 +893,68 @@ exports.generateExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cor
 
   const [hotelMissions, attractionsMission] = await Promise.all([hotelMissionsPromise, attractionsMissionPromise]);
   const extras = [...hotelMissions, attractionsMission].filter(Boolean);
-  const routeFlow = insertExtrasIntoFlow(flow, extras);
+  const routeFlow = sample ? plans.sampleFlow(flow) : insertExtrasIntoFlow(flow, extras);
 
   return {
+    ...(sample ? { sample: true } : {}),
     name: String(generatedName || prompt).slice(0, 120),
     flow: routeFlow,
   };
+}
+exports.generateExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: true, timeoutSeconds: 400 }, (request) => generateExperienceHandler(request));
+
+// Turns a paid free sample into the whole experience (functions/plans.js). The AI plans the full
+// trip from what the organizer described when creating the sample (aiRequest), picks the first
+// suggested hotel per destination (the other suggestions stay as options the group can vote on)
+// and writes every mission - then the organizer continues straight to publishing. The sample's
+// own missions are replaced by the full journey.
+exports.completeExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: true, timeoutSeconds: 900, memory: "512MiB" }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const id = request.data?.experienceId;
+  if (typeof id !== "string" || !id || id.includes("/")) throw new HttpsError("invalid-argument", "An experience is required.");
+  const ref = db.collection("experiences").doc(id);
+  const exp = (await ref.get()).data();
+  if (!exp) throw new HttpsError("not-found", "Experience not found.");
+  if (!canManageExperience(request.auth, exp)) throw new HttpsError("permission-denied", "Only the organizer can complete this experience.");
+  if (!plans.isLockedSample(exp)) return { alreadyComplete: true };
+  if (PAYMENTS_ENABLED && !exp.paid && !isMasterToken(request.auth.token)) {
+    throw new HttpsError("failed-precondition", "Payment is required to unlock the full experience.");
+  }
+  const req = exp.aiRequest;
+  if (!req || !String(req.prompt || "").trim()) throw new HttpsError("failed-precondition", "This sample has no description to build from.");
+  // One build at a time: a second tap (or a second device) waits for the first instead of paying
+  // for the AI twice.
+  await db.runTransaction(async tx => {
+    const cur = (await tx.get(ref)).data() || {};
+    if (cur.completing && Date.now() - cur.completing < 15 * 60 * 1000) throw new HttpsError("aborted", "The full experience is already being built. Please wait a moment.");
+    tx.update(ref, { completing: Date.now() });
+  });
+  try {
+    // The families/headcount as they are now (the organizer may have edited them in Studio).
+    const data = { ...req, lang: exp.lang || req.lang, families: Array.isArray(exp.families) && exp.families.length ? exp.families : (req.families || []) };
+    const plan = await proposeItineraryHandler({ auth: request.auth, data }, { full: true, skipQuota: true });
+    const pick = (options) => (Array.isArray(options) && options.length ? { ...options[0], candidates: options } : null);
+    const approvedItinerary = {
+      name: plan.name,
+      plan: plan.plan,
+      selectedAttractions: plan.attractions || [],
+      ...(Array.isArray(plan.hotelsByDestination)
+        ? { selectedHotels: plan.hotelsByDestination.map(d => ({ destination: d.destination, hotel: pick(d.options) })) }
+        : { selectedHotel: pick(plan.hotels) }),
+    };
+    const built = await generateExperienceHandler({ auth: request.auth, data: { ...data, approvedItinerary } }, { full: true, skipQuota: true });
+    await ref.update({
+      flow: built.flow,
+      unlocked: true,
+      unlockedAt: admin.firestore.FieldValue.serverTimestamp(),
+      completing: admin.firestore.FieldValue.delete(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    return { missions: built.flow.length };
+  } catch (e) {
+    await ref.update({ completing: admin.firestore.FieldValue.delete() }).catch(() => {});
+    throw e;
+  }
 });
 
 const LANG_NAMES = {

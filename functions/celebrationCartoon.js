@@ -1,4 +1,5 @@
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {isLockedSample} = require("./plans");
 const {randomUUID} = require("crypto");
 const {OpenAI, toFile} = require("openai");
 const {canManageExperience} = require("./masterAccess");
@@ -13,6 +14,8 @@ module.exports = function celebrationCartoon(admin, secret, geminiSecret) {
     const exp = (await ref.get()).data();
     if (!exp) throw new HttpsError("not-found","Experience not found.");
     if (!canManageExperience(request.auth,exp)) throw new HttpsError("permission-denied","Only the organizer or master can create the cartoon.");
+    // AI drawings are part of the full experience, not the free sample (functions/plans.js).
+    if (isLockedSample(exp)) throw new HttpsError("failed-precondition","The illustration comes with the full experience.");
     const portrait = exp.celebrationPortrait;
     if (!portrait?.storagePath) throw new HttpsError("failed-precondition","Upload the birthday child's photo first.");
     await consumeAiQuota(admin, request.auth, "image", exp.lang);

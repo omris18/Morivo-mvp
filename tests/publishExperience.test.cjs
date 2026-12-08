@@ -43,10 +43,18 @@ const base=()=>({'experiences/abc1234567':{ownerUid:'owner',name:'Trip',flow:[{i
  assert.equal(docs['publicExperiences/M1234567'].experienceId,'someone-else');
  // Payments on: unpaid stays a draft and the server states the price; paid goes live.
  docs=base();({admin,writes}=makeAdmin(docs));publish=load(admin,true);
- assert.deepEqual(plain(await publish({auth:{uid:'owner'},data:{experienceId:'abc1234567'}})),{paymentRequired:true,participants:5,amount:10000,currency:'ils'});
+ assert.deepEqual(plain(await publish({auth:{uid:'owner'},data:{experienceId:'abc1234567'}})),{paymentRequired:true,participants:5,tier:'small',amount:4900,currency:'ils'});
  assert.equal(writes.length,0);assert.equal(docs['experiences/abc1234567'].status,'draft');
  docs['experiences/abc1234567'].paid=true;
  assert.deepEqual(plain(await publish({auth:{uid:'owner'},data:{experienceId:'abc1234567'}})),{joinCode:'M1234567'});
+ // A free sample is never published, paid or not, until it is unlocked (functions/plans.js).
+ for(const paymentsOn of [false,true]){
+  docs=base();docs['experiences/abc1234567'].sample=true;docs['experiences/abc1234567'].paid=true;({admin,writes}=makeAdmin(docs));
+  assert.deepEqual(plain(await load(admin,paymentsOn)({auth:{uid:'owner'},data:{experienceId:'abc1234567'}})),{sampleLocked:true,participants:5,tier:'small'});
+  assert.equal(writes.length,0);assert.equal(docs['experiences/abc1234567'].status,'draft');
+  docs['experiences/abc1234567'].unlocked=true;
+  assert.deepEqual(plain(await load(admin,paymentsOn)({auth:{uid:'owner'},data:{experienceId:'abc1234567'}})),{joinCode:'M1234567'});
+ }
  // Master can publish on an organizer's behalf without a payment.
  docs=base();({admin,writes}=makeAdmin(docs));
  assert.deepEqual(plain(await load(admin,true)({auth:{uid:'m',token:{email:'omris18@gmail.com',email_verified:true}},data:{experienceId:'abc1234567'}})),{joinCode:'M1234567'});
