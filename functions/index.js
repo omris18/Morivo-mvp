@@ -284,14 +284,27 @@ function optionsToMissionText(options, max, urlFor, location, urlOpts) {
   return lines.length ? lines.join("\n\n") : null;
 }
 
-async function suggestHotelOptions({ location, prompt, people, duration, lang }) {
-  const hotelPrompt = `Suggest 2 to 3 specific, realistic accommodation options in or near "${location}" that would suit this group: "${prompt}"${people ? ` (${people} people)` : ""}${duration ? `, staying for ${duration}` : ""}. Use search to confirm each option is a real, currently operating place with a correct, findable name - never invent a plausible-sounding name you are not sure is real. For each option give that real hotel/accommodation name or a specific well-known area, and a 1-2 sentence reason it fits this exact group - practical and specific, not generic travel-blog language. Write in the same language as the group description above (detect it automatically). Respond with STRICT JSON only, no markdown fencing, no commentary, matching exactly this shape: {"options":[{"name":"hotel or area name","why":"1-2 sentence reason"}]}`;
+// The group's make-up (families, adults, children and their ages, interests) shapes the choice:
+// family rooms and kid-friendly facilities for young children, a base near what they came for.
+function stayGroupNote({ families, adults, children, childrenAges, interests }) {
+  const parts = [];
+  const fams = Array.isArray(families) ? families : [];
+  if (fams.length > 1) parts.push(`${fams.length} families travelling together (${fams.map((f) => `${Number(f.adults) || 0} adults + ${Number(f.children) || 0} children, ${Number(f.rooms) || 1} room(s)`).join("; ")}) - prefer places that can host all of them`);
+  else if (Number(adults) || Number(children)) parts.push(`${Number(adults) || 0} adults and ${Number(children) || 0} children`);
+  if (Array.isArray(childrenAges) && childrenAges.length) parts.push(`children aged ${childrenAges.join(", ")} - favour family rooms or apartments and child-friendly facilities that suit these ages (pool, play area, cots for toddlers)`);
+  const interestLabels = Array.isArray(interests) ? interests.map((i) => INTEREST_LABELS[i]).filter(Boolean) : [];
+  if (interestLabels.length) parts.push(`they especially care about ${interestLabels.join(", ")} - a location convenient for that`);
+  return parts.length ? ` The group: ${parts.join("; ")}.` : "";
+}
+
+async function suggestHotelOptions({ location, prompt, people, duration, lang, families, adults, children, childrenAges, interests }) {
+  const hotelPrompt = `Suggest 2 to 3 specific, realistic accommodation options in or near "${location}" that would suit this group: "${prompt}"${people ? ` (${people} people)` : ""}${duration ? `, staying for ${duration}` : ""}.${stayGroupNote({ families, adults, children, childrenAges, interests })} Use search to confirm each option is a real, currently operating place with a correct, findable name - never invent a plausible-sounding name you are not sure is real. For each option give that real hotel/accommodation name or a specific well-known area, and a 1-2 sentence reason it fits this exact group - practical and specific, not generic travel-blog language. Write in the same language as the group description above (detect it automatically). Respond with STRICT JSON only, no markdown fencing, no commentary, matching exactly this shape: {"options":[{"name":"hotel or area name","why":"1-2 sentence reason"}]}`;
   const data = await askGeminiJSON(hotelPrompt, "hotel suggestion", { grounded: true });
   return Array.isArray(data?.options) ? data.options.slice(0, 3) : [];
 }
 
-async function suggestHotel({ location, prompt, people, duration, lang, startDate, endDate, adults, children, childrenAges }) {
-  const options = await suggestHotelOptions({ location, prompt, people, duration, lang });
+async function suggestHotel({ location, prompt, people, duration, lang, startDate, endDate, adults, children, childrenAges, families, interests }) {
+  const options = await suggestHotelOptions({ location, prompt, people, duration, lang, families, adults, children, childrenAges, interests });
   if (!options.length) return null;
   const stayAdults = Math.max(1, Number(adults) || Number(people) || 2);
   const stayChildren = Math.max(0, Number(children) || 0);
@@ -524,6 +537,9 @@ async function proposeItineraryHandler(request, internal = {}) {
   if (!prompt || !String(prompt).trim()) {
     throw new HttpsError("invalid-argument", "A description of the experience is required.");
   }
+  if (multiDay && (parseDayCount(duration) || 0) > plans.MAX_TRIP_DAYS) {
+    throw new HttpsError("invalid-argument", `Trips can be planned for up to ${plans.MAX_TRIP_DAYS} days.`);
+  }
   if (!internal.skipQuota) await consumeAiQuota(admin, request.auth, "plan", lang);
   // A free sample (functions/plans.js) gets its first parts only, with no hotel suggestions.
   const sample = !internal.full && sampleRequested(request);
@@ -566,8 +582,8 @@ async function proposeItineraryHandler(request, internal = {}) {
   const attractionsPromise = (location && !sample) ? suggestAttractionOptions({ location, prompt, people, duration, lang, interests, childrenAges }) : Promise.resolve([]);
   const hotelPromise = sample ? Promise.resolve(multiDestination ? destList.map(() => []) : [])
     : multiDestination
-    ? (needsHotel ? Promise.all(destList.map((d) => suggestHotelOptions({ location: d, prompt, people, duration, lang }))) : Promise.resolve(null))
-    : (needsHotel && location) ? suggestHotelOptions({ location, prompt, people, duration, lang }) : Promise.resolve([]);
+    ? (needsHotel ? Promise.all(destList.map((d) => suggestHotelOptions({ location: d, prompt, people, duration, lang, families, adults, children, childrenAges, interests }))) : Promise.resolve(null))
+    : (needsHotel && location) ? suggestHotelOptions({ location, prompt, people, duration, lang, families, adults, children, childrenAges, interests }) : Promise.resolve([]);
 
   const totalDays = multiDay ? parseDayCount(duration) : null;
   // Beyond about 10 days, a single generation call is exactly where day count and destination
@@ -739,7 +755,7 @@ async function generateExperienceHandler(request, internal = {}) {
         : [approvedItinerary.selectedHotel?.poll
             ? hotelPollMission(approvedItinerary.selectedHotel.candidates, location, lang, hotelUrlOpts)
             : hotelMissionFromSelection(approvedItinerary.selectedHotel, location, lang, hotelUrlOpts, undefined, approvedItinerary.selectedHotel?.candidates)].filter(Boolean))
-    : (needsHotel && location) ? suggestHotel({ location, prompt, people, duration, lang, startDate, endDate, adults, children, childrenAges }).then((m) => m ? [m] : []) : Promise.resolve([]);
+    : (needsHotel && location) ? suggestHotel({ location, prompt, people, duration, lang, startDate, endDate, adults, children, childrenAges, families, interests }).then((m) => m ? [m] : []) : Promise.resolve([]);
   const attractionsMissionPromise = sample ? Promise.resolve(null) : hasApprovedPlan
     ? Promise.resolve(attractionsPollMission(approvedItinerary.selectedAttractions, location, lang))
     : (multiDay && location) ? suggestAttractions({ location, prompt, people, duration, lang, interests, childrenAges }) : Promise.resolve(null);

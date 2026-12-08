@@ -2,7 +2,7 @@
 import familyJourney from "../functions/familyJourney";
 import FamilyEditor from "./FamilyEditor";
 import {LockedFeatures} from "./SampleUpgrade";
-import {startsAsSample,sampleFlow,SAMPLE_MISSION_LIMIT} from "../lib/plans";
+import {startsAsSample,sampleFlow,SAMPLE_MISSION_LIMIT,MAX_TRIP_DAYS} from "../lib/plans";
 import familiesDomain from "../functions/families";
 import PhotoJourney from "./PhotoJourney";
 import CelebrationPhotoPicker from "./CelebrationPhotoPicker";
@@ -132,6 +132,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
   // day count to build from, producing a malformed or single-day plan with no indication why.
   if(formStep===2&&isFamilyTrip){try{familiesDomain.normalizeFamilies(form.families)}catch(e){setStepError(tx(lang,"יש למלא שם, הרכב וגיל לכל ילד בכל משפחה.",e.message));return}}
   if(formStep===2&&isMultiDayFamilyTrip&&(!form.startDate||!form.endDate||form.startDate<familyJourney.dateKey())){setStepError(a.addDatesFirst);document.querySelector('.calendarTrigger')?.focus();return}
+  if(formStep===2&&isMultiDayFamilyTrip&&tripDays>MAX_TRIP_DAYS){setStepError(txf(lang,"אפשר לתכנן טיול של עד {0} ימים. קצרו את התאריכים.","Trips can be planned for up to {0} days. Please shorten the dates.",MAX_TRIP_DAYS));document.querySelector('.calendarTrigger')?.focus();return}
   setStepError("");
   setFormStep(s=>Math.min(TOTAL_STEPS,s+1));
  }
@@ -174,6 +175,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
   if(!form.prompt.trim())return showToast(a.describeFirst);
   if(isMultiDayFamilyTrip&&!form.destinations.length)return showToast(a.addDestinationFirst);
   if(isMultiDayFamilyTrip&&(!form.startDate||!form.endDate||form.startDate<familyJourney.dateKey()))return showToast(a.addDatesFirst);
+  if(isMultiDayFamilyTrip&&tripDays>MAX_TRIP_DAYS)return showToast(txf(lang,"אפשר לתכנן טיול של עד {0} ימים. קצרו את התאריכים.","Trips can be planned for up to {0} days. Please shorten the dates.",MAX_TRIP_DAYS));
   if(!firebaseConfigured)return showToast(a.needsFirebase);
   setPhase("planning");setPlanError(null);
   try{
@@ -259,7 +261,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    name=form.prompt.trim().split(/[.!?\n]/)[0].slice(0,48)||"New Experience";
   }
   await minWait;
-  const data={families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],name,type:form.type,location:form.location,people:isFamilyTrip?Number(form.adults||0)+Number(form.children||0):Number(form.people||0),story:form.prompt,flow,status:"draft",aiGenerated:usedAI,lang,...(isFamilyTrip?{adultsCount:Number(form.adults||0),childrenCount:Number(form.children||0),childrenAges:form.childrenAges.map(Number)}:{}),...(isFamilyTrip&&form.startDate?{startDate:form.startDate}:{}),...(isFamilyTrip&&form.endDate?{endDate:form.endDate}:{}),...(sampleMade?{sample:true,aiRequest:JSON.parse(JSON.stringify(baseFields()))}:{})};
+  const data={families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],name,type:form.type,location:form.location,people:isFamilyTrip?Number(form.adults||0)+Number(form.children||0):Number(form.people||0),story:form.prompt,flow,status:"draft",aiGenerated:usedAI,lang,...(isFamilyTrip?{adultsCount:Number(form.adults||0),childrenCount:Number(form.children||0),childrenAges:form.childrenAges.map(Number)}:{}),...(isFamilyTrip&&form.startDate?{startDate:form.startDate}:{}),...(isFamilyTrip&&form.endDate?{endDate:form.endDate}:{}),...(sampleMade?{sample:true,sampleLockedParts:Number(itinerary?.lockedParts)||0,aiRequest:JSON.parse(JSON.stringify(baseFields()))}:{})};
   try{
    const u=user||await ensureUser();
    const portrait=/birthday|יום הולדת/i.test(form.type)?portraitFile:null;

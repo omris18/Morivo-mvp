@@ -11,6 +11,10 @@
 // opening the site with ?sample=1 - the unlock is then free (there is nothing to pay with yet).
 
 const SAMPLE_MISSION_LIMIT = 3;
+// The longest trip the AI plans in full (long trips are planned in parallel chunks - see
+// proposeItinerary in index.js) and the biggest group a price tier covers.
+const MAX_TRIP_DAYS = 25;
+const MAX_PARTICIPANTS = 60;
 
 // One-time price per experience, by group size. App Store / Google Play can only sell fixed
 // prices, so the per-participant price became size tiers. priceIls values are PLACEHOLDERS until
@@ -57,4 +61,4 @@ function samplePlan(plan) {
   return (Array.isArray(plan) ? plan : []).slice(0, SAMPLE_MISSION_LIMIT);
 }
 
-module.exports = { SAMPLE_MISSION_LIMIT, TIERS, participantsOf, tierFor, isLockedSample, sampleFlow, samplePlan };
+module.exports = { SAMPLE_MISSION_LIMIT, MAX_TRIP_DAYS, MAX_PARTICIPANTS, TIERS, participantsOf, tierFor, isLockedSample, sampleFlow, samplePlan };

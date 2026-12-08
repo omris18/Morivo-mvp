@@ -6,22 +6,33 @@ import { Capacitor } from "@capacitor/core";
 import { tx, txf } from "../lib/i18n";
 import { showToast } from "../lib/toast";
 import { completeExperienceRemote } from "../lib/morivoData";
-import { PAYMENTS_LIVE, SAMPLE_MISSION_LIMIT, TIERS, tierFor, participantsOf, formatPrice } from "../lib/plans";
+import { PAYMENTS_LIVE, SAMPLE_MISSION_LIMIT, MAX_TRIP_DAYS, MAX_PARTICIPANTS, TIERS, tierFor, participantsOf, formatPrice } from "../lib/plans";
 
-// Only the names of the paid features, so nothing can be copied from the sample.
+// What the full version adds - what each feature gives, never its content, so nothing can be
+// copied from the sample.
 export function LockedFeatures({ lang, lockedParts = 0, multiDay = false }) {
   const items = [
-    lockedParts > 0
-      ? (multiDay ? txf(lang, "עוד {0} ימים מתוכננים במלואם", "{0} more days, fully planned", lockedParts) : txf(lang, "עוד {0} חלקים במסלול", "{0} more parts of the journey", lockedParts))
-      : tx(lang, "כל המשימות של המסלול", "Every mission of the journey"),
-    tx(lang, "המלצות לינה וחיפוש מלונות", "Places to stay and hotel search"),
-    tx(lang, "חלוקה לכמה משפחות, לכל אחת קישור וספר משלה", "Several families, each with its own link and book"),
-    tx(lang, "איור מצויר של הטיול שלכם", "An illustration drawn for your trip"),
-    tx(lang, "פרסום החוויה ושיתוף עם המשתתפים", "Publishing and sharing with your group"),
+    ["🗺️", txf(lang, "תכנון מלא של עד {0} ימים", "A full plan of up to {0} days", MAX_TRIP_DAYS),
+      lockedParts > 0
+        ? (multiDay ? txf(lang, "יום אחר יום, עם משימות לכל עצירה. עוד {0} ימים בטיול שלכם מחכים לתכנון.", "Day by day, with missions at every stop. {0} more days of your trip are waiting to be planned.", lockedParts)
+          : txf(lang, "כל המסלול, עם משימות לכל עצירה. עוד {0} חלקים מחכים לתכנון.", "The whole journey, with missions at every stop. {0} more parts are waiting to be planned.", lockedParts))
+        : tx(lang, "יום אחר יום, עם משימות שנכתבו במיוחד לכל עצירה.", "Day by day, with missions written for every stop.")],
+    ["🏨", tx(lang, "המלצות לינה ואטרקציות", "Places to stay and attractions"),
+      tx(lang, "מלונות ואטרקציות שנבחרו לפי הרכב המשפחה, תחומי העניין וגילאי הילדים, עם קישור ישיר להזמנה.", "Hotels and attractions picked for your family's make-up, interests and children's ages, with a direct booking link.")],
+    ["👪", txf(lang, "עד {0} משתתפים, גם כמה משפחות", "Up to {0} participants, even several families", MAX_PARTICIPANTS),
+      tx(lang, "לכל משפחה קישור הצטרפות וספר זיכרונות משלה. כל אחד מצטרף מהטלפון, בלי הרשמה.", "Each family gets its own join link and memory book. Everyone joins from their phone, no sign-up.")],
+    ["🎨", tx(lang, "איור אישי של הטיול", "Your trip, illustrated"),
+      tx(lang, "ציור שנוצר במיוחד מתוך הסיפור שלכם, ומלווה את המפה ואת הספר.", "A drawing made from your own story, on your map and in your book.")],
+    ["📖", tx(lang, "ספר זיכרונות מעוצב אישית", "A personally designed memory book"),
+      tx(lang, "כל התמונות, הסרטונים והמילים של כולם נאספים לבד לספר מעוצב, בלי לבחור ולסדר.", "Everyone's photos, videos and words gather by themselves into a designed book, no sorting needed.")],
+    ["💾", tx(lang, "זיכרון שנשאר לשנים", "A keepsake for years"),
+      tx(lang, "הספר נשמר באתר, אפשר לשתף אותו בקישור עם כל המשפחה ולהוריד PDF להדפסה.", "The book stays on the site, can be shared with the whole family by link and downloaded as a PDF to print.")],
+    ["📲", tx(lang, "פרסום וניהול בזמן אמת", "Publishing and live control"),
+      tx(lang, "קוד הצטרפות ו-QR, ומעקב חי אחרי ההתקדמות של כולם.", "A join code and QR, and live progress for everyone.")],
   ];
   return <div className="sampleLocks">
-    <div className="tag">{tx(lang, "בגרסה המלאה", "In the full version")}</div>
-    <ul>{items.map(x => <li key={x}><span aria-hidden="true">🔒</span>{x}</li>)}</ul>
+    <div className="tag">{tx(lang, "מה מקבלים בגרסה המלאה", "What the full version gives you")}</div>
+    <ul>{items.map(([icon, title, desc]) => <li key={icon}><span aria-hidden="true">{icon}</span><div><b>{title}</b><small>{desc}</small></div></li>)}</ul>
   </div>;
 }
 
@@ -59,7 +70,7 @@ export function SampleUpgradePanel({ experience, lang }) {
       <h3>{txf(lang, "אלה {0} המשימות הראשונות של החוויה שלכם", "These are the first {0} missions of your experience", SAMPLE_MISSION_LIMIT)}</h3>
       <p>{tx(lang, "אפשר לערוך אותן ולראות איך זה ייראה למשתתפים. בשדרוג, Morivo בונה את כל החוויה ואפשר לפרסם אותה מיד.", "Edit them and preview what participants will see. Upgrade and Morivo builds the whole experience, ready to publish.")}</p>
     </div>
-    <LockedFeatures lang={lang}/>
+    <LockedFeatures lang={lang} lockedParts={experience.sampleLockedParts || 0} multiDay={!!experience.aiRequest?.multiDay}/>
     <div className="sampleTier">
       <div>
         <b>{txf(lang, "עד {0} משתתפים", "Up to {0} participants", tier.maxParticipants)}</b>

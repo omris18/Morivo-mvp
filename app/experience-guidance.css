@@ -83,9 +83,11 @@
 /* Free sample (functions/plans.js): what the full version adds, and the upgrade panel in Studio. */
 .sampleLocks{margin:14px 0;padding:14px 16px;border-radius:14px;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.28)}
 .sampleLocks .tag{margin-bottom:8px}
-.sampleLocks ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
-.sampleLocks li{display:flex;gap:9px;align-items:baseline;color:#ddd6f3;font-size:14px;line-height:1.45}
-.sampleLocks li span{flex:none;font-size:13px;opacity:.85}
+.sampleLocks ul{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.sampleLocks li{display:flex;gap:11px;align-items:flex-start;color:#ddd6f3;font-size:14px;line-height:1.45}
+.sampleLocks li span{flex:none;width:26px;font-size:18px;line-height:1.2;text-align:center}
+.sampleLocks li b{display:block;color:#fff;font-size:14.5px}
+.sampleLocks li small{display:block;color:#b9b2cf;font-size:13px;line-height:1.5;margin-top:2px}
 .sampleUpgrade{margin:0 0 20px;padding:20px;border-radius:20px;background:linear-gradient(160deg,rgba(109,79,216,.22),rgba(20,28,48,.92) 60%);border:1px solid rgba(139,92,246,.45);box-shadow:0 18px 44px -24px rgba(109,79,216,.7)}
 .sampleUpgradeHead h3{margin:10px 0 6px;font-size:19px;line-height:1.3;color:#fff}
 .sampleUpgradeHead p{margin:0;color:#c9c3dd;font-size:14px;line-height:1.6}
