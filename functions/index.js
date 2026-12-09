@@ -97,8 +97,9 @@ Respond with STRICT JSON only, no markdown fencing, no commentary, matching exac
 "type" must be one of: ${MISSION_TYPES.join(", ")}. "points" is an integer between 50 and 200. "answer" must only be present when "type" is "puzzle" or "quiz". "options" must only be present when "type" is "quiz". Do not include an "id" field, the app assigns those.`;
 
 // gemini-4-hydrogen (the fast, efficient Gemini 4 model) is what this project's Vertex AI offers;
-// gemini-4-neon is the next step up. The older names stay as the Gemini API fallback.
-const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-4-neon", "gemini-3.6-flash", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+// gemini-3.8-flash and gemini-4-neon are also on Vertex. The older names stay as the Gemini API
+// fallback.
+const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-4-neon", "gemini-3.6-flash", "gemini-2.5-flash", "gemini-flash-latest"];
 
 function bookingSearchUrl(name, location, opts) {
   const q = String(name || "").replace(/\s*\([^)]*\)/g, "").trim() || String(location || "").trim();

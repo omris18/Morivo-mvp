@@ -4,7 +4,9 @@
 // of credit or refusing a model doesn't stop the feature.
 const { vertexGenerate } = require("./vertexAI");
 // Several image models are tried in order: a retired or overloaded model is skipped.
-const GEMINI_IMAGE_MODELS = ["gemini-2.5-flash-image", "gemini-3-pro-image-preview", "gemini-2.5-flash-image-preview"];
+// gemini-nano-banana-3 (Nano Banana 3) is the image model this project's Vertex AI offers; the
+// older names stay as the Gemini API fallback.
+const GEMINI_IMAGE_MODELS = ["gemini-nano-banana-3", "gemini-2.5-flash-image", "gemini-3-pro-image-preview"];
 
 // Sniffs the real type of an uploaded photo (the Storage path has no extension to trust).
 function imageMime(buffer) {
