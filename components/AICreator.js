@@ -160,7 +160,9 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
   if(formStep===2&&isMultiDayFamilyTrip&&(!form.startDate||!form.endDate||form.startDate<familyJourney.dateKey()))return flagField(a.addDatesFirst,dateField);
   if(formStep===2&&isMultiDayFamilyTrip&&tripDays>MAX_TRIP_DAYS)return flagField(txf(lang,"אפשר לתכנן טיול של עד {0} ימים. קצרו את התאריכים.","Trips can be planned for up to {0} days. Please shorten the dates.",MAX_TRIP_DAYS),dateField);
   setStepError("");
-  setFormStep(s=>Math.min(TOTAL_STEPS,s+1));
+  const next=Math.min(TOTAL_STEPS,formStep+1);
+  setFormStep(next);
+  saveDraft({quiet:true,step:next});
  }
  function goBack(){setStepError("");setFormStep(s=>Math.max(1,s-1))}
  const isMultiDayFamilyTrip=LANGS.some(l=>form.type===TYPE_OPTIONS[l][0]);
@@ -205,11 +207,18 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
   if(isMultiDayFamilyTrip&&(!form.startDate||!form.endDate||form.startDate<familyJourney.dateKey()))return flagField(a.addDatesFirst,dateField,2);
   if(isMultiDayFamilyTrip&&tripDays>MAX_TRIP_DAYS)return flagField(txf(lang,"אפשר לתכנן טיול של עד {0} ימים. קצרו את התאריכים.","Trips can be planned for up to {0} days. Please shorten the dates.",MAX_TRIP_DAYS),dateField,2);
   if(!firebaseConfigured)return showToast(a.needsFirebase);
-  setPhase("planning");setPlanError(null);
+  setPhase("planning");setPlanError(null);planAutoSaved.current=false;
+  saveDraft({quiet:true,inReview:false});
   try{
    await ensureUser();
    const propose=httpsCallable(functions,"proposeItinerary",{timeout:300000});
-   const result=await propose({...baseFields(),...(asSample?{sample:true}:{})});
+   const request={...baseFields(),...(asSample?{sample:true}:{})};
+   // A Morivo update going out (or a dropped connection) can cut a planning request off - try
+   // once more by itself before showing an error.
+   const result=await propose(request).catch(err=>{
+    if(!/internal|unavailable|deadline-exceeded|aborted/.test(String(err?.code||"")))throw err;
+    return propose(request);
+   });
    setItinerary(result.data);
    setSelectedAttractionIds(new Set((result.data.attractions||[]).map((_,i)=>i)));
    setSelectedHotelIndex((result.data.hotels||[]).length?0:-1);
@@ -238,27 +247,40 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
  // Persists the in-progress wizard - whatever's been filled in so far, and the approved
  // itinerary/selections too once past planning - as an ordinary (draft-status) experience doc,
  // so it shows up on the dashboard and can be resumed later exactly where it was left off.
- async function saveDraft({quiet=false}={}){
+ // Every save goes into the same server draft (one at a time, so two quick saves never create two
+ // drafts). The wizard saves by itself at every "Next", before planning and before building, so
+ // an update to Morivo, a lost connection or a closed tab never loses the organizer's work -
+ // the draft waits in "My experiences".
+ const draftIdRef=useRef(draftId);
+ useEffect(()=>{draftIdRef.current=draftId},[draftId]);
+ const saveChain=useRef(Promise.resolve());
+ function saveDraft(opts={}){
+  const run=()=>saveDraftNow(opts);
+  saveChain.current=saveChain.current.then(run,run);
+  return saveChain.current;
+ }
+ async function saveDraftNow({quiet=false,step=formStep,inReview=phase==="review",plan=itinerary}={}){
   if(!firebaseConfigured)return quiet?null:showToast(a.needsFirebase);
+  if(quiet&&!form.prompt.trim())return null;
   setSavingDraft(true);
   try{
    const u=user||await ensureUser();
    const payload={
     name:form.prompt.trim().split(/[.!?\n]/)[0].slice(0,60)||(tx(lang,"טיוטת חוויה","Experience draft")),
     type:form.type,location:form.location,lang,
-    wizardPhase:phase==="review"?"review":"form",
-    wizardStep:formStep,
+    wizardPhase:inReview&&plan?"review":"form",
+    wizardStep:step,
     wizardForm:form,
-    ...(phase==="review"?{
-     wizardItinerary:itinerary,
+    ...(inReview&&plan?{
+     wizardItinerary:plan,
      wizardSelectedAttractionIds:[...selectedAttractionIds],
      wizardSelectedHotelIndex:selectedHotelIndex,
      wizardSelectedHotelByDestination:selectedHotelByDestination,
      wizardSelectedCarIndex:selectedCarIndex,
     }:{}),
    };
-   const id=await saveWizardDraftRemote(u.uid,draftId,payload);
-   if(!draftId){setDraftId(id);setActiveId(id);}
+   const id=await saveWizardDraftRemote(u.uid,draftIdRef.current,payload);
+   if(!draftIdRef.current){draftIdRef.current=id;setDraftId(id);setActiveId(id);}
    setDraftSavedAt(Date.now());
   }catch(e){if(!quiet)showToast(e.message)}finally{setSavingDraft(false)}
  }
@@ -283,8 +305,13 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
   let flow,name,usedAI=false,aiError=null,sampleMade=asSample;
   try{
    await ensureUser();
+   saveDraft({quiet:true,inReview:true});
    const generate=httpsCallable(functions,"generateExperience",{timeout:400000});
-   const result=await generate({...baseFields(),approvedItinerary,...(asSample?{sample:true}:{})});
+   const buildRequest={...baseFields(),approvedItinerary,...(asSample?{sample:true}:{})};
+   const result=await generate(buildRequest).catch(err=>{
+    if(!/internal|unavailable|deadline-exceeded|aborted/.test(String(err?.code||"")))throw err;
+    return generate(buildRequest);
+   });
    flow=result.data.flow;name=result.data.name;usedAI=true;sampleMade=!!result.data.sample;
   }catch(e){
    console.error("AI generation failed, falling back to the draft generator",e);
@@ -302,7 +329,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    const portrait=/birthday|יום הולדת/i.test(form.type)?portraitFile:null;
    // A resumed/saved draft becomes the real experience in place (same doc id) instead of
    // leaving the wizard-in-progress draft behind as a stale duplicate alongside a new doc.
-   const id=draftId?await finalizeWizardDraftRemote(draftId,u.uid,data,portrait):await createExperienceRemote(u.uid,data,portrait);
+   await saveChain.current.catch(()=>{});const savedDraft=draftIdRef.current;const id=savedDraft?await finalizeWizardDraftRemote(savedDraft,u.uid,data,portrait):await createExperienceRemote(u.uid,data,portrait);
    try{localStorage.removeItem(WIZARD_KEY)}catch{}
    setExperience({...data,id,ownerUid:u.uid});setActiveId(id);
    setView("studio");
@@ -369,7 +396,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    </div>}
    <div className="actions">
     <button onClick={()=>setPhase("form")}>{a.backToDetails}</button>
-    <button type="button" onClick={saveDraft} disabled={savingDraft}>{savingDraft?a.savingDraft:draftSavedAt?a.savedDraft:a.saveDraft}</button>
+    <button type="button" onClick={()=>saveDraft()} disabled={savingDraft}>{savingDraft?a.savingDraft:draftSavedAt?a.savedDraft:a.saveDraft}</button>
     <button onClick={goPlan}>🔄 {a.regeneratePlan}</button>
     <button className="primary" onClick={build}>✦ {a.approveAndBuild}</button>
    </div>
@@ -443,7 +470,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
     <span className="stepIndicator">{txf(lang,"שלב {0} מתוך {1}","Step {0} of {1}",formStep,TOTAL_STEPS)}</span>
     <div className="stepNavBtns">
      {formStep>1&&<button type="button" onClick={goBack}>{tx(lang,"→ הקודם","← Back")}</button>}
-     <button type="button" className="saveDraftBtn" onClick={saveDraft} disabled={savingDraft}>{savingDraft?a.savingDraft:draftSavedAt?a.savedDraft:a.saveDraft}</button>
+     <button type="button" className="saveDraftBtn" onClick={()=>saveDraft()} disabled={savingDraft}>{savingDraft?a.savingDraft:draftSavedAt?a.savedDraft:a.saveDraft}</button>
      {formStep<TOTAL_STEPS&&<button type="button" className="primary" onClick={goNext}>{formStep===1?tx(lang,"המשך לזמן ולמשתתפים ←","Next: timing & people →"):tx(lang,"המשך להעדפות ←","Next: preferences →")}</button>}
     </div>
    </div>
