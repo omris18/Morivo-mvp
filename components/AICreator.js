@@ -344,9 +344,53 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    <PhotoJourney building image={shownLoadingArt||undefined}/>
    <div className="thinkingCopy"><div className="tag">{a.tag}</div><CircularProgress pct={planningPct}/><h1>{a.planningTitle}</h1><p>{form.prompt}</p></div>
   </section>;
+ // A summary of what was already chosen, shown above the wizard (like a hotel-booking search bar):
+ // the trip type, where, when and who. Each part opens its step, scrolls to the field and
+ // highlights it, so the organizer can change it at any point - also from the plan review.
+ function editPart(step,selector){
+  setStepError("");
+  if(phase!=="form")setPhase("form");
+  setFormStep(step);
+  setTimeout(()=>{
+   const el=typeof selector==="function"?selector():document.querySelector(selector);
+   if(!el)return;
+   el.scrollIntoView({behavior:"smooth",block:"center"});
+   const focusable=el.matches("input,textarea,select,button")?el:el.querySelector("input,textarea,select,button");
+   setTimeout(()=>focusable?.focus({preventScroll:true}),350);
+   const box=el.closest(".aiFormStep > *")||el;
+   box.classList.remove("fieldFocus");void box.offsetWidth;box.classList.add("fieldFocus");
+   setTimeout(()=>box.classList.remove("fieldFocus"),2200);
+  },phase!=="form"?120:40);
+ }
+ function tripSummary(inReview){
+  const shortDate=iso=>{try{return new Date(iso+"T00:00:00").toLocaleDateString(lang==="he"?"he-IL":lang,{day:"numeric",month:"short"})}catch{return iso}};
+  const famTotals=(form.families||[]).reduce((t,f)=>({adults:t.adults+(Number(f.adults)||0),children:t.children+(Number(f.children)||0)}),{adults:0,children:0});
+  const done=step=>inReview||formStep>step;
+  const parts=[];
+  if(form.type&&done(1))parts.push({key:"type",icon:"🧭",text:form.type,step:1,sel:'.aiFormStep[data-step="1"] select'});
+  const where=isMultiDayFamilyTrip?(form.destinations||[]).join(" · "):form.location;
+  if(where&&done(1))parts.push({key:"where",icon:"📍",text:where,step:1,sel:isMultiDayFamilyTrip?".destinationInputRow":'.aiFormStep[data-step="1"] .fieldRow input'});
+  if(done(2)){
+   if(isMultiDayFamilyTrip&&form.startDate&&form.endDate)parts.push({key:"when",icon:"📅",text:`${shortDate(form.startDate)} – ${shortDate(form.endDate)} · ${txf(lang,"{0} ימים","{0} days",tripDays)}`,step:2,sel:dateField});
+   else if(!isMultiDayFamilyTrip&&form.duration)parts.push({key:"when",icon:"⏱️",text:form.duration,step:2,sel:'.aiFormStep[data-step="2"] select'});
+   if(isFamilyTrip&&famTotals.adults+famTotals.children>0)parts.push({key:"who",icon:"👨‍👩‍👧",text:[txf(lang,"{0} מבוגרים","{0} adults",famTotals.adults),famTotals.children?txf(lang,"{0} ילדים","{0} children",famTotals.children):null,(form.families||[]).length>1?txf(lang,"{0} משפחות","{0} families",form.families.length):null].filter(Boolean).join(" · "),step:2,sel:".familyEditor"});
+   else if(!isFamilyTrip&&form.people)parts.push({key:"who",icon:"👥",text:txf(lang,"{0} משתתפים","{0} participants",form.people),step:2,sel:'.aiFormStep[data-step="2"] input[type=number]'});
+  }
+  if(inReview&&isMultiDayFamilyTrip){
+   if(!form.hotelBooked)parts.push({key:"hotel",icon:"🏨",text:tx(lang,"חיפוש מלון","Hotel search"),step:3,sel:".hotelCheck"});
+   if(form.findCar)parts.push({key:"car",icon:"🚗",text:tx(lang,"חיפוש רכב","Car search"),step:3,sel:".carPrefs"});
+  }
+  if(!parts.length)return null;
+  return <div className="tripSummaryBar" role="group" aria-label={tx(lang,"מה בחרתם עד עכשיו","What you chose so far")}>
+   {parts.map(p=><button type="button" key={p.key} className="tripSummaryPart" onClick={()=>editPart(p.step,p.sel)} title={tx(lang,"לחצו כדי לשנות","Click to change")}>
+    <span aria-hidden="true">{p.icon}</span><b>{p.text}</b><i aria-hidden="true">✎</i>
+   </button>)}
+  </div>;
+ }
  if(phase==="review"&&itinerary)return <section className="itineraryReview" dir={dir}>
   <div className="panel">
    <div className="aiTop"><div className="tag">{a.tag}</div></div>
+   {tripSummary(true)}
    <h1>{a.reviewTitle}</h1><p>{a.reviewDesc}</p>
    <p className="contextHint">{tx(lang,"זו תוכנית לבדיקה, עדיין לא חוויה שפורסמה. אפשר לערוך את הטקסט ולבחור הצעות. לחצו על אישור ובנייה כדי ליצור את המשימות בסטודיו.","This is a plan to review, not a published experience. Edit the text and select suggestions, then approve and build to create the missions in the studio.")}</p>
    <div className="itineraryPlan">
@@ -406,6 +450,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
   <div className="panel">
    <div className="aiTop"><div className="tag">{a.tag}</div></div>
    <h1>{a.title}</h1><p>{a.desc}</p>
+   {tripSummary(false)}
    <div className="aiStepIntro"><small>{txf(lang,"שלב {0} מתוך {1}","Step {0} of {1}",formStep,3)}</small><h2 id="ai-step-heading" tabIndex={-1}>{stepTitles[formStep-1]}</h2><p>{formStep===1?tx(lang,"תארו את הרעיון בכמה מילים. התיאור הוא שדה חובה; סוג ומיקום עוזרים להתאים את החוויה.","Describe your idea. A description is required; type and location help personalize it."):formStep===2?tx(lang,"הוסיפו זמן והרכב משתתפים כדי להתאים את המסלול. בטיול עם לינה, תאריכים וגילי ילדים עוזרים לדייק את החיפוש.","Add timing and participants to tailor the route. For overnight trips, dates and children's ages help refine searches."):tx(lang,"הוסיפו תחומי עניין, גילאים או בקשות מיוחדות. אפשר להשאיר ריק ולהמשיך לתכנון.","Add interests, ages or special requests. You can leave this blank and continue to planning.")}</p></div>
    {stepError&&<p className="guidanceError" role="alert">{stepError}</p>}
    <div className={"aiFormStep "+(formStep===1?"active":"")} data-step="1">

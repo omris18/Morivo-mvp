@@ -214,3 +214,12 @@
 .familyEditor [data-attention]{outline:2px solid #ff6b6b;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.fieldAttention{animation:none}}
 .tripLengthNote{margin:-4px 0 12px;font-size:13px;line-height:1.5;opacity:.85}
+/* Summary of the choices so far, above the AI wizard (like a booking search bar) */
+.tripSummaryBar{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px;padding:8px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.tripSummaryPart{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:38px;padding:7px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18)!important;background:rgba(255,255,255,.08)!important;color:inherit!important;font:inherit;font-size:14px!important;cursor:pointer;text-align:start;width:auto!important;box-shadow:none!important}
+.tripSummaryPart b{font-weight:600;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.tripSummaryPart i{font-style:normal;opacity:.55;font-size:13px}
+.tripSummaryPart:hover,.tripSummaryPart:focus-visible{background:rgba(124,92,255,.22)!important;border-color:rgba(124,92,255,.7)!important}
+@keyframes fieldFocus{0%,100%{box-shadow:0 0 0 0 rgba(124,92,255,0)}50%{box-shadow:0 0 0 5px rgba(124,92,255,.55)}}
+.fieldFocus{animation:fieldFocus 1s ease-in-out 2;border-radius:12px}
+@media (prefers-reduced-motion:reduce){.fieldFocus{animation:none;outline:2px solid #7c5cff}}
