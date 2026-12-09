@@ -36,7 +36,7 @@ jobs:
         run: |
           gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=$SVC AND httpRequest.requestMethod:*" \
             --project morivo-mvp --freshness="${H}h" --limit 40 \
-            --format='table(timestamp, httpRequest.requestMethod, httpRequest.status, httpRequest.referer)' || true
+            --format='table(timestamp, httpRequest.requestMethod, httpRequest.status, httpRequest.latency, httpRequest.referer)' || true
       - name: Errors and warnings
         env: { SVC: "${{ github.event.inputs.service }}", H: "${{ github.event.inputs.hours }}", SEV: "${{ github.event.inputs.severity }}" }
         run: |
