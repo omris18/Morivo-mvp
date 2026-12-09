@@ -38,4 +38,9 @@ jobs:
         run: |
           gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=$SVC AND severity>=WARNING" \
             --project morivo-mvp --freshness="${H}h" --limit 30 \
-            --format='value(timestamp, severity, textPayload, jsonPayload.message)' || true
+            --format=json | python3 -c "
+          import json,sys
+          for e in json.load(sys.stdin):
+              msg=e.get('textPayload') or json.dumps(e.get('jsonPayload') or e.get('protoPayload') or {},ensure_ascii=False)
+              print(e.get('timestamp'),e.get('severity'),msg[:900].replace(chr(10),' | '))
+          " || true
