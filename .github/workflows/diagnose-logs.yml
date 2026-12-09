@@ -13,6 +13,10 @@ on:
         description: How many hours back
         required: false
         default: "48"
+      severity:
+        description: Lowest severity to show (DEFAULT shows everything)
+        required: false
+        default: WARNING
 
 jobs:
   logs:
@@ -34,10 +38,10 @@ jobs:
             --project morivo-mvp --freshness="${H}h" --limit 40 \
             --format='table(timestamp, httpRequest.requestMethod, httpRequest.status, httpRequest.referer)' || true
       - name: Errors and warnings
-        env: { SVC: "${{ github.event.inputs.service }}", H: "${{ github.event.inputs.hours }}" }
+        env: { SVC: "${{ github.event.inputs.service }}", H: "${{ github.event.inputs.hours }}", SEV: "${{ github.event.inputs.severity }}" }
         run: |
-          gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=$SVC AND severity>=WARNING" \
-            --project morivo-mvp --freshness="${H}h" --limit 30 \
+          gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=$SVC AND severity>=${SEV:-WARNING} AND NOT httpRequest.requestMethod:*" \
+            --project morivo-mvp --freshness="${H}h" --limit 60 \
             --format=json | python3 -c "
           import json,sys
           for e in json.load(sys.stdin):
