@@ -122,15 +122,37 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    return {...f,destinations,location:destinations.join(", ")};
   });
  }
+ // A missing field: say what's missing, scroll the screen to that field and mark it, so the
+ // organizer sees exactly where to fill in (not only a message somewhere else on the page).
+ function flagField(message,selector,step){
+  setStepError(message);
+  if(step&&step!==formStep)setFormStep(step);
+  setTimeout(()=>{
+   const el=(typeof selector==="function"?selector():selector?document.querySelector(selector):null)||document.querySelector(".aiFormStep.active");
+   if(!el)return;
+   el.scrollIntoView({behavior:"smooth",block:"center"});
+   const focusable=el.matches("input,textarea,select,button")?el:el.querySelector("input,textarea,select,button");
+   setTimeout(()=>focusable?.focus({preventScroll:true}),350);
+   const box=el.closest(".aiFormStep > *")||el;
+   box.classList.remove("fieldAttention");void box.offsetWidth;box.classList.add("fieldAttention");
+   setTimeout(()=>box.classList.remove("fieldAttention"),2600);
+  },step&&step!==formStep?60:0);
+ }
+ // The date that's missing or wrong: the start date first, then the end date.
+ const dateField=()=>document.querySelectorAll('.aiFormStep[data-step="2"] .calendarTrigger')[form.startDate&&form.startDate>=familyJourney.dateKey()?1:0];
  function goNext(){
-  if(formStep===1&&!form.prompt.trim()){setStepError(a.describeFirst);document.querySelector('.aiPrompt')?.focus();return}
-  if(formStep===1&&isMultiDayFamilyTrip&&!form.destinations.length){setStepError(a.addDestinationFirst);document.querySelector('.destinationInputRow input')?.focus();return}
+  if(formStep===1&&!form.prompt.trim())return flagField(a.describeFirst,".aiPrompt");
+  if(formStep===1&&isMultiDayFamilyTrip&&!form.destinations.length)return flagField(a.addDestinationFirst,".destinationInputRow");
   // Duration/day count is derived from these dates server-side - leaving them blank (nothing in
   // the UI visually flagged them as required) let a multi-day trip reach planning with no real
   // day count to build from, producing a malformed or single-day plan with no indication why.
-  if(formStep===2&&isFamilyTrip){try{familiesDomain.normalizeFamilies(form.families)}catch(e){setStepError(tx(lang,"יש למלא שם, הרכב וגיל לכל ילד בכל משפחה.",e.message));return}}
-  if(formStep===2&&isMultiDayFamilyTrip&&(!form.startDate||!form.endDate||form.startDate<familyJourney.dateKey())){setStepError(a.addDatesFirst);document.querySelector('.calendarTrigger')?.focus();return}
-  if(formStep===2&&isMultiDayFamilyTrip&&tripDays>MAX_TRIP_DAYS){setStepError(txf(lang,"אפשר לתכנן טיול של עד {0} ימים. קצרו את התאריכים.","Trips can be planned for up to {0} days. Please shorten the dates.",MAX_TRIP_DAYS));document.querySelector('.calendarTrigger')?.focus();return}
+  if(formStep===2&&isFamilyTrip){try{familiesDomain.normalizeFamilies(form.families)}catch(e){
+   document.querySelectorAll(".familyEditor [data-attention]").forEach(x=>x.removeAttribute("data-attention"));
+   const empty=[...document.querySelectorAll(".familyEditor input, .familyEditor select")].find(f=>!String(f.value||"").trim());
+   if(empty)empty.setAttribute("data-attention","1");
+   return flagField(tx(lang,"יש למלא שם, הרכב וגיל לכל ילד בכל משפחה.",e.message),empty?".familyEditor [data-attention]":".familyEditor")}}
+  if(formStep===2&&isMultiDayFamilyTrip&&(!form.startDate||!form.endDate||form.startDate<familyJourney.dateKey()))return flagField(a.addDatesFirst,dateField);
+  if(formStep===2&&isMultiDayFamilyTrip&&tripDays>MAX_TRIP_DAYS)return flagField(txf(lang,"אפשר לתכנן טיול של עד {0} ימים. קצרו את התאריכים.","Trips can be planned for up to {0} days. Please shorten the dates.",MAX_TRIP_DAYS),dateField);
   setStepError("");
   setFormStep(s=>Math.min(TOTAL_STEPS,s+1));
  }
@@ -171,10 +193,11 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
   return {car,families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],prompt:form.prompt,type:form.type,location:form.location,duration:isMultiDayFamilyTrip?(tripDays?`${tripDays} days`:""):form.duration,startDate:isMultiDayFamilyTrip?form.startDate:null,endDate:isMultiDayFamilyTrip?form.endDate:null,people:isFamilyTrip?String(Number(form.adults||0)+Number(form.children||0)):form.people,peopleDetails:form.peopleDetails,adults:isFamilyTrip?Number(form.adults||0):null,children:isFamilyTrip?Number(form.children||0):null,childrenAges:isFamilyTrip?form.childrenAges.map(Number).filter(Number.isFinite):[],lang,multiDay:isMultiDayFamilyTrip,needsHotel,interests:isFamilyTrip?form.interests:[],destinations:isMultiDayFamilyTrip?form.destinations:[]};
  }
  async function goPlan(){
-  if(!form.prompt.trim())return showToast(a.describeFirst);
-  if(isMultiDayFamilyTrip&&!form.destinations.length)return showToast(a.addDestinationFirst);
-  if(isMultiDayFamilyTrip&&(!form.startDate||!form.endDate||form.startDate<familyJourney.dateKey()))return showToast(a.addDatesFirst);
-  if(isMultiDayFamilyTrip&&tripDays>MAX_TRIP_DAYS)return showToast(txf(lang,"אפשר לתכנן טיול של עד {0} ימים. קצרו את התאריכים.","Trips can be planned for up to {0} days. Please shorten the dates.",MAX_TRIP_DAYS));
+  // Something missing from an earlier step: go back to that step and point at the field.
+  if(!form.prompt.trim())return flagField(a.describeFirst,".aiPrompt",1);
+  if(isMultiDayFamilyTrip&&!form.destinations.length)return flagField(a.addDestinationFirst,".destinationInputRow",1);
+  if(isMultiDayFamilyTrip&&(!form.startDate||!form.endDate||form.startDate<familyJourney.dateKey()))return flagField(a.addDatesFirst,dateField,2);
+  if(isMultiDayFamilyTrip&&tripDays>MAX_TRIP_DAYS)return flagField(txf(lang,"אפשר לתכנן טיול של עד {0} ימים. קצרו את התאריכים.","Trips can be planned for up to {0} days. Please shorten the dates.",MAX_TRIP_DAYS),dateField,2);
   if(!firebaseConfigured)return showToast(a.needsFirebase);
   setPhase("planning");setPlanError(null);
   try{

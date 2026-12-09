@@ -208,3 +208,8 @@
 .carPrefs select,.carPrefs input{width:100%;min-width:0}
 .carPrefs .carPlace{grid-column:1/-1}
 .carPrefs small{grid-column:1/-1;opacity:.8;font-size:12.5px}
+/* A required field the organizer still has to fill: the screen scrolls to it and it pulses */
+@keyframes fieldAttention{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,0)}25%,75%{box-shadow:0 0 0 4px rgba(255,107,107,.75)}50%{box-shadow:0 0 0 7px rgba(255,107,107,.35)}}
+.fieldAttention{animation:fieldAttention 1.2s ease-in-out 2;border-radius:12px;outline:2px solid #ff6b6b;outline-offset:3px}
+.familyEditor [data-attention]{outline:2px solid #ff6b6b;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.fieldAttention{animation:none}}
