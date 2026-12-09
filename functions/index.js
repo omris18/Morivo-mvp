@@ -121,6 +121,9 @@ function bookingSearchUrl(name, location, opts) {
   }
   params.set("selected_currency", "ILS");
   params.set("lang", "he");
+  // Which destination of a multi-destination trip this hotel is in - the client swaps in that
+  // destination's own dates (functions/bookingLinks.js) and drops the tag.
+  if (opts?.destination) params.set("morivo_dest", String(opts.destination).slice(0, 100));
   return `https://www.booking.com/searchresults.html?${params.toString()}`;
 }
 
@@ -717,7 +720,7 @@ async function proposeItineraryHandler(request, internal = {}) {
           options: (hotelOptions[i] || []).map((o) => ({
             name: String(o?.name || "").slice(0, 100),
             why: String(o?.why || "").slice(0, 220),
-            url: bookingSearchUrl(o?.name, d, hotelUrlOpts),
+            url: bookingSearchUrl(o?.name, d, { ...hotelUrlOpts, destination: d }),
           })),
         })),
       }
@@ -789,8 +792,8 @@ async function generateExperienceHandler(request, internal = {}) {
   const hotelMissionsPromise = sample ? Promise.resolve([]) : hasApprovedPlan
     ? Promise.resolve(Array.isArray(approvedItinerary.selectedHotels)
         ? approvedItinerary.selectedHotels.map((sel) => sel?.hotel?.poll
-            ? hotelPollMission(sel.hotel.candidates, sel.destination, lang, hotelUrlOpts, sel.destination)
-            : hotelMissionFromSelection(sel?.hotel, sel.destination, lang, hotelUrlOpts, sel.destination, sel?.hotel?.candidates)).filter(Boolean)
+            ? hotelPollMission(sel.hotel.candidates, sel.destination, lang, { ...hotelUrlOpts, destination: sel.destination }, sel.destination)
+            : hotelMissionFromSelection(sel?.hotel, sel.destination, lang, { ...hotelUrlOpts, destination: sel.destination }, sel.destination, sel?.hotel?.candidates)).filter(Boolean)
         : [approvedItinerary.selectedHotel?.poll
             ? hotelPollMission(approvedItinerary.selectedHotel.candidates, location, lang, hotelUrlOpts)
             : hotelMissionFromSelection(approvedItinerary.selectedHotel, location, lang, hotelUrlOpts, undefined, approvedItinerary.selectedHotel?.candidates)].filter(Boolean))

@@ -19,6 +19,8 @@ import {writeNfcTag,nfcWriteSupported} from "../lib/nfc";
 import {tx,txf,missionLabelsFor,getDir} from "../lib/i18n";
 import {participantLimit,seatsTaken} from "../lib/plans";
 import {publicBaseUrl} from "../lib/publicUrl";
+import BookingLink from "./BookingLink";
+import {safeHref} from "../lib/safeUrl";
 const STUCK_MINUTES=3;
 function minutesAgo(ts){ if(!ts?.toMillis)return null; return Math.floor((Date.now()-ts.toMillis())/60000); }
 export default function Runtime({experience,setExperience,setView,t,user,lang,isMaster=false,onManageFamily}){
@@ -222,6 +224,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
                 return {...prev,[m.id]:next};
               })}/><b>{o.name}</b></label>
               <small>{formatVoters(votersFor(m.id,o.id))}</small>
+              {safeHref(o.url)&&<BookingLink className="orgDecisionLink" href={safeHref(o.url)} destination={m.destination} target="_blank" rel="noopener noreferrer">{tx(lang,"צפייה במקום ↗","View place ↗")}</BookingLink>}
              </div>;
            })}</div>
            {!isDecided&&<button type="button" className="primary" disabled={!pending.length} onClick={()=>decideLocation(m.id,pending)}>{r.confirmSelection}</button>}
@@ -242,7 +245,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
          <div className="orgDecisionOptionList">{allOptions.map(o=>{
            const isPicked=decided?.[0]===o.id;
            return <div className={"orgDecisionOptionRow "+(isPicked?"picked":"")} key={o.id}>
-            <div><b>{o.name}</b><small>{formatVoters(votersFor(m.id,o.id))}</small></div>
+            <div><b>{o.name}</b><small>{formatVoters(votersFor(m.id,o.id))}</small>{safeHref(o.url)&&<BookingLink className="orgDecisionLink" href={safeHref(o.url)} destination={m.destination} target="_blank" rel="noopener noreferrer">{/booking\.com/i.test(o.url)?tx(lang,"זמינות ומחירים בבוקינג ↗","Availability & prices on Booking ↗"):tx(lang,"צפייה במקום ↗","View place ↗")}</BookingLink>}</div>
             <button type="button" className={isPicked?"primary":""} onClick={()=>decideLocation(m.id,[o.id])}>{isPicked?`✓ ${r.confirmed}`:r.confirmOption}</button>
            </div>;
          })}</div>

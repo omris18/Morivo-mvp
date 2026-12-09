@@ -23,3 +23,24 @@ assert.equal(built[0].hotel,'Kata');assert.equal(built[0].hotelAuto,true);assert
 // An automatically attached hotel follows a later organizer decision for that destination.
 assert.equal(stayForMission(exp,{id:'z',destination:'Bangkok',hotel:'Riva Surya',hotelAuto:true}).name,'Siam Kempinski');
 console.log('stays: hotel per destination, vote decisions, per-mission override, navigation link, attached when built');
+// Dates of the stay in each destination.
+{
+ const {destinationStays,stayForSearch}=require('../functions/stays');
+ const base={startDate:'2027-03-01',endDate:'2027-03-11',destinations:['Palawan','Cebu'],flow:[
+  {id:'h1-hotel-a',isHotel:true,destination:'Palawan',hotel:'El Nido Resort'},
+  ...[1,2,3,4,5,6].map(d=>({id:'p'+d,destination:'Palawan',day:d})),...[7,8,9,10].map(d=>({id:'c'+d,destination:'Cebu',day:d}))]};
+ let s=destinationStays(base);
+ assert.deepEqual(s.map(x=>[x.destination,x.nights,x.checkin,x.checkout,x.hotel]),[['Palawan',6,'2027-03-01','2027-03-07','El Nido Resort'],['Cebu',4,'2027-03-07','2027-03-11',null]]);
+ // The organizer changes the nights: the other destination gets the rest.
+ s=destinationStays({...base,destinationNights:{Palawan:3}});
+ assert.deepEqual(s.map(x=>[x.nights,x.checkin,x.checkout]),[[3,'2027-03-01','2027-03-04'],[7,'2027-03-04','2027-03-11']]);
+ // Without day info the nights are split evenly; one destination = no per-destination dates.
+ assert.deepEqual(destinationStays({...base,flow:[]}).map(x=>x.nights),[5,5]);
+ assert.equal(stayForSearch({...base,destinations:['Palawan']},{destination:'Palawan'}),null);
+ // A link is matched by its destination, its tag, or the hotel name in the search.
+ assert.equal(stayForSearch(base,{destination:'cebu'}).checkin,'2027-03-07');
+ assert.equal(stayForSearch(base,{search:'El Nido Resort'}).destination,'Palawan');
+ assert.equal(stayForSearch(base,{search:'somewhere else'}),null);
+ assert.deepEqual(destinationStays({...base,startDate:''}),[]);
+ console.log('stays: dates of each destination from the plan, organizer nights, matching search links');
+}

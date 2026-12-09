@@ -159,6 +159,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
           ...(next.startDate ? { startDate: next.startDate, endDate: next.endDate || "" } : {}),
           adultsCount: next.adultsCount || 0,
           childrenCount: next.childrenCount || 0,
+          ...("destinationNights" in next ? { destinationNights: next.destinationNights || null } : {}),
         });
       } catch (e) {
         setExperience(experience);
@@ -451,7 +452,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
           <div className="tag">{s.tripDetailsTag}</div>
           <label>{tx(lang,"כותרת החוויה","Experience title")}<input value={titleDraft} maxLength={160} onChange={e=>setTitleDraft(e.target.value)}/></label>
           <button disabled={saving||!titleDraft.trim()||titleDraft.trim()===experience.name} onClick={()=>persist({...experience,name:titleDraft.trim()})}>{tx(lang,"שמירת הכותרת","Save title")}</button>
-          {experience.families?.length?<><FamilyEditor single={locked} dayTrip={isDayTripType(experience.type)} onManageFamily={onManageFamily} value={experience.families} lang={lang} disabled={!!experience.joinCode} onChange={families=>{const sum=familiesDomain.totals(families);persist({...experience,families,adultsCount:sum.adults,childrenCount:sum.children,people:sum.adults+sum.children})}}/>{!isDayTripType(experience.type)&&<FamilyAccommodation experience={experience} lang={lang}/>}</>:<>
+          {experience.families?.length?<><FamilyEditor single={locked} dayTrip={isDayTripType(experience.type)} onManageFamily={onManageFamily} value={experience.families} lang={lang} disabled={!!experience.joinCode} onChange={families=>{const sum=familiesDomain.totals(families);persist({...experience,families,adultsCount:sum.adults,childrenCount:sum.children,people:sum.adults+sum.children})}}/></>:<>
           <div className="fieldRow">
             <div>
               <label>{s.adultsLabel}</label>
@@ -477,6 +478,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
                 onChange={(v) => persist(setTripEnd(experience, v))} />
             </div>}
           </div>
+          <FamilyAccommodation experience={experience} lang={lang} disabled={saving} onNightsChange={(destinationNights) => persist({ ...experience, destinationNights })} />
           {flow.some((m) => Number(m.day) > 0) && <p className="contextHint">{tx(lang,"המשימות נפתחות לפי ימים, החל מתאריך ההתחלה. שינוי התאריך מזיז את כל הטיול, כולל קישורי המלונות.","Missions open day by day, counted from the start date. Changing it moves the whole trip, hotel links included.")}</p>}
           {!showFlights ? null : locked ? <p className="sampleLockLine"><span aria-hidden="true">🔒</span>{tx(lang,"מספרי טיסות והתראה למארגן יום לפני הטיסה, בגרסה המלאה","Flight numbers and organizer alerts the day before the flight, in the full version")}</p> : <>
           <label>{s.flightsLabel}</label>
@@ -936,7 +938,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
         {atom ? (
           <div className="phone">
             <h3>{atom.title}</h3>
-            <p>{atom.text ? <LinkifiedText text={atom.text} /> : s.instructionPlaceholder}</p>
+            <p>{atom.text ? <LinkifiedText text={atom.text} destination={atom.destination} /> : s.instructionPlaceholder}</p>
 
             {atom.type === "branch" ? (
               <div className="branchChoices">

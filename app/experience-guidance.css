@@ -223,3 +223,17 @@
 @keyframes fieldFocus{0%,100%{box-shadow:0 0 0 0 rgba(124,92,255,0)}50%{box-shadow:0 0 0 5px rgba(124,92,255,.55)}}
 .fieldFocus{animation:fieldFocus 1s ease-in-out 2;border-radius:12px}
 @media (prefers-reduced-motion:reduce){.fieldFocus{animation:none;outline:2px solid #7c5cff}}
+/* Organizer poll results: a link to look at each hotel/attraction again before deciding. */
+.orgDecisionLink{display:inline-block;margin-top:4px;font-size:.86rem;font-weight:700;color:var(--m-sky,#167b80);text-decoration:underline;text-underline-offset:2px}
+/* Stays per destination (FamilyAccommodation): dates, hotel, nights and Booking searches. */
+.familyPassport .stayIntro{margin:4px 0 10px;opacity:.85}
+.familyPassport .stayBlock{border:1px solid rgba(127,127,127,.25);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.familyPassport .stayHead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.familyPassport .stayHead>span{opacity:.8;font-size:.92rem}
+.familyPassport .stayNights{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;font-size:.9rem}
+.familyPassport .stayNights input{width:64px;padding:4px 6px;min-height:0}
+.familyPassport .stayHotel{margin:6px 0 2px;font-weight:600}
+.familyPassport .stayBlock p{margin:6px 0 0}
+.familyPassport .stayNote{font-size:.88rem;opacity:.85}
+.familyPassport .linkButton{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;min-height:0}
+.familyPassport .stayBlock a{color:#2aa3a9;font-weight:700}

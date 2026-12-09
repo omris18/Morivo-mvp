@@ -20,3 +20,18 @@ const semicolon=new URL(bookingUrl('https://www.booking.com/searchresults.html?s
 assert.equal(bookingUrl('https://example.com/?date=old',exp,'a'),'https://example.com/?date=old');
 const html=new URL(bookingUrl('https://www.booking.com/?ss=Athens&amp;checkin=old)',exp,'b'));assert.equal(html.searchParams.get('checkin'),exp.startDate);
 console.log('PASS: both families, live date changes, missing/stale dates, hotel preservation, legacy family links, child ages, rooms, HTML/markdown and non-booking links');
+// A trip through two destinations: each hotel search uses its own destination's dates.
+{
+ const ph={startDate:'2027-03-01',endDate:'2027-03-11',destinations:['Palawan','Cebu'],families:[a],flow:[
+  {id:'h1-hotel',isHotel:true,destination:'Palawan',hotel:'El Nido Resort'},...[1,2,3,4,5,6].map(d=>({id:'p'+d,destination:'Palawan',day:d})),...[7,8,9,10].map(d=>({id:'c'+d,destination:'Cebu',day:d}))]};
+ const dates=u=>[u.searchParams.get('checkin'),u.searchParams.get('checkout')];
+ const tagged=new URL(bookingUrl('https://www.booking.com/searchresults.html?ss=Some+Cebu+Hotel&morivo_dest=Cebu',ph));
+ assert.deepEqual(dates(tagged),['2027-03-07','2027-03-11']);assert.equal(tagged.searchParams.has('morivo_dest'),false);assert.equal(tagged.searchParams.get('group_adults'),'2');
+ assert.deepEqual(dates(new URL(bookingUrl('https://www.booking.com/searchresults.html?ss=Hotel+X',ph,null,'Palawan'))),['2027-03-01','2027-03-07']);
+ assert.deepEqual(dates(new URL(bookingUrl('https://www.booking.com/searchresults.html?ss=El+Nido+Resort',ph))),['2027-03-01','2027-03-07']);
+ // The organizer moves a night: the links follow.
+ assert.deepEqual(dates(new URL(bookingUrl('https://www.booking.com/searchresults.html?ss=x&morivo_dest=Cebu',{...ph,destinationNights:{Palawan:7}}))),['2027-03-08','2027-03-11']);
+ // Unknown destination -> whole trip, as before.
+ assert.deepEqual(dates(new URL(bookingUrl('https://www.booking.com/searchresults.html?ss=x',ph))),['2027-03-01','2027-03-11']);
+ console.log('PASS: per-destination dates from the tag, the caller, the hotel name; organizer nights; fallback to the whole trip');
+}
