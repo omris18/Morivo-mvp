@@ -343,8 +343,18 @@
    גובה 30% ולא 15%.
 2. **גוגל:** ב-Play Console להגדיר **Payments profile** (פרטי בנק), ואז **Monetize → Products →
    In-app products** ליצור את אותם 4 מוצרים. ולוודא שהעמלה המופחתת (15%) פעילה בחשבון.
-3. לבחור ספק סליקה ישראלי לאתר (למטה).
-4. Claude מחבר את שלושתם, ומדליקים את המתג.
+3. **גוגל - הרשאה לשרת לבדוק רכישות:** ב-Google Cloud של הפרויקט `morivo-mvp` להפעיל את
+   **Google Play Android Developer API**. ואז ב-Play Console → **Users and permissions** → **Invite
+   new users** להזמין את חשבון השירות של השרת (`<מספר הפרויקט>-compute@developer.gserviceaccount.com`,
+   מופיע ב-Google Cloud → IAM), עם ההרשאות **View financial data** ו-**Manage orders and
+   subscriptions**.
+4. **הרכישה באפליקציה כבר בנויה וכבויה** (גרסה 1.23.0): כפתור השדרוג קונה דרך החנות, והשרת בודק כל
+   רכישה מול אפל או גוגל לפני שהחוויה מסומנת כמשולמת (`functions/storePurchases.js`). כל עוד המתג
+   כבוי, השרת דוחה כל רכישה.
+5. **הדלקה, רגע לפני הפרסום:** Claude משנה את `PAYMENTS_ENABLED` ל-`true` ב-`functions/index.js`,
+   ומוסיפים `NEXT_PUBLIC_PAYMENTS_LIVE=1` ב-Vercel ובבניית האפליקציות - באותה גרסה. לפני כן בודקים
+   קנייה בסביבת הבדיקה: אפל - חשבון **Sandbox** ב-App Store Connect ו-TestFlight; גוגל - **License
+   testers** ב-Play Console. קנייה כזו לא עולה כסף ומסומנת בחוויה כ-`paidInSandbox`.
 
 ### עמלות החנויות: 15% מהשקל הראשון
 - **העמלה היא 15% מהמכירה הראשונה**, לא רק אחרי מיליון דולר. המיליון הוא **תקרה**: עד מיליון

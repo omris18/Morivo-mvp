@@ -52,6 +52,8 @@ exports.checkFlightStatuses = require("./flightAlerts")(admin, aerodataboxApiKey
 // makes publishExperience demand a completed payment. While it is false, publishing is free.
 const PAYMENTS_ENABLED = false;
 exports.publishExperience = require("./publishExperience")(admin, {paymentsEnabled: PAYMENTS_ENABLED});
+// In-app purchases (functions/storePurchases.js): refuses every purchase while PAYMENTS_ENABLED is false.
+exports.verifyStorePurchase = require("./storePurchases")(admin, {enabled: PAYMENTS_ENABLED});
 const plans = require("./plans");
 const {isMasterToken} = require("./masterAccess");
 // Whether this AI request makes a free sample (functions/plans.js): once payments are live,

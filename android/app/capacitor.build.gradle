@@ -13,6 +13,7 @@ dependencies {
     implementation project(':capacitor-firebase-messaging')
     implementation project(':capacitor-app')
     implementation project(':capgo-capacitor-nfc')
+    implementation project(':capgo-native-purchases')
 
 }
 

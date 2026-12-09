@@ -1,11 +1,12 @@
 "use client";
 // The free sample's two screens-parts (functions/plans.js): what the full version adds - named,
 // never shown - and the upgrade panel in Studio that unlocks the whole experience.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { tx, txf } from "../lib/i18n";
 import { showToast } from "../lib/toast";
 import { completeExperienceRemote } from "../lib/morivoData";
+import { buyTier, storePrices } from "../lib/storePurchase";
 import { PAYMENTS_LIVE, SAMPLE_MISSION_LIMIT, MAX_TRIP_DAYS, MAX_PARTICIPANTS, TIERS, tierFor, participantsOf, formatPrice } from "../lib/plans";
 
 // What the full version adds - what each feature gives, never its content, so nothing can be
@@ -50,16 +51,33 @@ export function SampleUpgradePanel({ experience, lang }) {
   const paid = !!experience.paid;
 
   const native = Capacitor.isNativePlatform();
+  // In the apps, the store's own price in the buyer's currency (falls back to the shekel price).
+  const [prices, setPrices] = useState({});
+  useEffect(() => { if (PAYMENTS_LIVE && native && !paid) storePrices().then(setPrices); }, [native, paid]);
+  const priceOf = t => prices[t.id] || formatPrice(t, lang);
   async function unlock() {
     if (busy) return;
     setError("");
     if (PAYMENTS_LIVE && !paid) {
-      // Purchases happen only in the apps (App Store / Google Play purchase of tier.productId);
-      // the website does not sell. The in-app purchase is not connected yet - PAYMENTS_SETUP.md.
-      showToast(native
-        ? tx(lang, "התשלום יחובר בקרוב.", "Payment is being connected - coming soon.")
-        : tx(lang, "הרכישה מתבצעת באפליקציית Morivo בטלפון. התחברו שם עם אותו חשבון, והחוויה תחכה לכם.", "Purchases are made in the Morivo app on your phone. Sign in there with the same account and your experience will be waiting."));
-      return;
+      // Purchases happen only in the apps (App Store / Google Play purchase of tier.productId,
+      // lib/storePurchase.js); the website does not sell.
+      if (!native) {
+        showToast(tx(lang, "הרכישה מתבצעת באפליקציית Morivo בטלפון. התחברו שם עם אותו חשבון, והחוויה תחכה לכם.", "Purchases are made in the Morivo app on your phone. Sign in there with the same account and your experience will be waiting."));
+        return;
+      }
+      setBusy(true);
+      try {
+        await buyTier(experience.id, tier);
+      } catch (e) {
+        setBusy(false);
+        if (e?.cancelled) return;
+        setError(e?.code === "functions/failed-precondition" && /switched on/i.test(e?.message || "")
+          ? tx(lang, "התשלום יחובר בקרוב.", "Payment is being connected - coming soon.")
+          : e?.code === "functions/already-exists"
+            ? tx(lang, "הרכישה הזו כבר שימשה לחוויה אחרת.", "This purchase was already used for another experience.")
+            : tx(lang, "התשלום לא הושלם. אם חויבתם, הוא יושלם אוטומטית בפתיחה הבאה של האפליקציה.", "The payment didn't complete. If you were charged, it will complete automatically the next time you open the app."));
+        return;
+      }
     }
     setBusy(true);
     try {
@@ -84,16 +102,16 @@ export function SampleUpgradePanel({ experience, lang }) {
         <b>{txf(lang, "עד {0} משתתפים", "Up to {0} participants", tier.maxParticipants)}</b>
         <span>{txf(lang, "לפי {0} משתתפים בחוויה · תשלום חד-פעמי", "Based on {0} participants · one-time payment", people)}</span>
       </div>
-      <strong>{formatPrice(tier, lang)}</strong>
+      <strong>{priceOf(tier)}</strong>
     </div>
     <details className="sampleTiers">
       <summary>{tx(lang, "מחירים לפי גודל הקבוצה", "Prices by group size")}</summary>
-      <ul>{TIERS.map(t => <li key={t.id} className={t.id === tier.id ? "current" : ""}><span>{txf(lang, "עד {0} משתתפים", "Up to {0} participants", t.maxParticipants)}</span><b>{formatPrice(t, lang)}</b></li>)}</ul>
+      <ul>{TIERS.map(t => <li key={t.id} className={t.id === tier.id ? "current" : ""}><span>{txf(lang, "עד {0} משתתפים", "Up to {0} participants", t.maxParticipants)}</span><b>{priceOf(t)}</b></li>)}</ul>
     </details>
     {busy
       ? <p className="sampleBuilding"><i aria-hidden="true"></i>{tx(lang, "בונים את כל החוויה... זה יכול לקחת כמה דקות. אפשר להישאר כאן.", "Building the whole experience... this can take a few minutes. You can stay here.")}</p>
       : <button type="button" className="primary sampleUpgradeBtn" onClick={unlock}>
-          {paid ? tx(lang, "השלמת החוויה המלאה", "Complete the full experience") : txf(lang, "שדרוג והמשך לפרסום · {0}", "Upgrade and publish · {0}", formatPrice(tier, lang))}
+          {paid ? tx(lang, "השלמת החוויה המלאה", "Complete the full experience") : txf(lang, "שדרוג והמשך לפרסום · {0}", "Upgrade and publish · {0}", priceOf(tier))}
         </button>}
     {error && <p className="guidanceError" role="alert">⚠ {error}</p>}
     <small>

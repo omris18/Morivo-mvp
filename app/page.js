@@ -19,6 +19,8 @@ import ToastContainer from "../components/ToastContainer";
 import FeedbackButton from "../components/FeedbackButton";
 import WhatsNew from "../components/WhatsNew";
 import {installErrorReporter,setErrorContext} from "../lib/errorReporter";
+import {recoverStorePurchases} from "../lib/storePurchase";
+import {PAYMENTS_LIVE} from "../lib/plans";
 import { firebaseConfigured, auth } from "../lib/firebase";
 import { onIdTokenChanged } from "firebase/auth";
 import { ensureUser, subscribeExperiences, subscribeExperience, completeGoogleRedirect } from "../lib/morivoData";
@@ -49,7 +51,8 @@ export default function Home(){
  const [isMaster,setIsMaster]=useState(false);
  // Errors the app hits by itself are reported with the screen they happened on (lib/errorReporter.js).
  useEffect(()=>{installErrorReporter()},[]);
- useEffect(()=>{setErrorContext(()=>({view,experienceId:experience?.id,lang}))},[view,experience?.id,lang]);
+ // A store purchase paid for but not finished last time (the app closed mid-way) completes now.
+ useEffect(()=>{if(PAYMENTS_LIVE)recoverStorePurchases()},[]);
  useEffect(()=>{window.scrollTo({top:0,behavior:"auto"});document.getElementById("screen-guide-title")?.focus({preventScroll:true})},[view]);
  const [experiences,setExperiences]=useState([]);
  const [experience,setExperience]=useState({
@@ -159,6 +162,8 @@ export default function Home(){
 
  const t=STRINGS[lang];
  const dir=getDir(lang);
+ // After view, experience and lang are declared (a hook above them would read them too early).
+ useEffect(()=>{setErrorContext(()=>({view,experienceId:experience?.id,lang}))},[view,experience?.id,lang]);
  const props={onManageFamily,experience,setExperience,setView,user,isMaster,experiences,setExperiences,activeId,setActiveId,openExperience,startAICreate,deepLinkCode,lang,setLang,country,selectLang,t,dir};
 
  const Screen=useMemo(()=>({
