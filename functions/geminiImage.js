@@ -16,8 +16,8 @@ function imageMime(buffer) {
 }
 
 // Returns {b64, mimeType} of the first image any model produces, or throws with every model's error.
-// apiKey is no longer used (Vertex AI signs in with the service account); callers may still pass it.
-async function geminiImage({ prompt, aspectRatio, image, fetchImpl = fetch, tokenImpl, models = GEMINI_IMAGE_MODELS, timeoutMs = 120000 }) {
+// apiKey is the Gemini API fallback, used only when Vertex AI can't reach the model.
+async function geminiImage({ apiKey, prompt, aspectRatio, image, fetchImpl = fetch, tokenImpl, models = GEMINI_IMAGE_MODELS, timeoutMs = 120000 }) {
   const parts = [{ text: prompt }];
   if (image) parts.push({ inlineData: { mimeType: imageMime(image), data: image.toString("base64") } });
   const errors = [];
@@ -26,7 +26,7 @@ async function geminiImage({ prompt, aspectRatio, image, fetchImpl = fetch, toke
     for (const withRatio of aspectRatio ? [true, false] : [false]) {
       const generationConfig = { responseModalities: ["TEXT", "IMAGE"], ...(withRatio ? { imageConfig: { aspectRatio } } : {}) };
       try {
-        const res = await vertexGenerate(model, { contents: [{ role: "user", parts }], generationConfig }, { fetchImpl, timeoutMs, ...(tokenImpl ? { tokenImpl } : {}) });
+        const res = await vertexGenerate(model, { contents: [{ role: "user", parts }], generationConfig }, { fetchImpl, timeoutMs, apiKey, ...(tokenImpl ? { tokenImpl } : {}) });
         if (!res.ok) {
           const text = (await res.text()).slice(0, 300);
           errors.push(`${model}${aspectRatio && !withRatio ? " (no ratio)" : ""}: HTTP ${res.status} ${text}`);

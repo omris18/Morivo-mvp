@@ -232,7 +232,7 @@ async function askGeminiJSON(promptText, label, opts) {
       const body = { contents: [{ role: "user", parts: [{ text: promptText }] }], generationConfig };
       if (grounded) body.tools = [groundingToolForModel(model)];
       // Through Vertex AI (functions/vertexAI.js), not the Gemini API - see the note there.
-      const res = await vertexGenerate(model, body, { timeoutMs: opts?.timeoutMs });
+      const res = await vertexGenerate(model, body, { timeoutMs: opts?.timeoutMs, apiKey: geminiApiKey.value().trim() });
       if (!res.ok) {
         console.error(`Gemini ${label} HTTP error (model ${model})`, res.status, await res.text());
         continue;

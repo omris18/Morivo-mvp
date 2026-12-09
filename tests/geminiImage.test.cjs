@@ -23,5 +23,11 @@ const tokenImpl=async()=>'tok';
  await assert.rejects(geminiImage({prompt:'p',tokenImpl,fetchImpl:async()=>({ok:true,status:200,json:async()=>({candidates:[{finishReason:'SAFETY',content:{parts:[{text:'no'}]}}]})}),models:['a']}),/a: no image in the answer \(SAFETY\)/);
  await assert.rejects(geminiImage({prompt:'p',tokenImpl,fetchImpl:async()=>fail(503),models:['a','b']}),/a: HTTP 503.*b: HTTP 503/);
  await assert.rejects(geminiImage({prompt:'p',tokenImpl:async()=>{throw new Error('Vertex AI sign-in failed (HTTP 403)')},models:['a']}),/sign-in failed/);
+ // If Vertex AI can't reach the model (403/404), the same request goes to the Gemini API with the key.
+ const routes=[];
+ const r2=await geminiImage({apiKey:'k',prompt:'p',tokenImpl,models:['m'],fetchImpl:async(u,i)=>{routes.push(u.includes('aiplatform')?'vertex':u.includes('generativelanguage')?'api':'?');if(u.includes('aiplatform'))return fail(404,'no access');assert.equal(i.headers['x-goog-api-key'],'k');return ok('YXBp')}});
+ assert.deepEqual(routes,['vertex','api']);assert.equal(r2.b64,'YXBp');
+ // Without a key there is no fallback: the Vertex error is reported.
+ await assert.rejects(geminiImage({prompt:'p',tokenImpl,models:['m'],fetchImpl:async()=>fail(404,'no access')}),/m: HTTP 404/);
  console.log('geminiImage: Vertex AI with service-account sign-in, model fallback, aspect-ratio retry, photo editing input, clear errors');
 })().catch(e=>{console.error(e);process.exit(1)});

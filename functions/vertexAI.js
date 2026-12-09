@@ -19,20 +19,35 @@ async function accessToken(fetchImpl = fetch) {
   return cached.token;
 }
 
-function vertexUrl(model) {
-  const host = LOCATION === "global" ? "aiplatform.googleapis.com" : `${LOCATION}-aiplatform.googleapis.com`;
-  return `https://${host}/v1/projects/${PROJECT}/locations/${LOCATION}/publishers/google/models/${model}:generateContent`;
+function vertexUrl(model, location = LOCATION) {
+  const host = location === "global" ? "aiplatform.googleapis.com" : `${location}-aiplatform.googleapis.com`;
+  return `https://${host}/v1/projects/${PROJECT}/locations/${location}/publishers/google/models/${model}:generateContent`;
 }
 
 // One generateContent call. Same request and answer shape as the Gemini API.
-async function vertexGenerate(model, body, { fetchImpl = fetch, tokenImpl = accessToken, timeoutMs } = {}) {
-  const token = await tokenImpl(fetchImpl);
-  return fetchImpl(vertexUrl(model), {
+// Vertex AI first. If the project can't reach the model there (HTTP 403/404 - e.g. while the
+// project's Vertex AI access isn't fully set up) and an apiKey is given, the same request goes to
+// the Gemini API instead, so planning, hotels and attractions keep working exactly as before.
+// The log line says which one answered, so the switch to Vertex can be confirmed.
+async function vertexGenerate(model, body, { fetchImpl = fetch, tokenImpl = accessToken, timeoutMs, apiKey } = {}) {
+  const init = headers => ({
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
     ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
   });
+  let vertexRes = null, vertexError = null;
+  try {
+    const token = await tokenImpl(fetchImpl);
+    vertexRes = await fetchImpl(vertexUrl(model), init({ Authorization: `Bearer ${token}` }));
+    if (vertexRes.ok || ![403, 404].includes(vertexRes.status)) return vertexRes;
+  } catch (e) { vertexError = e; }
+  if (!apiKey) {
+    if (vertexRes) return vertexRes;
+    throw vertexError;
+  }
+  console.warn(`Vertex AI unavailable for ${model} (${vertexRes ? `HTTP ${vertexRes.status}` : vertexError?.message}); using the Gemini API`);
+  return fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, init({ "x-goog-api-key": apiKey }));
 }
 
 module.exports = { vertexGenerate, vertexUrl, accessToken, PROJECT, LOCATION };
