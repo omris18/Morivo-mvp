@@ -4,6 +4,7 @@ import {subscribeAllExperiences} from "../lib/masterData";
 import {updateExperienceRemote,deleteExperienceRemote,subscribeOpenReports,resolveReport} from "../lib/morivoData";
 import {REPORT_REASONS} from "./ReportDialog";
 import ExperienceCover from "./ExperienceCover";
+import MasterInbox from "./MasterInbox";
 import {tx,txf} from "../lib/i18n";
 
 export default function MasterDashboard({isMaster,openExperience,lang}) {
@@ -39,6 +40,7 @@ export default function MasterDashboard({isMaster,openExperience,lang}) {
     <header className="masterHero"><div><span className="masterBadge">MORIVO · MASTER</span><h1>{tx(lang,"כל החוויות. תמונה אחת מלאה.","Every experience. One complete view.")}</h1><p>{tx(lang,"מרכז השליטה שלך — מהרעיון הראשון ועד הזיכרון האחרון.","Your control room — from the first idea to the last memory.")}</p></div><div className="masterHeroArt" aria-hidden="true"><img src="/morivo-memories.svg" alt=""/><span>CREATE · LIVE · REMEMBER</span></div></header>
     <div className="masterStats">{Object.entries(labels).map(([key,label])=><button key={key} onClick={()=>setFilter(key)} aria-pressed={filter===key}><span>{label}</span><b>{loading?"—":counts[key]}</b><small>{tx(lang,"הצגת חוויות ←","View experiences →")}</small></button>)}</div>
     <section className="masterCollection"><div className="masterCollectionHead"><div><span className="tag">{tx(lang,"מבט על כל המערכת","ACROSS MORIVO")}</span><h2>{labels[filter]}</h2></div><label className="masterSearch"><span>{tx(lang,"חיפוש חוויה","Find an experience")}</span><input type="search" placeholder={tx(lang,"שם, יעד, קוד, מייל מארגן או מזהה בעלים…","Name, destination, code, organizer email or owner ID…")} value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
+    {isMaster&&<MasterInbox lang={lang}/>}
     {reports.length>0&&<section className="masterReports" aria-label={tx(lang,"דיווחים פתוחים","Open reports")}>
       <h2>⚑ {txf(lang,"דיווחים פתוחים ({0})","Open reports ({0})",reports.length)}</h2>
       <p>{tx(lang,"כדאי לטפל בכל דיווח תוך 24 שעות. פותחים את החוויה כדי להסתיר תוכן או להסיר משתתף, או סוגרים דיווח שאין בו בעיה.","Aim to handle every report within 24 hours. Open the experience to hide content or remove a participant, or close a report with no problem.")}</p>

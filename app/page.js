@@ -16,6 +16,9 @@ import FirebaseStatus from "../components/FirebaseStatus";
 import Account from "../components/Account";
 import LangSwitcher from "../components/LangSwitcher";
 import ToastContainer from "../components/ToastContainer";
+import FeedbackButton from "../components/FeedbackButton";
+import WhatsNew from "../components/WhatsNew";
+import {installErrorReporter,setErrorContext} from "../lib/errorReporter";
 import { firebaseConfigured, auth } from "../lib/firebase";
 import { onIdTokenChanged } from "firebase/auth";
 import { ensureUser, subscribeExperiences, subscribeExperience, completeGoogleRedirect } from "../lib/morivoData";
@@ -44,6 +47,9 @@ export default function Home(){
  function onManageFamily(id){setManagedFamily(id);setView("family")}
  const [user,setUser]=useState(null);
  const [isMaster,setIsMaster]=useState(false);
+ // Errors the app hits by itself are reported with the screen they happened on (lib/errorReporter.js).
+ useEffect(()=>{installErrorReporter()},[]);
+ useEffect(()=>{setErrorContext(()=>({view,experienceId:experience?.id,lang}))},[view,experience?.id,lang]);
  useEffect(()=>{window.scrollTo({top:0,behavior:"auto"});document.getElementById("screen-guide-title")?.focus({preventScroll:true})},[view]);
  const [experiences,setExperiences]=useState([]);
  const [experience,setExperience]=useState({
@@ -167,15 +173,15 @@ export default function Home(){
  })[view],[view,experience,experiences,user,isMaster,activeId,lang,managedFamily]);
 
  if(view==="portal"){
-   return <><Participant {...props} portal chromeless portalCode={portalCode}/><ToastContainer dir={dir}/></>;
+   return <><Participant {...props} portal chromeless portalCode={portalCode}/><FeedbackButton lang={lang} dir={dir} view="portal" experienceId={experience?.id} aboveNav/><ToastContainer dir={dir}/></>;
  }
 
  if(view==="participant" && deepLinkCode){
-   return <><Participant {...props} chromeless/><ToastContainer dir={dir}/></>;
+   return <><Participant {...props} chromeless/><FeedbackButton lang={lang} dir={dir} view="participant" experienceId={experience?.id} aboveNav/><ToastContainer dir={dir}/></>;
  }
 
  if(view==="memoryPublic"){
-   return <div className="memoryPublicShell" dir={dir}><Memory {...props} publicView memoryId={memoryId}/><ToastContainer dir={dir}/></div>;
+   return <div className="memoryPublicShell" dir={dir}><Memory {...props} publicView memoryId={memoryId}/><FeedbackButton lang={lang} dir={dir} view="memoryPublic"/><ToastContainer dir={dir}/></div>;
  }
 
  return <div className="appShell" dir={dir}>
@@ -190,6 +196,8 @@ export default function Home(){
      </div>
      {isMaster&&activeId&&experience.ownerUid!==user?.uid&&["studio","runtime","memory"].includes(view)&&<div className="masterContext"><span>{tx(lang,"מצב מאסטר · ניהול חוויה של משתמש אחר","Master mode · managing another user's experience")}</span><button onClick={()=>setView("master")}>{tx(lang,"כל החוויות","All experiences")}</button></div>}
      <div className="viewFade" key={view}><ScreenGuidance {...props} view={view}/>{(!["studio","runtime","memory"].includes(view)||experience.id)&&<BookingProvider experience={experience} familyId={view==="family"?managedFamily:null}>{Screen}</BookingProvider>}</div>
+     <FeedbackButton lang={lang} dir={dir} view={view} experienceId={experience?.id}/>
+     <WhatsNew lang={lang} dir={dir}/>
      <ToastContainer dir={dir}/>
    </main>
  </div>;

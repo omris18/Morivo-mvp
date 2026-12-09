@@ -243,3 +243,58 @@
 .destinationNightsRow>span{opacity:.8;font-size:.92rem}
 .destinationNightsRow .stayNights{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;font-size:.9rem}
 .destinationNightsRow .stayNights input{width:64px;padding:4px 6px;min-height:0}
+/* The report button (components/FeedbackButton.js): a small warning-triangle sign, fixed to the
+   bottom-left corner of every screen - above the participant bottom bar where there is one. */
+.feedbackFab{position:fixed;z-index:1900;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35));opacity:.92;transition:transform .15s,opacity .15s}
+.feedbackFab:hover,.feedbackFab:focus-visible{opacity:1;transform:scale(1.08)}
+.feedbackFab:focus-visible{outline:3px solid #ff9f1a;outline-offset:2px}
+.feedbackFab.aboveNav{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+@media print{.feedbackFab{display:none}}
+.feedbackCard{display:flex;flex-direction:column;gap:10px}
+.feedbackHead{display:flex;align-items:center;gap:10px}
+.feedbackHead h3{margin:0;flex:1}
+.feedbackClose{min-height:0;width:34px;height:34px;padding:0;border-radius:50%;border:0;background:#eef1f6;color:#1a2233;font-size:1.3rem;line-height:1;cursor:pointer}
+.feedbackKinds{display:flex;gap:8px;flex-wrap:wrap}
+.feedbackCard .chip{border:1px solid #cfd6e4;background:#f5f7fb;color:#1a2233;border-radius:999px;padding:7px 14px;min-height:0;cursor:pointer;font-weight:600}
+.feedbackCard .chip.selected{background:#1d2433;color:#fff;border-color:#1d2433}
+.feedbackLabel{font-weight:700;font-size:.95rem}
+.feedbackCard textarea,.feedbackContact{width:100%;box-sizing:border-box;border:1px solid #cfd6e4;border-radius:12px;padding:10px;font:inherit;background:#fff;color:#1a2233}
+.feedbackImage{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.feedbackImage img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid #cfd6e4}
+.feedbackImage button{min-height:0;padding:6px 10px;border-radius:10px;border:1px solid #cfd6e4;background:#fff;color:#1a2233;cursor:pointer}
+.feedbackAttach{cursor:pointer;color:#167b80;font-weight:700}
+.feedbackAttach input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.feedbackReply{display:flex;align-items:center;gap:8px;font-size:.92rem}
+.feedbackMeta{color:#5b6475;font-size:.82rem}
+.feedbackThanks{font-size:1.05rem;font-weight:700;color:#167b80}
+/* Master console: metrics, user reports and automatic errors (components/MasterInbox.js). */
+.masterInbox{margin:18px 0;padding:18px;border-radius:18px;border:1px solid rgba(120,170,255,.35);background:rgba(90,140,255,.06)}
+.masterInboxHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.masterInboxHead h2{margin:0;font-size:20px}
+.masterMetrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:14px 0}
+.masterMetrics>div{padding:12px;border-radius:12px;background:rgba(255,255,255,.05);display:flex;flex-direction:column;gap:4px}
+.masterMetrics b{font-size:24px}
+.masterMetrics span{font-size:13px;color:#a9b6c9}
+.masterInboxTabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
+.masterInboxTabs button[aria-selected=true]{background:#ff9f1a;color:#1d2433;border-color:#ff9f1a}
+.masterInboxTabs label{display:flex;gap:6px;align-items:center;font-size:13px;margin-inline-start:auto}
+.masterInboxList{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.masterInboxList li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.masterInboxList li.handled{opacity:.55}
+.masterInboxList li.empty{display:block;color:#a9b6c9}
+.masterInboxList small{display:block;font-size:12.5px;color:#a9b6c9;margin-top:3px}
+.masterInboxList p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.masterInboxList img{max-width:160px;max-height:160px;border-radius:10px;margin-top:6px;display:block}
+.masterInboxList pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:220px;overflow:auto;background:rgba(0,0,0,.25);padding:8px;border-radius:8px}
+.masterInboxErr{color:#ffb4a8!important}
+@media(max-width:640px){.masterInboxList li{grid-template-columns:1fr}}
+/* "What's new" (components/WhatsNew.js). */
+.whatsNewCard{display:flex;flex-direction:column;gap:12px}
+.whatsNewHead{display:flex;gap:12px;align-items:center}
+.whatsNewHead>span{font-size:30px}
+.whatsNewHead h3{margin:0}
+.whatsNewHead small{color:#5b6475}
+.whatsNewEntry h4{margin:0 0 4px;font-size:.95rem;color:#167b80}
+.whatsNewEntry ul{margin:0;padding-inline-start:20px;display:grid;gap:4px}
+.whatsNewNote{margin:0;font-size:.88rem;color:#5b6475}
+.whatsNewLink{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;opacity:.85}
