@@ -15,11 +15,14 @@ function sameDay(a,b){return !!a&&!!b&&a.getFullYear()===b.getFullYear()&&a.getM
 // date field opening on the real-world current month instead. This custom popover keeps the
 // field genuinely empty until the organizer picks a day, while letting the displayed month follow
 // the `min` prop (the trip's start date) instead of always defaulting to today.
-export default function CalendarField({value,onChange,min,lang,dir,label,placeholder}){
+// `max` greys out days after it, like `min` does before it (the end date of a trip can't be more
+// than the longest trip Morivo plans after the start date).
+export default function CalendarField({value,onChange,min,max,lang,dir,label,placeholder}){
  const locale=lang==="he"?"he-IL":(lang||"en-US");
  const a=(STRINGS[lang]||STRINGS.en).aiCreator;
  const [open,setOpen]=useState(false);
  const minDate=parseISO(min);
+ const maxDate=parseISO(max);
  const valueDate=parseISO(value);
  const [viewDate,setViewDate]=useState(()=>startOfMonth(valueDate||minDate||new Date()));
  const rootRef=useRef(null);
@@ -54,6 +57,7 @@ export default function CalendarField({value,onChange,min,lang,dir,label,placeho
 
  function pick(d){
   if(minDate&&d<minDate)return;
+  if(maxDate&&d>maxDate)return;
   onChange(toISO(d));
   setOpen(false);
  }
@@ -75,7 +79,7 @@ export default function CalendarField({value,onChange,min,lang,dir,label,placeho
    <div className="calendarGrid">
     {cells.map((d,i)=>{
      if(!d)return <span key={i} className="calendarCell calendarEmpty"/>;
-     const disabled=!!minDate&&d<minDate;
+     const disabled=(!!minDate&&d<minDate)||(!!maxDate&&d>maxDate);
      const selected=sameDay(d,valueDate);
      return <button type="button" key={i} disabled={disabled} className={"calendarCell"+(selected?" selected":"")+(disabled?" disabled":"")} onClick={()=>pick(d)}>{d.getDate()}</button>;
     })}

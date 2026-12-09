@@ -213,3 +213,4 @@
 .fieldAttention{animation:fieldAttention 1.2s ease-in-out 2;border-radius:12px;outline:2px solid #ff6b6b;outline-offset:3px}
 .familyEditor [data-attention]{outline:2px solid #ff6b6b;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.fieldAttention{animation:none}}
+.tripLengthNote{margin:-4px 0 12px;font-size:13px;line-height:1.5;opacity:.85}

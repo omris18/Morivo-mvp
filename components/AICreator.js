@@ -41,6 +41,12 @@ const DURATION_OPTIONS={
  th:["30 นาที","1 ชั่วโมง","2-3 ชั่วโมง","ครึ่งวัน (4-5 ชั่วโมง)","เต็มวัน"]
 };
 
+// The date n days after an ISO date (YYYY-MM-DD), as an ISO date.
+function addDaysISO(iso,n){
+ if(!iso)return undefined;
+ const d=new Date(iso+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);
+ return d.toISOString().slice(0,10);
+}
 function daysBetween(start,end){
  if(!start||!end)return 0;
  const diff=Math.round((new Date(end+"T00:00:00")-new Date(start+"T00:00:00"))/86400000)+1;
@@ -406,7 +412,8 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
 
    <div className={"aiFormStep "+(formStep===2?"active":"")} data-step="2">
     {isMultiDayFamilyTrip?
-     <div className="fieldRow"><div><label>{a.startDate}</label><CalendarField min={familyJourney.dateKey()} value={form.startDate} lang={lang} dir={dir} label={a.startDate} onChange={v=>setForm(f=>({...f,startDate:v,endDate:f.endDate&&f.endDate<v?"":f.endDate}))}/></div><div><label>{a.endDate}</label><CalendarField value={form.endDate} min={form.startDate||undefined} lang={lang} dir={dir} label={a.endDate} onChange={v=>setForm(f=>({...f,endDate:v}))}/></div></div>
+     <><div className="fieldRow"><div><label>{a.startDate}</label><CalendarField min={familyJourney.dateKey()} value={form.startDate} lang={lang} dir={dir} label={a.startDate} onChange={v=>setForm(f=>({...f,startDate:v,endDate:f.endDate&&(f.endDate<v||f.endDate>addDaysISO(v,MAX_TRIP_DAYS-1))?"":f.endDate}))}/></div><div><label>{a.endDate}</label><CalendarField value={form.endDate} min={form.startDate||undefined} max={addDaysISO(form.startDate,MAX_TRIP_DAYS-1)} lang={lang} dir={dir} label={a.endDate} onChange={v=>setForm(f=>({...f,endDate:v}))}/></div></div>
+     <p className="tripLengthNote">🗓️ {txf(lang,"בשלב זה אפשר לתכנן טיול של עד {0} ימים. אחרי בחירת תאריך ההתחלה, אפשר לבחור תאריך סיום עד {0} ימים ממנו.","For now trips can be planned for up to {0} days. After you pick the start date, you can pick an end date up to {0} days from it.",MAX_TRIP_DAYS)}</p></>
      :isSingleDayFamilyTrip?
      <div className="fieldRow"><div><label>{a.duration}</label><select value={form.duration} onChange={e=>setForm({...form,duration:e.target.value})}><option value=""></option>{DURATION_OPTIONS[lang].map(x=><option key={x} value={x}>{x}</option>)}</select></div></div>
      :<div className="fieldRow"><div><label>{a.duration}</label><select value={form.duration} onChange={e=>setForm({...form,duration:e.target.value})}><option value=""></option>{DURATION_OPTIONS[lang].map(x=><option key={x} value={x}>{x}</option>)}</select></div><div><label>{a.people}</label><input type="number" value={form.people} onChange={e=>setForm({...form,people:e.target.value})}/></div></div>}
