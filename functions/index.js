@@ -99,7 +99,10 @@ Respond with STRICT JSON only, no markdown fencing, no commentary, matching exac
 // gemini-4-hydrogen (the fast, efficient Gemini 4 model) is what this project's Vertex AI offers;
 // gemini-3.8-flash and gemini-4-neon are also on Vertex. The older names stay as the Gemini API
 // fallback.
-const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-4-neon", "gemini-3.6-flash", "gemini-2.5-flash", "gemini-flash-latest"];
+// Speed matters here (the organizer waits on the planning screen): gemini-3.8-flash answers in
+// seconds with thinking turned off; gemini-4-hydrogen took 1.5-4 minutes per plan, so it's only
+// a backup now.
+const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-3.6-flash", "gemini-2.5-flash", "gemini-flash-latest"];
 
 function bookingSearchUrl(name, location, opts) {
   const q = String(name || "").replace(/\s*\([^)]*\)/g, "").trim() || String(location || "").trim();
@@ -231,7 +234,10 @@ async function askGeminiJSON(promptText, label, opts) {
       // like this, that reasoning doesn't help, and eating into the budget with it is exactly
       // what made responses shrink further once search grounding turned thinking on. Turn it off
       // wherever the model supports the setting (older 1.5 models don't have it).
-      if (!String(model).includes("1.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      // Gemini 4 takes a thinking level instead of a budget; ask for the least thinking.
+      if (/^gemini-4/.test(String(model))) generationConfig.thinkingConfig = { thinkingLevel: "low" };
+      else if (!String(model).includes("1.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      const startedAt = Date.now();
       const body = { contents: [{ role: "user", parts: [{ text: promptText }] }], generationConfig };
       if (grounded) body.tools = [groundingToolForModel(model)];
       // Through Vertex AI (functions/vertexAI.js), not the Gemini API - see the note there.
@@ -252,6 +258,7 @@ async function askGeminiJSON(promptText, label, opts) {
         continue;
       }
       const json = await res.json();
+      console.log(`Gemini ${label}: ${model} answered in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
       // A thinking pass (when not disabled, or on a model where the disable isn't honored) comes
       // back as its own part flagged "thought": true - blending that reasoning text in with the
       // real answer before parsing corrupts the JSON boundary extractJson looks for, so only the
