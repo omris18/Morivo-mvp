@@ -10,6 +10,8 @@ import familiesDomain from "../functions/families";
 import PhotoJourney from "./PhotoJourney";
 import CelebrationPhotoPicker from "./CelebrationPhotoPicker";
 import CalendarField from "./CalendarField";
+import {NightsInput} from "./FamilyAccommodation";
+import staysDomain from "../functions/stays";
 import {useEffect,useRef,useState} from "react";
 import {httpsCallable} from "firebase/functions";
 import {firebaseConfigured,functions} from "../lib/firebase";
@@ -198,7 +200,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
  function baseFields(){
   const needsHotel=isMultiDayFamilyTrip&&!form.hotelBooked;
   const car=isMultiDayFamilyTrip&&form.findCar?{...(form.car||{}),pickupPlace:(form.car?.pickupPlace||"").trim()||(form.destinations||[])[0]||form.location||""}:null;
-  return {car,families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],prompt:form.prompt,type:form.type,location:form.location,duration:isMultiDayFamilyTrip?(tripDays?`${tripDays} days`:""):form.duration,startDate:isMultiDayFamilyTrip?form.startDate:null,endDate:isMultiDayFamilyTrip?form.endDate:null,people:isFamilyTrip?String(Number(form.adults||0)+Number(form.children||0)):form.people,peopleDetails:form.peopleDetails,adults:isFamilyTrip?Number(form.adults||0):null,children:isFamilyTrip?Number(form.children||0):null,childrenAges:isFamilyTrip?form.childrenAges.map(Number).filter(Number.isFinite):[],lang,multiDay:isMultiDayFamilyTrip,needsHotel,interests:isFamilyTrip?form.interests:[],destinations:isMultiDayFamilyTrip?form.destinations:[]};
+  return {car,families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],prompt:form.prompt,type:form.type,location:form.location,duration:isMultiDayFamilyTrip?(tripDays?`${tripDays} days`:""):form.duration,startDate:isMultiDayFamilyTrip?form.startDate:null,endDate:isMultiDayFamilyTrip?form.endDate:null,people:isFamilyTrip?String(Number(form.adults||0)+Number(form.children||0)):form.people,peopleDetails:form.peopleDetails,adults:isFamilyTrip?Number(form.adults||0):null,children:isFamilyTrip?Number(form.children||0):null,childrenAges:isFamilyTrip?form.childrenAges.map(Number).filter(Number.isFinite):[],lang,multiDay:isMultiDayFamilyTrip,needsHotel,interests:isFamilyTrip?form.interests:[],destinations:isMultiDayFamilyTrip?form.destinations:[],...(isMultiDayFamilyTrip&&form.destinations.length>1&&form.destinationNights?{destinationNights:form.destinationNights}:{})};
  }
  async function goPlan(){
   // Something missing from an earlier step: go back to that step and point at the field.
@@ -323,7 +325,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    name=form.prompt.trim().split(/[.!?\n]/)[0].slice(0,48)||"New Experience";
   }
   await minWait;
-  const data={families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],name,type:form.type,location:form.location,people:isFamilyTrip?Number(form.adults||0)+Number(form.children||0):Number(form.people||0),story:form.prompt,flow,status:"draft",aiGenerated:usedAI,lang,...(isFamilyTrip?{adultsCount:Number(form.adults||0),childrenCount:Number(form.children||0),childrenAges:form.childrenAges.map(Number)}:{}),...(isFamilyTrip&&form.startDate?{startDate:form.startDate}:{}),...(isFamilyTrip&&form.endDate?{endDate:form.endDate}:{}),...(sampleMade?{sample:true,sampleLockedParts:Number(itinerary?.lockedParts)||0,aiRequest:JSON.parse(JSON.stringify(baseFields()))}:{})};
+  const data={families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],name,type:form.type,location:form.location,people:isFamilyTrip?Number(form.adults||0)+Number(form.children||0):Number(form.people||0),story:form.prompt,flow,status:"draft",aiGenerated:usedAI,lang,...(isFamilyTrip?{adultsCount:Number(form.adults||0),childrenCount:Number(form.children||0),childrenAges:form.childrenAges.map(Number)}:{}),...(isFamilyTrip&&form.startDate?{startDate:form.startDate}:{}),...(isFamilyTrip&&form.endDate?{endDate:form.endDate}:{}),...(isMultiDayFamilyTrip&&form.destinations.length?{destinations:form.destinations}:{}),...(isMultiDayFamilyTrip&&form.destinations.length>1&&form.destinationNights?{destinationNights:form.destinationNights}:{}),...(sampleMade?{sample:true,sampleLockedParts:Number(itinerary?.lockedParts)||0,aiRequest:JSON.parse(JSON.stringify(baseFields()))}:{})};
   try{
    const u=user||await ensureUser();
    const portrait=/birthday|יום הולדת/i.test(form.type)?portraitFile:null;
@@ -490,6 +492,22 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
      <div className="fieldRow"><div><label>{a.duration}</label><select value={form.duration} onChange={e=>setForm({...form,duration:e.target.value})}><option value=""></option>{DURATION_OPTIONS[lang].map(x=><option key={x} value={x}>{x}</option>)}</select></div></div>
      :<div className="fieldRow"><div><label>{a.duration}</label><select value={form.duration} onChange={e=>setForm({...form,duration:e.target.value})}><option value=""></option>{DURATION_OPTIONS[lang].map(x=><option key={x} value={x}>{x}</option>)}</select></div><div><label>{a.people}</label><input type="number" value={form.people} onChange={e=>setForm({...form,people:e.target.value})}/></div></div>}
     {isMultiDayFamilyTrip&&<div className="fieldRow"><div><label>{a.days}</label><div className="tripLengthDisplay">{tripDays?a.tripLength(tripDays):"—"}</div></div></div>}
+    {isMultiDayFamilyTrip&&form.destinations.length>1&&form.startDate&&form.endDate&&form.endDate>form.startDate&&(()=>{
+     // Nights in each destination: the planner gives each destination these days (a transfer day
+     // belongs to the destination being left), and hotel searches use these dates.
+     const tripExp={startDate:form.startDate,endDate:form.endDate,destinations:form.destinations,destinationNights:form.destinationNights||null,flow:[]};
+     const list=staysDomain.destinationStays(tripExp),total=staysDomain.nightsBetween(form.startDate,form.endDate);
+     const fmt=iso=>{try{return new Date(iso+"T12:00:00").toLocaleDateString(lang==="he"?"he-IL":lang,{day:"numeric",month:"short"})}catch{return iso}};
+     return <div className="destinationNightsField">
+      <label>{tx(lang,"כמה לילות בכל יעד?","How many nights in each destination?")}</label>
+      <p className="destinationsHint">{txf(lang,"סה״כ {0} לילות. שינוי ביעד אחד מעביר את שאר הלילות ליעדים שאחריו.","{0} nights in total. Changing one destination passes the remaining nights to the ones after it.",total)}</p>
+      {list.map(st=><div className="destinationNightsRow" key={st.destination}>
+       <b>{st.destination}</b>
+       <span>{fmt(st.checkin)} – {fmt(st.checkout)}</span>
+       <NightsInput value={st.nights} max={total} lang={lang} onSave={n=>setForm(f=>({...f,destinationNights:staysDomain.setDestinationNights({...tripExp,destinationNights:f.destinationNights||null},st.destination,n)}))}/>
+      </div>)}
+     </div>;
+    })()}
     {isFamilyTrip&&<FamilyEditor single={asSample} dayTrip={isSingleDayFamilyTrip} lang={lang} value={form.families||[{id:"family-1",name:"משפחה 1",adults:Number(form.adults)||2,children:Number(form.children)||0,childrenAges:form.childrenAges||[],rooms:1}]} onChange={families=>{const sum=familiesDomain.totals(families);setForm({...form,families,adults:String(sum.adults),children:String(sum.children),childrenAges:sum.childrenAges})}}/>}
    </div>
 

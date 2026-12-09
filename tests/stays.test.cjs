@@ -44,3 +44,30 @@ console.log('stays: hotel per destination, vote decisions, per-mission override,
  assert.deepEqual(destinationStays({...base,startDate:''}),[]);
  console.log('stays: dates of each destination from the plan, organizer nights, matching search links');
 }
+// Days per destination, organizer nights, and missions moved onto their destination's days.
+{
+ const {destinationDaySpans,setDestinationNights,retimeFlow,destinationStays}=require('../functions/stays');
+ // Bangkok 9 missions on days 1-9 (the old even split), Palawan days 10-18; trip 21 Dec - 7 Jan.
+ const flow=[{id:'hotel-poll',isLocationPoll:true,organizerDecides:true,type:'story',points:0,destination:'Bangkok'},
+  ...[1,2,3,4,5,6,7,8,9].map(d=>({id:'b'+d,destination:'Bangkok',day:d,title:'יום '+d+': משימה'})),
+  ...[10,11,12,13,14,15,16,17,18].map(d=>({id:'p'+d,destination:'Palawan',day:d,title:'Day '+d+' - beach'}))];
+ const exp={startDate:'2027-12-21',endDate:'2028-01-07',destinations:['Bangkok','Palawan'],flow};
+ const nights=setDestinationNights(exp,'Bangkok',4);
+ assert.deepEqual(nights,{Bangkok:4,Palawan:13});
+ const next={...exp,destinationNights:nights};
+ assert.deepEqual(destinationStays(next).map(s=>[s.checkin,s.checkout]),[['2027-12-21','2027-12-25'],['2027-12-25','2028-01-07']]);
+ assert.deepEqual(destinationDaySpans(next).map(s=>[s.firstDay,s.lastDay]),[[1,5],[6,18]]);
+ const moved=retimeFlow(next);
+ assert.deepEqual(moved.filter(m=>m.destination==='Bangkok'&&m.day).map(m=>m.day),[1,2,2,3,3,4,4,5,5]);
+ assert.equal(moved.find(m=>m.id==='b9').title,'יום 5: משימה');
+ assert.deepEqual(moved.filter(m=>m.destination==='Palawan').map(m=>m.day),[6,8,9,11,12,14,15,17,18]);
+ assert.equal(moved.find(m=>m.id==='p10').title,'Day 6 - beach');
+ assert.equal(moved[0],flow[0]);
+ // Running it again changes nothing.
+ assert.deepEqual(retimeFlow({...next,flow:moved}),moved);
+ // Three destinations: changing the middle one keeps the first, the last takes the rest.
+ const three={startDate:'2027-03-01',endDate:'2027-03-13',destinations:['A','B','C'],flow:[],destinationNights:{A:4,B:4,C:4}};
+ assert.deepEqual(setDestinationNights(three,'B',2),{A:4,B:2,C:6});
+ assert.deepEqual(setDestinationNights(three,'A',20),{A:12,B:0,C:0});
+ console.log('stays: day spans per destination, organizer nights for every destination, missions moved onto their days');
+}

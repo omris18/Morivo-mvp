@@ -74,7 +74,7 @@ export default function ParticipantJourneyMap({experience,flow,prog,idx,finished
     const navHref=gpsMission?`https://www.google.com/maps/search/?api=1&query=${gpsMission.lat},${gpsMission.lng}`:null;
     // Each destination shows its own hotel button when the hotel changes along the trip.
     const hotelHref=multiStay&&stay?staysDomain.stayNavUrl(stay):null;
-    const rangeText=dayRangeText(g.missions,lang);
+    const rangeText=dayRangeText(g.missions,lang,experience);
     const stopCaption=g.key==="coordination"?L.coordinationCaption:L.journeyStop;
     const defaultMission=(g.missions.find(({i})=>i===idx)||g.missions[0]).m;
     const defaultIndex=flow.findIndex(m=>m.id===defaultMission.id),defaultActive=defaultMission.id===flow[idx]?.id&&!finished;

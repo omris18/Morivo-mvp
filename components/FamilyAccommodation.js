@@ -19,7 +19,7 @@ function stayLinks(experience,families,stay){
  return [{key:"group",family:null,href:bookingLinks.bookingUrl("https://www.booking.com/searchresults.html?"+new URLSearchParams({ss:ss||""}),experience,null,dest)}];
 }
 
-function NightsInput({value,max,disabled,onSave,lang}){
+export function NightsInput({value,max,disabled,onSave,lang}){
  const [draft,setDraft]=useState(String(value));
  useEffect(()=>setDraft(String(value)),[value]);
  const commit=()=>{const n=Math.max(0,Math.min(max,Math.round(Number(draft))));if(!Number.isFinite(n)||n===value){setDraft(String(value));return}onSave(n)};
@@ -41,7 +41,7 @@ export default function FamilyAccommodation({experience,lang,familyId,onNightsCh
  const total=multi?staysDomain.nightsBetween(experience.startDate,experience.endDate):0;
  const familyLine=f=>f&&<><b>{f.name}</b> · {f.adults} + {f.children} · {f.rooms||1} {tx(lang,"חדרים","rooms")} · </>;
  const linkText=f=>f?tx(lang,"חיפוש לינה להרכב הזה","Search stays for this family"):tx(lang,"חיפוש לינה לכל הקבוצה","Search stays for the whole group");
- const saveNights=(dest,n)=>onNightsChange?.({...(experience.destinationNights||{}),[dest]:n});
+ const saveNights=(dest,n)=>onNightsChange?.(staysDomain.setDestinationNights(experience,dest,n));
  return <section className="familyPassport">
   <h3>{families.length?tx(lang,"לינה לפי הרכב המשפחה","Stays for each family"):tx(lang,"לינה בכל יעד","Where you stay")}</h3>
   {multi?<>
@@ -56,7 +56,7 @@ export default function FamilyAccommodation({experience,lang,familyId,onNightsCh
     {s.nights>0?stayLinks(experience,families,s).map(l=><p key={l.key}>{familyLine(l.family)}<a href={l.href} target="_blank" rel="noopener noreferrer">{linkText(l.family)} ↗</a></p>)
      :<p className="stayHotel">{tx(lang,"אין לינה ביעד הזה.","No nights in this destination.")}</p>}
    </div>)}
-   {onNightsChange&&<p className="stayNote">{txf(lang,"סה״כ {0} לילות. שינוי מספר הלילות ביעד מזיז את התאריכים של היעדים שאחריו; היעדים שלא שיניתם מקבלים את שאר הלילות.","{0} nights in total. Changing a destination's nights moves the dates of the ones after it; destinations you didn't change get the remaining nights.",total)}{experience.destinationNights&&Object.keys(experience.destinationNights).length>0&&<> <button type="button" className="linkButton" disabled={disabled} onClick={()=>onNightsChange(null)}>{tx(lang,"חזרה לחלוקה לפי התוכנית","Back to the plan's split")}</button></>}</p>}
+   {onNightsChange&&<p className="stayNote">{txf(lang,"סה״כ {0} לילות. שינוי מספר הלילות ביעד מזיז את התאריכים של היעדים שאחריו ואת הימים של המשימות שלהם; הלילות שנשארו מתחלקים בין היעדים שאחריו.","{0} nights in total. Changing a destination's nights moves the dates of the destinations after it and the days of their missions; the remaining nights are shared by the destinations after it.",total)}</p>}
   </>:stayLinks(experience,families,null).map(l=><p key={l.key}>{familyLine(l.family)}<a href={l.href} target="_blank" rel="noopener noreferrer">{linkText(l.family)}</a></p>)}
   <small>{tx(lang,"החיפוש כולל את גילי הילדים. יש לאמת תפוסה וזמינות מול מקום האירוח.","Search includes children’s ages. Confirm occupancy and availability with the property.")}</small>
  </section>;

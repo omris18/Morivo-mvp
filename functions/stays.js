@@ -78,7 +78,8 @@ function tripDestinations(exp) {
   const seen = [];
   for (const m of exp?.flow || []) {
     const d = String(m?.destination || "").trim();
-    if (d && !m.isCoordination && !seen.some(x => norm(x) === norm(d))) seen.push(d);
+    // A comma = the whole trip's combined location (older polls carry it), never one destination.
+    if (d && !d.includes(",") && !require("./coordination").isCoordinationMission(m) && !seen.some(x => norm(x) === norm(d))) seen.push(d);
   }
   return seen;
 }
@@ -135,4 +136,71 @@ function stayForSearch(exp, { destination, search } = {}) {
   return list.find(s => (s.hotel && q.includes(norm(s.hotel))) || q.includes(norm(s.destination))) || null;
 }
 
-module.exports = { isHotelMission, staysOf, stayForMission, stayNavUrl, attachStays, destinationStays, stayForSearch, tripDestinations, nightsBetween };
+// ---- Which trip days belong to each destination --------------------------------------------
+// Trip day 1 is the start date. A transfer day belongs to the destination being left (the morning
+// there, then the trip on): the first destination runs from day 1 to its checkout day, each later
+// one from the day after its check-in to its checkout. Bangkok 21-25 Dec (4 nights) = days 1-5.
+function destinationDaySpans(exp) {
+  const list = destinationStays(exp);
+  return list.map((s, i) => {
+    const inDay = nightsBetween(exp.startDate, s.checkin) + 1, outDay = nightsBetween(exp.startDate, s.checkout) + 1;
+    return { destination: s.destination, nights: s.nights, firstDay: i === 0 ? inDay : Math.min(inDay + 1, outDay), lastDay: outDay };
+  });
+}
+
+// The organizer sets one destination's nights: the destinations before it keep theirs, and the
+// ones after it share what is left (in proportion to what they had). Returns the full map, so the
+// split stays exactly as shown.
+function setDestinationNights(exp, destination, nights) {
+  const list = destinationStays(exp);
+  if (!list.length) return { ...(exp.destinationNights || {}) };
+  const total = nightsBetween(exp.startDate, exp.endDate);
+  const at = list.findIndex(s => norm(s.destination) === norm(destination));
+  if (at < 0) return { ...(exp.destinationNights || {}) };
+  const before = list.slice(0, at).reduce((a, s) => a + s.nights, 0);
+  const own = Math.max(0, Math.min(Math.round(Number(nights) || 0), total - before));
+  const after = list.slice(at + 1);
+  const rest = total - before - own;
+  const parts = after.length ? splitNights(rest, after.map(s => s.nights || 1)) : [];
+  const out = {};
+  // With nothing after it, the last destination also takes whatever is left.
+  list.forEach((s, i) => { out[s.destination] = i < at ? s.nights : i === at ? own + (after.length ? 0 : rest) : parts[i - at - 1]; });
+  return out;
+}
+
+const DAY_TITLE_RE = /^(\s*(?:day|יום|tag|giorno|dzie[nń]|nap|ημέρα|วัน)\s*)(\d+)/i;
+const DAY_TITLE_JA_RE = /^(\s*)(\d+)(\s*日目)/;
+function retitle(title, day) {
+  const t = String(title || "");
+  if (DAY_TITLE_RE.test(t)) return t.replace(DAY_TITLE_RE, (_, a) => a + day);
+  if (DAY_TITLE_JA_RE.test(t)) return t.replace(DAY_TITLE_JA_RE, (_, a, n, b) => a + day + b);
+  return t;
+}
+
+// Moves each destination's missions onto that destination's own days (destinationDaySpans):
+// the order of its days is kept, spread evenly from its first day to its last, and a "Day N"
+// at the start of a title follows. Missions then open on the right dates for participants and
+// the organizer's route shows the real days. Hotel/attraction choices have no day of their own.
+function retimeFlow(exp) {
+  const flow = Array.isArray(exp?.flow) ? exp.flow : [];
+  const spans = destinationDaySpans(exp);
+  if (spans.length < 2) return flow;
+  const { isCoordinationMission } = require("./coordination");
+  const out = flow.slice();
+  for (const sp of spans) {
+    const idx = flow.map((m, i) => i).filter(i => {
+      const m = flow[i];
+      return m && !isCoordinationMission(m) && !isHotelMission(m) && norm(m.destination) === norm(sp.destination) && Number.isFinite(Number(m.day));
+    });
+    const days = [...new Set(idx.map(i => Number(flow[i].day)))].sort((a, b) => a - b);
+    const span = sp.lastDay - sp.firstDay + 1, k = days.length;
+    const to = new Map(days.map((d, j) => [d, sp.firstDay + (k > 1 ? Math.round(j * (span - 1) / (k - 1)) : 0)]));
+    for (const i of idx) {
+      const day = to.get(Number(flow[i].day));
+      if (day !== flow[i].day) out[i] = { ...flow[i], day, title: retitle(flow[i].title, day) };
+    }
+  }
+  return out;
+}
+
+module.exports = { isHotelMission, staysOf, stayForMission, stayNavUrl, attachStays, destinationStays, stayForSearch, tripDestinations, nightsBetween, destinationDaySpans, setDestinationNights, retimeFlow, retitle };

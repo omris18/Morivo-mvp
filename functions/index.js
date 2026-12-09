@@ -567,7 +567,7 @@ async function proposeItineraryHandler(request, internal = {}) {
     throw new HttpsError("unauthenticated", "Sign in (even anonymously) before planning an experience.");
   }
 
-  const { families = [], prompt, type, location, duration, people, peopleDetails, lang, multiDay, needsHotel, interests, startDate, endDate, adults, children, childrenAges, destinations, car } = (()=>{try{return familiesDomain.withFamilyRequest(request.data||{})}catch(e){throw new HttpsError("invalid-argument",e.message)}})();
+  const { families = [], prompt, type, location, duration, people, peopleDetails, lang, multiDay, needsHotel, interests, startDate, endDate, adults, children, childrenAges, destinations, destinationNights, car } = (()=>{try{return familiesDomain.withFamilyRequest(request.data||{})}catch(e){throw new HttpsError("invalid-argument",e.message)}})();
 
   if (!prompt || !String(prompt).trim()) {
     throw new HttpsError("invalid-argument", "A description of the experience is required.");
@@ -627,6 +627,23 @@ async function proposeItineraryHandler(request, internal = {}) {
     : (needsHotel && location) ? suggestHotelOptions({ location, prompt, people, duration, lang, families, adults, children, childrenAges, interests }) : Promise.resolve([]);
 
   const totalDays = multiDay ? parseDayCount(duration) : null;
+  // How many days each destination gets: the nights the organizer set per destination in the
+  // wizard (functions/stays.js - a transfer day belongs to the destination being left), or an
+  // even split of the nights. Only when it adds up to the trip's own day count.
+  const destinationSpans = (() => {
+    if (!multiDestination || !totalDays) return null;
+    const nightsMap = destinationNights && typeof destinationNights === "object" ? destinationNights : null;
+    const spans = stays.destinationDaySpans({ startDate, endDate, destinations: destList, destinationNights: nightsMap, flow: [] });
+    if (spans.length !== destList.length) return null;
+    const days = spans.map((sp, i) => (i === 0 ? sp.nights + 1 : sp.nights));
+    if (days.reduce((a, b) => a + b, 0) !== totalDays) return null;
+    let from = 1;
+    return spans.map((sp, i) => { const out = { ...sp, dayCount: days[i], fromDay: from, toDay: from + days[i] - 1 }; from += days[i]; return out; });
+  })();
+  const destinationOfDay = (day) => destinationSpans?.find((sp) => sp.dayCount > 0 && day >= sp.fromDay && day <= sp.toDay)?.destination || null;
+  const planPrompt = destinationSpans
+    ? `${userPrompt}\nDays per destination (follow exactly): ${destinationSpans.filter((sp) => sp.dayCount > 0).map((sp) => `${sp.destination}: ${sp.fromDay === sp.toDay ? `day ${sp.fromDay}` : `days ${sp.fromDay}-${sp.toDay}`}`).join("; ")}.`
+    : userPrompt;
   // Beyond about 10 days, a single generation call is exactly where day count and destination
   // order became unreliable in practice (see generateDayChunk above) - chunk those instead.
   const CHUNK_THRESHOLD = 10;
@@ -634,7 +651,9 @@ async function proposeItineraryHandler(request, internal = {}) {
   let data;
   if (multiDay && totalDays && totalDays > CHUNK_THRESHOLD) {
     const chunkSpecs = multiDestination
-      ? destList.map((d, i, arr) => ({ destination: d, dayCount: splitDaysEvenly(totalDays, arr.length)[i] }))
+      ? (destinationSpans
+        ? destinationSpans.filter((sp) => sp.dayCount > 0).map((sp) => ({ destination: sp.destination, dayCount: sp.dayCount }))
+        : destList.map((d, i, arr) => ({ destination: d, dayCount: splitDaysEvenly(totalDays, arr.length)[i] })))
       : splitDaysEvenly(totalDays, Math.ceil(totalDays / 6)).map((dayCount) => ({ destination: null, dayCount }));
     let nextStartDay = 1;
     const chunkPromises = chunkSpecs.map((spec) => {
@@ -657,7 +676,7 @@ async function proposeItineraryHandler(request, internal = {}) {
     // Gemini has the real-world geographic grounding this needs (actual beaches, cafes,
     // restaurants) - it's already relied on for that in suggestHotelOptions/suggestAttractionOptions
     // above. Fall back to OpenAI only if Gemini comes back empty, so this stays as reliable as before.
-    data = await askGeminiJSON(`${ITINERARY_SYSTEM_PROMPT}\n\n${userPrompt}`, "itinerary plan", {
+    data = await askGeminiJSON(`${ITINERARY_SYSTEM_PROMPT}\n\n${planPrompt}`, "itinerary plan", {
       grounded: true,
       validate: multiDestination ? (d) => planRespectsDestinationOrder(d?.plan) : undefined,
     });
@@ -669,7 +688,7 @@ async function proposeItineraryHandler(request, internal = {}) {
           model: "gpt-4o-mini",
           messages: [
             { role: "system", content: ITINERARY_SYSTEM_PROMPT },
-            { role: "user", content: userPrompt },
+            { role: "user", content: planPrompt },
           ],
           response_format: { type: "json_object" },
           temperature: 0.6,
@@ -697,7 +716,12 @@ async function proposeItineraryHandler(request, internal = {}) {
   const hotelUrlOpts = { families, checkin: startDate, checkout: endDate, adults: stayAdults, children: stayChildren, childrenAges, rooms };
 
   // A sample shows its first parts only, plus how many more the full version plans.
-  const fullPlan = data.plan.slice(0, 45);
+  // With the organizer's days per destination, each day is in the destination they set for it,
+  // whatever the AI wrote.
+  const fullPlan = data.plan.slice(0, 45).map((p, i) => {
+    const dest = destinationOfDay(Number.isFinite(Number(p?.step)) ? Number(p.step) : i + 1);
+    return dest ? { ...p, destination: dest } : p;
+  });
   return {
     ...(sample ? { sample: true, lockedParts: Math.max(0, fullPlan.length - plans.SAMPLE_MISSION_LIMIT) } : {}),
     name: String(data.name || prompt).slice(0, 120),

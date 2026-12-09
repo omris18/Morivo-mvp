@@ -10,6 +10,7 @@ import { generateFamilyPuzzleCartoonRemote, publishExperienceRemote, generateExp
 import LinkifiedText from "./LinkifiedText";
 import FamilyEditor from "./FamilyEditor";
 import FamilyAccommodation from "./FamilyAccommodation";
+import staysDomain from "../functions/stays";
 import {isDayTripType,isMultiDayTripType} from "../lib/tripTypes";
 import familiesDomain from "../functions/families";
 import {SampleUpgradePanel} from "./SampleUpgrade";
@@ -478,7 +479,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
                 onChange={(v) => persist(setTripEnd(experience, v))} />
             </div>}
           </div>
-          <FamilyAccommodation experience={experience} lang={lang} disabled={saving} onNightsChange={(destinationNights) => persist({ ...experience, destinationNights })} />
+          <FamilyAccommodation experience={experience} lang={lang} disabled={saving} onNightsChange={(destinationNights) => { const next = { ...experience, destinationNights }; persist({ ...next, flow: staysDomain.retimeFlow(next) }); }} />
           {flow.some((m) => Number(m.day) > 0) && <p className="contextHint">{tx(lang,"המשימות נפתחות לפי ימים, החל מתאריך ההתחלה. שינוי התאריך מזיז את כל הטיול, כולל קישורי המלונות.","Missions open day by day, counted from the start date. Changing it moves the whole trip, hotel links included.")}</p>}
           {!showFlights ? null : locked ? <p className="sampleLockLine"><span aria-hidden="true">🔒</span>{tx(lang,"מספרי טיסות והתראה למארגן יום לפני הטיסה, בגרסה המלאה","Flight numbers and organizer alerts the day before the flight, in the full version")}</p> : <>
           <label>{s.flightsLabel}</label>
