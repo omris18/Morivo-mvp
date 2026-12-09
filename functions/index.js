@@ -96,7 +96,9 @@ Respond with STRICT JSON only, no markdown fencing, no commentary, matching exac
 
 "type" must be one of: ${MISSION_TYPES.join(", ")}. "points" is an integer between 50 and 200. "answer" must only be present when "type" is "puzzle" or "quiz". "options" must only be present when "type" is "quiz". Do not include an "id" field, the app assigns those.`;
 
-const GEMINI_MODELS = ["gemini-3.6-flash", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest", "gemini-1.5-flash"];
+// gemini-4-hydrogen (the fast, efficient Gemini 4 model) is what this project's Vertex AI offers;
+// gemini-4-neon is the next step up. The older names stay as the Gemini API fallback.
+const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-4-neon", "gemini-3.6-flash", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
 
 function bookingSearchUrl(name, location, opts) {
   const q = String(name || "").replace(/\s*\([^)]*\)/g, "").trim() || String(location || "").trim();
@@ -232,7 +234,18 @@ async function askGeminiJSON(promptText, label, opts) {
       const body = { contents: [{ role: "user", parts: [{ text: promptText }] }], generationConfig };
       if (grounded) body.tools = [groundingToolForModel(model)];
       // Through Vertex AI (functions/vertexAI.js), not the Gemini API - see the note there.
-      const res = await vertexGenerate(model, body, { timeoutMs: opts?.timeoutMs, apiKey: geminiApiKey.value().trim() });
+      let res = await vertexGenerate(model, body, { timeoutMs: opts?.timeoutMs, apiKey: geminiApiKey.value().trim() });
+      if (!res.ok && res.status === 400 && generationConfig.thinkingConfig) {
+        // A newer model that doesn't take thinkingBudget: ask the same model again without it.
+        const detail = await res.text();
+        if (/thinking/i.test(detail)) {
+          delete generationConfig.thinkingConfig;
+          res = await vertexGenerate(model, body, { timeoutMs: opts?.timeoutMs, apiKey: geminiApiKey.value().trim() });
+        } else {
+          console.error(`Gemini ${label} HTTP error (model ${model})`, res.status, detail);
+          continue;
+        }
+      }
       if (!res.ok) {
         console.error(`Gemini ${label} HTTP error (model ${model})`, res.status, await res.text());
         continue;
@@ -274,7 +287,7 @@ async function generateMissionsGrounded(systemPrompt, userPrompt, label) {
     // retries before ever giving OpenAI a turn. askGeminiJSON itself never throws, but this is
     // wrapped anyway so a bug here can never take down mission generation - only skip the
     // enrichment and fall through to the proven OpenAI path below.
-    const data = await askGeminiJSON(`${systemPrompt}\n\n${userPrompt}\n\n${finalCheck}`, label, { grounded: true, maxModels: 2 });
+    const data = await askGeminiJSON(`${systemPrompt}\n\n${userPrompt}\n\n${finalCheck}`, label, { grounded: true, maxModels: 3 });
     return Array.isArray(data?.flow) && data.flow.length ? data : null;
   } catch (err) {
     console.error(`Gemini mission grounding failed unexpectedly (${label}), falling back to OpenAI`, err);
@@ -1214,7 +1227,7 @@ What happened, chapter by chapter:
 ${chaptersText}`;
 
   let story;
-  const generated=await askGeminiJSON(prompt,"family memory story",{maxModels:2,timeoutMs:18000,validate:data=>typeof data?.story==="string"&&!!data.story.trim()});
+  const generated=await askGeminiJSON(prompt,"family memory story",{maxModels:3,timeoutMs:18000,validate:data=>typeof data?.story==="string"&&!!data.story.trim()});
   story=typeof generated?.story==="string"?generated.story:null;
   if(!story?.trim()){
     try {
