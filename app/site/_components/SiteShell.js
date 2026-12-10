@@ -3,7 +3,7 @@
 // footer and the accessibility menu. Pages get the language and texts through useSite().
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { SITE } from "../../../lib/siteContent";
+import { SITE, SITE_COMPANY } from "../../../lib/siteContent";
 import AccessibilityMenu from "../../../components/AccessibilityMenu";
 import { PlayIcon, AppleIcon, PLAY_URL, APPLE_URL } from "../../../components/StoreBadges";
 
@@ -66,7 +66,7 @@ export default function SiteShell({ children, subnav = null }) {
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = SITE[lang].dir; }, [lang]);
   const t = SITE[lang];
   const switchLang = () => { const next = lang === "he" ? "en" : "he"; setLang(next); try { localStorage.setItem("morivo_lang", next); } catch {} };
-  const links = [["/site/morivo", t.nav.morivo], ["/site/planner", t.nav.planner], ["/site/morivo#how", t.nav.how], ["/site/pricing", t.nav.pricing], ["/site/media", t.nav.videos], ["/site/media#books", t.nav.books], ["/site/contact", t.nav.contact]];
+  const links = [["/site/morivo", t.nav.morivo], ["/site/planner", t.nav.planner], ["/site/morivo#how", t.nav.how], ["/site/pricing", t.nav.pricing], ["/site/media", t.nav.videos], ["/site/media#books", t.nav.books], ["/site/about", t.nav.about], ["/site/contact", t.nav.contact]];
   return <Ctx.Provider value={{ lang, t }}>
     <div className="siteRoot" dir={t.dir} lang={lang}>
       <a className="siteSkip" href="#site-main">{lang === "he" ? "דילוג לתוכן" : "Skip to content"}</a>
@@ -91,7 +91,8 @@ export default function SiteShell({ children, subnav = null }) {
           <div><h4>{t.footer.learn}</h4><Link href="/site/morivo#how">{t.nav.how}</Link><Link href="/site/about">{t.nav.about}</Link><Link href="/site/pricing">{t.nav.pricing}</Link><Link href="/site/contact">{t.nav.contact}</Link><Link href="/site/media">{t.nav.videos}</Link><Link href="/site/media#books">{t.nav.books}</Link></div>
           <div><h4>{t.footer.legal}</h4><a href={`/privacy?lang=${lang}`}>{t.footer.privacy}</a><a href={`/terms?lang=${lang}`}>{t.footer.terms}</a><a href={`/accessibility?lang=${lang}`}>{t.footer.accessibility}</a><a href={`/account-deletion?lang=${lang}`}>{t.footer.deletion}</a></div>
         </div>
-        <p className="siteCopy">© {new Date().getFullYear()} Morivo. {t.footer.rights}</p>
+        <p className="siteCopy">© {new Date().getFullYear()} {SITE_COMPANY[lang]}. {t.footer.rights}</p>
+        <p className="siteCopy siteTrademark">{t.footer.trademark.replace("{0}", SITE_COMPANY[lang])}</p>
       </footer>
       <AccessibilityMenu lang={lang} dir={t.dir}/>
     </div>

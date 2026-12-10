@@ -24,7 +24,7 @@
 .siteBurger span{display:block;height:1.5px;width:18px;background:var(--ink);margin:0 auto;transition:transform .25s}
 .siteBurger[aria-expanded=true] span:first-child{transform:translateY(3.75px) rotate(45deg)}
 .siteBurger[aria-expanded=true] span:last-child{transform:translateY(-3.75px) rotate(-45deg)}
-@media(max-width:820px){
+@media(max-width:1100px){
  .siteTabs{position:absolute;top:52px;inset-inline:0;flex-direction:column;gap:0;background:rgba(251,251,253,.97);backdrop-filter:blur(18px);padding:8px 16px 18px;border-bottom:1px solid var(--line);display:none}
  .siteTabs.open{display:flex;animation:siteDrop .28s ease}
  .siteTabs a{font-size:20px;font-weight:600;padding:12px 4px;border-radius:0}
@@ -186,6 +186,7 @@ html[data-a11y-motion] .reveal{opacity:1!important;transform:none!important}
 .siteFooter a{display:block;text-decoration:none;color:#424245;margin:6px 0}
 .siteFooter a:hover{text-decoration:underline}
 .siteCopy{margin:18px 0 0;color:var(--muted)}
+.siteTrademark{margin-top:4px}
 @media(max-width:560px){.siteFooterCols{grid-template-columns:1fr 1fr}}
 
 /* Focus */

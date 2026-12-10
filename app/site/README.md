@@ -27,7 +27,7 @@ that conversation: what exists, the decisions already made, and what is open.
 - Scroll animations run both ways: an element rises in when scrolled to, and fades back out when
   the visitor scrolls back up and it drops below the screen. Elements above the screen stay shown.
 - The About page says only what the product already does (why Morivo, four values). It is linked
-  from the footer, not the top bar. No founder story or team details yet - waiting for the owner.
+  from the top bar and the footer. No founder story or team details yet - waiting for the owner.
 - Look: light, calm, big type, sticky translucent bar, sections that rise into view (inspired by
   big product sites, with Morivo's own colors and images - not a copy of any site).
 - The numbers strip keeps the red-orange Morivo gradient. Its four numbers: 9 languages, 60
@@ -42,7 +42,12 @@ that conversation: what exists, the decisions already made, and what is open.
 - "What do we get at the end?" lists, as coming soon in Israel only: a 3D frame with the
   illuminated family puzzle, NFC tags to join instantly by phone, and a printed memory book.
 
+- Footer legal lines (copyright, trademark) take the owner's name from `SITE_COMPANY` in
+  `lib/siteContent.js`. For now it is "Morivo" with a ™ mark; no "Ltd." and no ® until the
+  company and the trademark are actually registered.
+
 ## Open / next
+- Once the company exists: its registered name into `SITE_COMPANY`; ® once the mark is registered.
 - Real photos and videos (screenshots of the app, a short demo video), sample books.
 - About page: the founder's personal story and photo. Testimonials once there are users.
 - Morivo Planner page content (being planned in a separate conversation).
