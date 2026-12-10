@@ -432,3 +432,6 @@ html[data-a11y-read] main,html[data-a11y-read] .portalCard{cursor:help}
 .previewBuySheet>p{margin:0;text-align:center}
 .previewBuySheet>.primary{align-self:center;min-width:220px}
 .previewBuySheet>.primary,.previewBuySheet .consentActions button{min-height:46px;padding:10px 20px;border-radius:12px;font-weight:700}
+.planUpgradeRow.owned{opacity:.6}
+.planUpgradeRow.owned.current{opacity:1;outline:2px solid #2aa3a9;outline-offset:-2px}
+.planUpgradeOwned{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#2aa3a9;color:#fff;font-weight:900}

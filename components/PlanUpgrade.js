@@ -95,10 +95,19 @@ function UpgradeOptions({ experience, lang, current, options, onDone }) {
   }
   return <div className="planUpgradeOptions">
     <p>{txf(lang, "החבילה שלכם: {0}. משלמים רק את ההפרש ממה שכבר שולם.", "Your package: {0}. You pay only the difference from what you already paid.", sizeLabel(current.maxParticipants))}</p>
-    {options.map(u => <div className="planUpgradeRow" key={u.id}>
-      <div><b>{sizeLabel(u.maxParticipants)}</b><small>{txf(lang, "תוספת {0}", "Add {0}", prices[u.id] || formatPrice(u, lang))}</small></div>
-      <button type="button" className="primary" disabled={!!busy} onClick={() => upgrade(u)}>{busy === u.id ? tx(lang, "רגע...", "One moment...") : tx(lang, "שדרוג", "Upgrade")}</button>
-    </div>)}
+    {/* Every package, so the whole ladder is in view: the ones already covered are marked, the
+        bigger ones can be bought for the difference. */}
+    {TIERS.map(t => {
+      const u = options.find(o => o.to === t.id);
+      if (!u) return <div className={"planUpgradeRow owned" + (t.id === current.id ? " current" : "")} key={t.id}>
+        <div><b>{sizeLabel(t.maxParticipants)}</b><small>{t.id === current.id ? tx(lang, "החבילה הנוכחית שלכם", "Your current package") : tx(lang, "כלול בחבילה שלכם", "Included in your package")}</small></div>
+        <span className="planUpgradeOwned" aria-hidden="true">✓</span>
+      </div>;
+      return <div className="planUpgradeRow" key={t.id}>
+        <div><b>{sizeLabel(u.maxParticipants)}</b><small>{txf(lang, "תוספת {0}", "Add {0}", prices[u.id] || formatPrice(u, lang))}</small></div>
+        <button type="button" className="primary" disabled={!!busy} onClick={() => upgrade(u)}>{busy === u.id ? tx(lang, "רגע...", "One moment...") : tx(lang, "שדרוג", "Upgrade")}</button>
+      </div>;
+    })}
     {previewing && <PreviewPurchase lang={lang} dir={dir} upgrade={previewing} experienceId={experience.id} price={prices[previewing.id] || formatPrice(previewing, lang)} onClose={() => { setPreviewing(null); onDone?.(); }}/>}
     {!native && <small className="planUpgradeNote">{tx(lang, "השדרוג מתבצע באפליקציה בלבד, דרך App Store או Google Play.", "Upgrades are made in the app only, through the App Store or Google Play.")}</small>}
   </div>;
