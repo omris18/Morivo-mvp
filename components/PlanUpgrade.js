@@ -9,22 +9,42 @@ import { createPortal } from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import { tx, txf } from "../lib/i18n";
 import { showToast } from "../lib/toast";
-import { PAYMENTS_LIVE, formatPrice, paidTier, samplePreviewOn, tierFor, UPGRADES } from "../lib/plans";
+import { PAYMENTS_LIVE, formatPrice, paidTier, samplePreviewOn, tierFor, TIERS, UPGRADES } from "../lib/plans";
 import { buyUpgrade, storePrices } from "../lib/storePurchase";
 
 // The current size and the bigger ones on offer. Live: the size actually paid for. Preview
 // (?sample=1, before payments): the group's own size, to see how it looks.
+// Live, an upgrade updates the experience on the server and every screen follows it. In the
+// preview nothing is bought, so the size "bought" in the preview is kept on this device and the
+// buttons follow that instead.
+const previewKey = id => `morivo_preview_tier_${id}`;
+function readPreviewTier(id) { try { return localStorage.getItem(previewKey(id)); } catch { return null; } }
+function savePreviewTier(id, tierId) {
+  try { localStorage.setItem(previewKey(id), tierId); } catch {}
+  window.dispatchEvent(new Event("morivo:previewUpgrade"));
+}
+
 function useUpgradeOptions(experience) {
   const [preview, setPreview] = useState(false);
+  const [previewTier, setPreviewTier] = useState(null);
   useEffect(() => { setPreview(!PAYMENTS_LIVE && samplePreviewOn()); }, []);
-  const current = experience?.id ? (paidTier(experience) || (preview ? tierFor(experience) : null)) : null;
+  useEffect(() => {
+    if (!experience?.id) return;
+    const sync = () => setPreviewTier(readPreviewTier(experience.id));
+    sync();
+    window.addEventListener("morivo:previewUpgrade", sync);
+    return () => window.removeEventListener("morivo:previewUpgrade", sync);
+  }, [experience?.id]);
+  const real = experience?.id ? (paidTier(experience) || (preview ? tierFor(experience) : null)) : null;
+  const bought = preview ? TIERS.find(t => t.id === previewTier) : null;
+  const current = bought && real && bought.maxParticipants > real.maxParticipants ? bought : real;
   const options = current && (PAYMENTS_LIVE || preview) ? UPGRADES.filter(u => u.from === current.id) : [];
   return { current, options };
 }
 
 // Preview only (?sample=1, before payments): what buying looks like - a store-style confirmation,
 // then the result - without charging anyone or changing the experience.
-function PreviewPurchase({ lang, dir, upgrade, price, onClose }) {
+function PreviewPurchase({ lang, dir, upgrade, price, experienceId, onClose }) {
   const [step, setStep] = useState("confirm");
   const store = typeof navigator !== "undefined" && /iPhone|iPad|Mac/i.test(navigator.userAgent) ? "App Store" : "Google Play";
   return createPortal(<div className="consentOverlay previewBuyOverlay" dir={dir} role="presentation" onClick={() => step !== "paying" && onClose()}>
@@ -45,7 +65,7 @@ function PreviewPurchase({ lang, dir, upgrade, price, onClose }) {
         <p className="previewBuyNote">{tx(lang, "באפליקציה, החנות מבקשת כאן אישור (Face ID, טביעת אצבע או סיסמה). אחרי האישור Morivo בודקת את הרכישה ומעדכנת את מספר המקומות.", "In the app, the store asks for confirmation here (Face ID, fingerprint or password). After that, Morivo checks the purchase and updates the number of places.")}</p>
         <div className="consentActions">
           <button type="button" disabled={step === "paying"} onClick={onClose}>{tx(lang, "ביטול", "Cancel")}</button>
-          <button type="button" className="primary" disabled={step === "paying"} onClick={() => { setStep("paying"); setTimeout(() => setStep("done"), 1200); }}>{step === "paying" ? tx(lang, "מאשרים...", "Confirming...") : tx(lang, "אישור רכישה", "Confirm purchase")}</button>
+          <button type="button" className="primary" disabled={step === "paying"} onClick={() => { setStep("paying"); setTimeout(() => { savePreviewTier(experienceId, upgrade.to); setStep("done"); }, 1200); }}>{step === "paying" ? tx(lang, "מאשרים...", "Confirming...") : tx(lang, "אישור רכישה", "Confirm purchase")}</button>
         </div>
       </>}
     </div>
@@ -79,7 +99,7 @@ function UpgradeOptions({ experience, lang, current, options, onDone }) {
       <div><b>{sizeLabel(u.maxParticipants)}</b><small>{txf(lang, "תוספת {0}", "Add {0}", prices[u.id] || formatPrice(u, lang))}</small></div>
       <button type="button" className="primary" disabled={!!busy} onClick={() => upgrade(u)}>{busy === u.id ? tx(lang, "רגע...", "One moment...") : tx(lang, "שדרוג", "Upgrade")}</button>
     </div>)}
-    {previewing && <PreviewPurchase lang={lang} dir={dir} upgrade={previewing} price={prices[previewing.id] || formatPrice(previewing, lang)} onClose={() => { setPreviewing(null); onDone?.(); }}/>}
+    {previewing && <PreviewPurchase lang={lang} dir={dir} upgrade={previewing} experienceId={experience.id} price={prices[previewing.id] || formatPrice(previewing, lang)} onClose={() => { setPreviewing(null); onDone?.(); }}/>}
     {!native && <small className="planUpgradeNote">{tx(lang, "השדרוג מתבצע באפליקציה בלבד, דרך App Store או Google Play.", "Upgrades are made in the app only, through the App Store or Google Play.")}</small>}
   </div>;
 }
@@ -87,7 +107,7 @@ function UpgradeOptions({ experience, lang, current, options, onDone }) {
 export default function PlanUpgrade({ experience, lang, full = false }) {
   const [open, setOpen] = useState(false);
   const { current, options } = useUpgradeOptions(experience);
-  if (!options.length) return null;
+  if (!current || (!options.length && !open)) return null;
   return <div className={"planUpgrade" + (full ? " full" : "")}>
     {full && <p className="planUpgradeFull">{tx(lang, "כל המקומות בחבילה תפוסים. כדי לצרף עוד משתתפים, שדרגו לחבילה גדולה יותר.", "All places in your package are taken. To add more participants, move up to a bigger package.")}</p>}
     <button type="button" className={full ? "primary" : ""} aria-expanded={open} onClick={() => setOpen(o => !o)}>⬆️ {tx(lang, "שדרוג חבילה", "Upgrade package")}</button>
@@ -115,14 +135,15 @@ export function UpgradeTopButton({ experience, lang, dir }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
-  if (!options.length) return null;
+  // Stays while its dialog is open, so buying the biggest size still shows the result.
+  if (!current || (!options.length && !open)) return null;
   const label = tx(lang, "שדרוג חבילה", "Upgrade package");
   const button = extra => <button type="button" className={"upgradeTopBtn " + extra} aria-haspopup="dialog" onClick={() => setOpen(true)}>
     <span aria-hidden="true">⬆️</span>{label}<small>{txf(lang, "החבילה שלכם: עד {0}", "Yours: up to {0}", current.maxParticipants)}</small>
   </button>;
   return <>
-    <span ref={anchor} className="upgradeTopAnchor">{button("inline")}</span>
-    {floating && typeof document !== "undefined" && createPortal(<div className="upgradeTopFloat" dir={dir}>{button("floating")}</div>, document.body)}
+    {options.length > 0 && <span ref={anchor} className="upgradeTopAnchor">{button("inline")}</span>}
+    {options.length > 0 && floating && typeof document !== "undefined" && createPortal(<div className="upgradeTopFloat" dir={dir}>{button("floating")}</div>, document.body)}
     {open && typeof document !== "undefined" && createPortal(<div className="consentOverlay" dir={dir} role="presentation" onClick={() => setOpen(false)}>
       <div className="consentCard upgradeDialog" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" onClick={e => e.stopPropagation()}>
         <div className="upgradeDialogHead"><h3 id="upgrade-title">⬆️ {label}</h3><button type="button" className="feedbackClose" aria-label={tx(lang, "סגירה", "Close")} onClick={() => setOpen(false)}>×</button></div>
