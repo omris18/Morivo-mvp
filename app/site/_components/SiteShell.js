@@ -29,18 +29,23 @@ export function GetMorivo() {
 const Ctx = createContext({ lang: "he", t: SITE.he });
 export const useSite = () => useContext(Ctx);
 
-// Elements with className "reveal" fade and rise into place when they scroll into view.
+// Elements with className "reveal" fade and rise into place when they scroll into view, and fade
+// back out the same way when the visitor scrolls back up and they drop below the screen again.
+// Anything above the screen counts as shown (also after a jump straight down the page), so
+// scrolling back up never finds a blank page.
 export function Reveal({ as: Tag = "div", className = "", delay = 0, children, ...rest }) {
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") { setShown(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShown(true); io.disconnect(); } }, { threshold: 0.18, rootMargin: "0px 0px -6% 0px" });
+    const io = new IntersectionObserver(([e]) => {
+      setShown(e.intersectionRatio >= 0.17 || e.boundingClientRect.top <= 0);
+    }, { threshold: [0, 0.18], rootMargin: "0px 0px -6% 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  return <Tag ref={ref} className={`reveal ${shown ? "in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` }} {...rest}>{children}</Tag>;
+  return <Tag ref={ref} className={`reveal ${shown ? "in" : ""} ${className}`} style={{ transitionDelay: `${shown ? delay : 0}ms` }} {...rest}>{children}</Tag>;
 }
 
 export function Soon({ children, className = "" }) {
@@ -83,7 +88,7 @@ export default function SiteShell({ children, subnav = null }) {
       <footer className="siteFooter">
         <div className="siteFooterCols">
           <div><h4>{t.footer.products}</h4><Link href="/site/morivo">Morivo</Link><Link href="/site/planner">Morivo Planner</Link><a href="/">{t.nav.open}</a></div>
-          <div><h4>{t.footer.learn}</h4><Link href="/site/morivo#how">{t.nav.how}</Link><Link href="/site/pricing">{t.nav.pricing}</Link><Link href="/site/contact">{t.nav.contact}</Link><Link href="/site/media">{t.nav.videos}</Link><Link href="/site/media#books">{t.nav.books}</Link></div>
+          <div><h4>{t.footer.learn}</h4><Link href="/site/morivo#how">{t.nav.how}</Link><Link href="/site/about">{t.nav.about}</Link><Link href="/site/pricing">{t.nav.pricing}</Link><Link href="/site/contact">{t.nav.contact}</Link><Link href="/site/media">{t.nav.videos}</Link><Link href="/site/media#books">{t.nav.books}</Link></div>
           <div><h4>{t.footer.legal}</h4><a href={`/privacy?lang=${lang}`}>{t.footer.privacy}</a><a href={`/terms?lang=${lang}`}>{t.footer.terms}</a><a href={`/accessibility?lang=${lang}`}>{t.footer.accessibility}</a><a href={`/account-deletion?lang=${lang}`}>{t.footer.deletion}</a></div>
         </div>
         <p className="siteCopy">© {new Date().getFullYear()} Morivo. {t.footer.rights}</p>

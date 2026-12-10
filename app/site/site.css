@@ -263,3 +263,15 @@ a.siteGetTile:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(30,20
 .siteUpgrade b{font-size:22px}
 @media(max-width:700px){.siteUpgradeGrid{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.siteUpgradeGrid{grid-template-columns:1fr}}
+/* About */
+.siteStory{max-width:780px;margin:0 auto;padding:clamp(20px,4vw,50px) 16px clamp(30px,5vw,60px);text-align:center}
+.siteStory h2,.siteValues h2,.siteAboutCta h2{font-size:clamp(30px,4.6vw,52px)}
+.siteStory p{font-size:clamp(20px,2.6vw,26px);line-height:1.45;font-weight:600;color:var(--ink);margin:28px 0 0}
+.siteValues{max-width:1000px;margin:0 auto;padding:clamp(30px,5vw,60px) 16px;text-align:center}
+.siteValueGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:30px;text-align:start}
+.siteValue{background:#fff;border:1px solid var(--line);border-radius:28px;padding:30px 26px;box-shadow:0 10px 30px rgba(30,20,80,.06)}
+.siteValue>span{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#f1edff;font-size:26px}
+.siteValue h3{font-size:23px;margin-top:14px}
+.siteValue p{color:var(--muted);font-size:17px;margin:8px 0 0}
+@media(max-width:640px){.siteValueGrid{grid-template-columns:1fr}}
+.siteAboutCta{text-align:center;padding:clamp(56px,8vw,110px) 16px;background:radial-gradient(1000px 400px at 50% 0,#efe8ff,transparent)}

@@ -8,10 +8,10 @@ that conversation: what exists, the decisions already made, and what is open.
   (`https://morivo-mvp-l6ep.vercel.app/site`). Planned move: once the company and its domain
   exist, the site goes to the main domain and the app to a subdomain (for example `app.`).
 - Pages: `app/site/page.js` (home), `morivo/` (product page with a sub-bar), `planner/`
-  (Morivo Planner - coming soon), `pricing/`, `contact/`, `media/` (videos and sample books -
+  (Morivo Planner - coming soon), `pricing/`, `contact/`, `about/`, `media/` (videos and sample books -
   coming soon).
 - Shared frame: `app/site/_components/SiteShell.js` - top product bar, language switch (Hebrew /
-  English), footer, accessibility menu, `Reveal` (scroll animations), `Soon` (inactive links),
+  English), footer, accessibility menu, `Reveal` (scroll animations, both directions), `Soon` (inactive links),
   `GetMorivo` (Google Play / App Store / browser tiles).
 - Texts: `lib/siteContent.js` (Hebrew and English). Styles: `app/site/site.css` (scoped under
   `.siteRoot`).
@@ -19,6 +19,10 @@ that conversation: what exists, the decisions already made, and what is open.
   file in `components/`); keep them in `app/site/_components/`.
 
 ## Decisions already made
+- Scroll animations run both ways: an element rises in when scrolled to, and fades back out when
+  the visitor scrolls back up and it drops below the screen. Elements above the screen stay shown.
+- The About page says only what the product already does (why Morivo, four values). It is linked
+  from the footer, not the top bar. No founder story or team details yet - waiting for the owner.
 - Look: light, calm, big type, sticky translucent bar, sections that rise into view (inspired by
   big product sites, with Morivo's own colors and images - not a copy of any site).
 - The numbers strip keeps the red-orange Morivo gradient. Its four numbers: 9 languages, 60
@@ -35,7 +39,7 @@ that conversation: what exists, the decisions already made, and what is open.
 
 ## Open / next
 - Real photos and videos (screenshots of the app, a short demo video), sample books.
-- An "About" page, maybe testimonials once there are users.
+- About page: the founder's personal story and photo. Testimonials once there are users.
 - Morivo Planner page content (being planned in a separate conversation).
 - SEO: per-page titles and descriptions, social sharing image, sitemap - once the domain is set.
 - Moving to the company domain.
