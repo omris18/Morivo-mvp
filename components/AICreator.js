@@ -513,7 +513,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
       </div>)}
      </div>;
     })()}
-    {isFamilyTrip&&<FamilyEditor single={asSample} dayTrip={isSingleDayFamilyTrip} lang={lang} value={form.families||[{id:"family-1",name:"משפחה 1",adults:Number(form.adults)||2,children:Number(form.children)||0,childrenAges:form.childrenAges||[],rooms:1}]} onChange={families=>{const sum=familiesDomain.totals(families);setForm({...form,families,adults:String(sum.adults),children:String(sum.children),childrenAges:sum.childrenAges})}}/>}
+    {isFamilyTrip&&<FamilyEditor dayTrip={isSingleDayFamilyTrip} lang={lang} value={form.families||[{id:"family-1",name:"משפחה 1",adults:Number(form.adults)||2,children:Number(form.children)||0,childrenAges:form.childrenAges||[],rooms:1}]} onChange={families=>{const sum=familiesDomain.totals(families);setForm({...form,families,adults:String(sum.adults),children:String(sum.children),childrenAges:sum.childrenAges})}}/>}
    </div>
 
    <div className={"aiFormStep "+(formStep===3?"active":"")} data-step="3">

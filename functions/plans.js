@@ -2,7 +2,7 @@
 // client imports this file directly, like masterAccess.js and families.js).
 //
 // A sample is what an organizer can make before paying: the AI writes ONE example mission (the
-// opening of the trip), with no hotel suggestions, a single family and no AI drawing - enough to
+// opening of the trip), with no hotel suggestions and no AI drawing - enough to
 // see how Morivo works, too little to copy the trip plan from.
 // Paying for the experience's tier unlocks it: the server then has the AI write the whole
 // experience (completeExperience in index.js) and the organizer continues straight to publishing.

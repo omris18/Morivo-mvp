@@ -2,9 +2,8 @@
 import {useState} from "react";
 import {tx} from '../lib/i18n';
 import familiesDomain from '../functions/families';
-// single: a free sample (functions/plans.js) has one family; several families come with the full version.
 // dayTrip: a one-day trip - just who's coming (adults, children, ages): no rooms, no family split.
-export default function FamilyEditor({value=[],onChange,lang,disabled=false,onManageFamily,single=false,dayTrip=false}){
+export default function FamilyEditor({value=[],onChange,lang,disabled=false,onManageFamily,dayTrip=false}){
  const [selected,setSelected]=useState(value[0]?.id||"");
  const active=value.some(f=>f.id===selected)?selected:value[0]?.id;
  const label=(a,b)=>tx(lang,a,b),sum=familiesDomain.totals(value);
@@ -20,6 +19,6 @@ export default function FamilyEditor({value=[],onChange,lang,disabled=false,onMa
  {!dayTrip&&<label>{label('חדרים למשפחה','Rooms for family')}<input disabled={disabled} type="number" min="1" max="8" value={f.rooms||1} onChange={e=>update(f.id,{rooms:e.target.value})}/></label>}</div>
  {f.childrenAges?.map((age,j)=><label key={j} style={{display:'inline-block',maxWidth:120,margin:6}}>{label('גיל ילד','Child age')} {j+1}<input disabled={disabled} aria-label={`${label('גיל ילד','Child age')} ${j+1}, ${f.name}`} type="number" min="0" max="17" value={age} onChange={e=>update(f.id,{childrenAges:f.childrenAges.map((x,k)=>k===j?e.target.value:x)})}/></label>)}
  {value.length>1&&<button disabled={disabled} type="button" onClick={()=>onChange(value.filter(x=>x.id!==f.id))}>{label('הסרת משפחה','Remove family')}</button>}</div>)}
- {dayTrip?null:single?<p className="sampleLockLine"><span aria-hidden="true">🔒</span>{tx(lang,"חלוקה לכמה משפחות, לכל אחת קישור וספר משלה, בגרסה המלאה","Several families, each with its own link and book, in the full version")}</p>:<button type="button" disabled={disabled||value.length>=20} onClick={()=>{const id=`f-${crypto.randomUUID()}`;onChange([...value,{id,name:label(`משפחה ${value.length+1}`,`Family ${value.length+1}`),adults:2,children:0,childrenAges:[],rooms:1}]);setSelected(id)}}>{label('הוספת משפחה','Add family')}</button>}
+ {dayTrip?null:<button type="button" disabled={disabled||value.length>=20} onClick={()=>{const id=`f-${crypto.randomUUID()}`;onChange([...value,{id,name:label(`משפחה ${value.length+1}`,`Family ${value.length+1}`),adults:2,children:0,childrenAges:[],rooms:1}]);setSelected(id)}}>{label('הוספת משפחה','Add family')}</button>}
  {dayTrip?<p><b>{sum.adults} {label('מבוגרים','adults')} · {sum.children} {label('ילדים','children')}</b></p>:<><p><b>{value.length} {label('משפחות','families')} · {sum.adults} {label('מבוגרים','adults')} · {sum.children} {label('ילדים','children')} · {sum.rooms} {label('חדרים','rooms')}</b></p><small>{label('הרכב החדרים הוא בקשת חיפוש. התאמה וזמינות יאומתו מול מקום האירוח.','Room composition is a search request; occupancy and availability must be confirmed with the property.')}</small></>}</fieldset>
 }
