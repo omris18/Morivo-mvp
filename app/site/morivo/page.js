@@ -34,7 +34,13 @@ function Product() {
     </section>
     <section className="siteFaq" id="faq">
       <Reveal as="h2">{t.faq.title}</Reveal>
-      {t.faq.items.map(([q, a]) => <Reveal as="details" key={q}><summary>{q}</summary><p>{a}</p></Reveal>)}
+      {t.faq.items.map(([q, a, list]) => <Reveal as="details" key={q}><summary>{q}</summary><p>{a}</p>
+        {list && <>
+          <ul className="siteFaqList">{list.now.map(([icon, text]) => <li key={text}><span aria-hidden="true">{icon}</span><span>{text}</span></li>)}</ul>
+          <p className="siteFaqSub">{list.soonTitle}</p>
+          <ul className="siteFaqList">{list.soon.map(([icon, text]) => <li key={text}><span aria-hidden="true">{icon}</span><span>{text}<span className="siteSoonTag">{list.soonTag}</span></span></li>)}</ul>
+        </>}
+      </Reveal>)}
     </section>
     <section className="siteDownload"><Reveal as="h2">{t.download.title}</Reveal><Reveal as="p" className="siteLead">{t.download.sub}</Reveal><GetMorivo/></section>
   </>;
