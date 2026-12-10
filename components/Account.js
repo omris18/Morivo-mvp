@@ -5,9 +5,13 @@ import {Capacitor} from "@capacitor/core";
 import {firebaseConfigured} from "../lib/firebase";
 import {upgradeToEmailAccount, signInWithEmail, signOutUser, signInWithGoogle, signInWithGoogleNative, signInWithAppleNative, deleteMyAccount} from "../lib/morivoData";
 import {tx,getDir} from "../lib/i18n";
+import {TermsCheckbox} from "./TermsDialog";
+import {acceptTermsRemote,recordingAcceptance} from "../lib/terms";
 
 export default function Account({user,t,isMaster=false,lang}){
  const [mode,setMode]=useState("save");
+ // Signing up requires ticking the terms checkbox; the acceptance is recorded once the account exists.
+ const [agreed,setAgreed]=useState(false);
  const [open,setOpen]=useState(false);
  const [error,setError]=useState("");
  const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false);
@@ -59,10 +63,12 @@ export default function Account({user,t,isMaster=false,lang}){
    if(code==="auth/network-request-failed")return tx(lang,"אין חיבור כרגע. בדקו את האינטרנט ונסו שוב.","No connection right now. Check your internet and try again.");
    return tx(lang,"ההתחברות לא הצליחה. נסו שוב.","Sign-in didn't work. Please try again.");
  };
+ const needsAgreement=()=>{if(mode==="save"&&!agreed){setError(tx(lang,"כדי להירשם יש לסמן שקראתם ואתם מאשרים את תנאי השימוש ומדיניות הפרטיות.","To sign up, tick that you have read and agree to the terms of use and privacy policy."));document.getElementById("account-terms")?.focus();return true}return false};
+ const recordSignup=()=>{if(mode==="save")recordingAcceptance(acceptTermsRemote("signup")).catch(()=>{})};
  async function apple(){
    if(busy||!iosApp)return;
-   setError("");setBusy(true);
-   try{ await signInWithAppleNative(); }
+   setError("");if(needsAgreement())return;setBusy(true);
+   try{ await signInWithAppleNative(); recordSignup(); }
    catch(e){ setError(signInError(e)); }
    finally{ setBusy(false); }
  }
@@ -72,9 +78,10 @@ export default function Account({user,t,isMaster=false,lang}){
    if(busy)return;
    setError("");
    if(!email.trim()||!password.trim())return setError(a.enterEmailPassword);
+   if(needsAgreement())return;
    setBusy(true);
    try{
-     if(mode==="save")await upgradeToEmailAccount(email.trim(),password);
+     if(mode==="save"){await upgradeToEmailAccount(email.trim(),password);recordSignup();}
      else await signInWithEmail(email.trim(),password);
    }catch(e){setError(e.message)}finally{setBusy(false)}
  }
@@ -82,8 +89,9 @@ export default function Account({user,t,isMaster=false,lang}){
  async function google(){
    if(busy)return;
    setError("");
+   if(needsAgreement())return;
    setBusy(true);
-   try{ if(nativeApp)await signInWithGoogleNative(); else await signInWithGoogle(); }
+   try{ if(nativeApp)await signInWithGoogleNative(); else await signInWithGoogle(); recordSignup(); }
    catch(e){ if(e.code!=="auth/popup-closed-by-user") setError(nativeApp?signInError(e):e.message); }
    finally{ setBusy(false); }
  }
@@ -108,6 +116,7 @@ export default function Account({user,t,isMaster=false,lang}){
     </div>
    </div>
    <form className="accountForm" onSubmit={submit}>
+    {signUp&&<TermsCheckbox lang={lang} checked={agreed} onChange={v=>{setAgreed(v);if(v)setError("")}} id="account-terms"/>}
     {iosApp&&<button className="accountApple" type="button" disabled={busy} onClick={apple}><span aria-hidden="true"></span>{tx(lang,"המשך עם Apple","Continue with Apple")}</button>}
     <button className="accountGoogle" type="button" disabled={busy} onClick={google}>{a.continueGoogle}</button>
     <div className="accountOr"><span>{tx(lang,"או עם אימייל","or with email")}</span></div>
@@ -123,7 +132,7 @@ export default function Account({user,t,isMaster=false,lang}){
    </form>
    {error&&<p className="accountError" role="alert">{error}</p>}
    <button className="accountSwitch" type="button" disabled={busy} onClick={()=>{setMode(signUp?"signin":"save");setError("");}}>{signUp?a.alreadyHaveAccount:a.newHere}</button>
-   <p className="legalConsent">{tx(lang,"בהמשך אתם מאשרים את:","By continuing, you agree to:")} <a href={`/terms?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"תנאי השימוש","Terms of use")}</a> · <a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"מדיניות הפרטיות","Privacy policy")}</a></p>
+   {!signUp&&<p className="legalConsent">{tx(lang,"בכניסה הראשונה תתבקשו לאשר את תנאי השימוש ומדיניות הפרטיות.","On your first sign-in you will be asked to accept the terms of use and privacy policy.")}</p>}
   </section>
   </div>,document.body)}
  </div>;

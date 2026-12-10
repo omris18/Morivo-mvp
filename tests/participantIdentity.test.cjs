@@ -17,7 +17,9 @@ const db={doc:ref,collection,runTransaction:async fn=>{
  const result=await fn(tx);pending.forEach(f=>f());return result;
 }};
 const admin={firestore:()=>db};admin.firestore.FieldValue={serverTimestamp:()=>123};
-const call=mod.exports(admin),request=(uid,data)=>call({auth:{uid},data});
+const {TERMS_VERSION}=require('../functions/termsVersion');
+// Every join carries the accepted terms version (the required checkbox in the app).
+const call=mod.exports(admin),request=(uid,data,withTerms=true)=>call({auth:{uid},data:{...(withTerms&&data.action!=='create'?{termsVersion:TERMS_VERSION}:{}),...data}});
 const exp='trip';records.set('experiences/trip',{ownerUid:'owner',status:'live',joinCode:'JOIN1234'});records.set('publicExperiences/JOIN1234',{experienceId:exp});
 const join=(uid,name)=>request(uid,{action:'join',code:'JOIN1234',name});
 const personal=(uid,code)=>request(uid,{action:'personal',code});
@@ -25,10 +27,17 @@ const create=(name,participantId)=>request('owner',{action:'create',experienceId
 (async()=>{
  await assert.rejects(call({data:{}}),e=>e.code==='unauthenticated');
  await assert.rejects(request('intruder',{action:'create',experienceId:exp,name:'x'}),e=>e.code==='permission-denied');
+ // No terms accepted, or an old version: no joining.
+ await assert.rejects(request('no-terms',{action:'join',code:'JOIN1234',name:'X'},false),e=>e.code==='failed-precondition'&&e.message==='TERMS_REQUIRED');
+ await assert.rejects(request('old-terms',{action:'join',code:'JOIN1234',name:'X',termsVersion:'2020-01-01'},false),e=>e.code==='failed-precondition');
+ assert.equal(records.has('termsAcceptances/no-terms'),false);
  assert.equal((await join('new-browser')).needsName,true);
- const first=await join('browser-a','Dana');assert.equal(first.name,'Dana');assert.match(first.personalCode,/^[A-F0-9]{32}$/);
+ const first=await join('browser-a','Dana');
+ // The acceptance is recorded with the join: version, context and experience, once per version.
+ assert.equal(records.get('termsAcceptances/browser-a').version,TERMS_VERSION);assert.equal(records.get('termsAcceptances/browser-a').context,'join');assert.equal(records.get('termsAcceptances/browser-a').experienceId,'trip');
+ const histories=()=>[...records.keys()].filter(k=>k.startsWith('termsAcceptances/browser-a/history/')).length;assert.equal(histories(),1);assert.equal(first.name,'Dana');assert.match(first.personalCode,/^[A-F0-9]{32}$/);
  records.set(`experiences/trip/progress/${first.uid}`,{points:200,completedMissionIds:['m1'],currentMissionIndex:1});
- const reload=await join('browser-a');assert.equal(reload.uid,first.uid);assert.equal(reload.personalCode,first.personalCode);
+ const reload=await join('browser-a');assert.equal(histories(),1);assert.equal(reload.uid,first.uid);assert.equal(reload.personalCode,first.personalCode);
  const typo=await join('browser-a','Danaa');assert.equal(typo.name,'Dana');assert.equal(typo.uid,first.uid);
  const otherDevice=await personal('browser-b',first.personalCode);assert.equal(otherDevice.uid,first.uid);assert.equal(records.get(`experiences/trip/progress/${first.uid}`).points,200);
  assert.equal((await create('Dana',first.uid)).code,first.personalCode);

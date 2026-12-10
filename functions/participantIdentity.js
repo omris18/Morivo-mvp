@@ -3,6 +3,8 @@ const { ALLOWED_ORIGINS } = require('./origins');
 const { randomBytes } = require('node:crypto');
 const { canManageExperience } = require('./masterAccess');
 const { participantLimit, seatsTaken } = require('./plans');
+const { TERMS_VERSION } = require('./termsVersion');
+const { recordAcceptance } = require('./terms');
 // The marker the apps look for to show "this experience is full" in the viewer's language.
 const FULL_MESSAGE = 'החוויה מלאה: כל המקומות ששולם עליהם כבר תפוסים.';
 const normalizeName = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').slice(0, 80);
@@ -18,8 +20,13 @@ function handler(admin) {
     if (!['join', 'personal', 'create'].includes(action)) throw new HttpsError('invalid-argument', 'Invalid action.');
     const code = cleanCode(input.code), name = normalizeName(input.name);
     if (action !== 'create' && !/^[A-Z0-9_-]{4,64}$/.test(code)) throw new HttpsError('invalid-argument', 'Invalid code.');
+    // Joining requires accepting the current terms and privacy policy (a required checkbox in the
+    // app); the acceptance is recorded below, in the same transaction as the join.
+    if (action !== 'create' && input.termsVersion !== TERMS_VERSION) throw new HttpsError('failed-precondition', 'TERMS_REQUIRED');
     const freshCode = randomBytes(16).toString('hex').toUpperCase();
+    const termsRef = db.doc(`termsAcceptances/${request.auth.uid}`);
     return db.runTransaction(async tx => {
+      const termsBefore = action !== 'create' ? await tx.get(termsRef) : null;
       let eid = input.experienceId, invitation = null;
       if (action !== 'create') {
         let snap = await tx.get(db.doc(`${action === 'personal' ? 'participantCodes' : 'publicExperiences'}/${code}`));
@@ -98,6 +105,7 @@ function handler(admin) {
         tx.create(db.collection(`${base}/events`).doc(), { type: 'join', uid: pid, text: `👋 ${resolvedName} joined the experience`, createdAt: now });
       }
       if (action !== 'create') tx.set(sessionRef, { participantId: pid, ...(familyId?{familyId}:{}), updatedAt: now });
+      if (action !== 'create') recordAcceptance(tx, db, admin, request, termsBefore, { context: 'join', experienceId: eid });
       return { ...(family?{familyId,familyName:family.name}:{}), experienceId: eid, uid: pid, name: resolvedName, personalCode, joinCode: exp.joinCode || '', code: personalCode };
     });
   };

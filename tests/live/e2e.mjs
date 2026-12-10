@@ -26,6 +26,15 @@ const errorsOf = page => {
   return list;
 };
 const nav = (page, i) => page.locator(".sidebar nav button").nth(i).click();
+// The terms and privacy checkbox (components/TermsDialog.js): tick it and confirm when asked.
+const acceptTerms = async (page, timeout = 8000) => {
+  const dialog = page.locator(".termsDialog");
+  if (!(await dialog.waitFor({ state: "visible", timeout }).then(() => true).catch(() => false))) return false;
+  await dialog.locator("input[type=checkbox]").check();
+  await dialog.locator("button.primary").click();
+  await dialog.waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+  return true;
+};
 // Pre-trip coordination (hotel/place polls) can open on its own over the map: vote and close it.
 const dismissPolls = async page => {
   for (let i = 0; i < 4; i++) {
@@ -62,6 +71,8 @@ try {
     const loc = s1.locator("input:not([type=file])").first();
     if (await loc.count()) await loc.fill("פארק הירקון, תל אביב");
     await org.locator(".stepNavBtns .primary").click();
+    // The first step forward asks to accept the terms (once per account).
+    if (await acceptTerms(org)) console.log("  terms accepted (required checkbox)");
     const s2 = org.locator('.aiFormStep[data-step="2"]');
     await s2.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
     const dur = s2.locator("select").first();
@@ -109,10 +120,14 @@ try {
     const phoneErrors = errorsOf(phone);
     const joined = await step("participant joins from a phone", async () => {
       await phone.goto(joinUrl, { waitUntil: "load", timeout: 60000 });
+      // A join link asks to accept the terms before anything else.
+      if (await acceptTerms(phone, 20000)) console.log("  participant accepted the terms (required checkbox)");
       const name = phone.locator(".participantJoin input").first();
       await name.waitFor({ timeout: 30000 });
       await phone.screenshot({ path: `${out}/05-join.png` });
       await name.fill("Noa");
+      const joinTerms = phone.locator("#join-terms");
+      if (await joinTerms.count()) await joinTerms.check();
       await phone.locator(".participantJoin button.primary").click();
       await phone.waitForSelector(".destinationDay", { timeout: 40000 });
       await phone.waitForTimeout(2500);

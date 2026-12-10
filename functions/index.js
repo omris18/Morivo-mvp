@@ -39,6 +39,7 @@ exports.deleteExperience = require("./deleteExperience")(admin);
 exports.resolveParticipantIdentity = require("./participantIdentity")(admin);
 exports.removeParticipant = require("./removeParticipant")(admin);
 exports.reportContent = require("./reportContent")(admin);
+exports.acceptTerms = require("./terms")(admin);
 { const fb = require("./feedback")(admin); exports.submitFeedback = fb.submitFeedback; exports.reportClientError = fb.reportClientError; exports.masterInbox = fb.masterInbox; }
 exports.checkFlightStatuses = require("./flightAlerts")(admin, aerodataboxApiKey);
 // createCheckoutSession/stripeWebhook (functions/payments.js) are deliberately NOT wired up here

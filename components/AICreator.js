@@ -12,6 +12,7 @@ import CelebrationPhotoPicker from "./CelebrationPhotoPicker";
 import CalendarField from "./CalendarField";
 import {NightsInput} from "./FamilyAccommodation";
 import staysDomain from "../functions/stays";
+import {ensureTerms} from "../lib/terms";
 import {useEffect,useRef,useState} from "react";
 import {httpsCallable} from "firebase/functions";
 import {firebaseConfigured,functions} from "../lib/firebase";
@@ -74,6 +75,7 @@ function generateDraft(f){
 export default function AICreator({setExperience,setView,setActiveId,user,isMaster,lang,t,dir,experience,activeId}){
  // A free sample (functions/plans.js): the AI writes the first missions only.
  const [asSample]=useState(()=>startsAsSample(isMaster));
+ const termsOkRef=useRef(false);
  const a=t.aiCreator;
  // A "Save as draft" click on an earlier visit persists the in-progress wizard state onto the
  // experience doc (see saveWizardDraftRemote) - openExperience(x,"ai") from the dashboard sets
@@ -151,6 +153,8 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
  function goNext(){
   if(formStep===1&&!form.prompt.trim())return flagField(a.describeFirst,".aiPrompt");
   if(formStep===1&&isMultiDayFamilyTrip&&!form.destinations.length)return flagField(a.addDestinationFirst,".destinationInputRow");
+  // Before anything is saved: accepting the terms and privacy policy (required checkbox, once).
+  if(formStep===1&&!termsOkRef.current){ensureTerms({lang,dir,context:"create"}).then(ok=>{if(ok){termsOkRef.current=true;goNext()}}).catch(()=>{});return}
   // Duration/day count is derived from these dates server-side - leaving them blank (nothing in
   // the UI visually flagged them as required) let a multi-day trip reach planning with no real
   // day count to build from, producing a malformed or single-day plan with no indication why.
@@ -207,6 +211,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
   if(!form.prompt.trim())return flagField(a.describeFirst,".aiPrompt",1);
   if(isMultiDayFamilyTrip&&!form.destinations.length)return flagField(a.addDestinationFirst,".destinationInputRow",1);
   if(isMultiDayFamilyTrip&&(!form.startDate||!form.endDate||form.startDate<familyJourney.dateKey()))return flagField(a.addDatesFirst,dateField,2);
+  if(!termsOkRef.current){if(!(await ensureTerms({lang,dir,context:"create"}).catch(()=>false)))return;termsOkRef.current=true}
   if(isMultiDayFamilyTrip&&tripDays>MAX_TRIP_DAYS)return flagField(txf(lang,"אפשר לתכנן טיול של עד {0} ימים. קצרו את התאריכים.","Trips can be planned for up to {0} days. Please shorten the dates.",MAX_TRIP_DAYS),dateField,2);
   if(!firebaseConfigured)return showToast(a.needsFirebase);
   setPhase("planning");setPlanError(null);planAutoSaved.current=false;

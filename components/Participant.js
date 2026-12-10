@@ -16,7 +16,7 @@ import {createPortal} from "react-dom";
 import ParticipantJourneyMap from "./ParticipantJourneyMap";
 import jsQR from "jsqr";
 import {firebaseConfigured} from "../lib/firebase";
-import {joinExperienceByCode,joinExperienceByPersonalCode,subscribeExperience,subscribeMyProgress,initializeProgress,completeJourneyMission,skipJourneyMission,reportContentRemote,saveMissionAnswer,subscribeMessages,translateExperienceRemote,subscribeLocationVotes,castLocationVote} from "../lib/morivoData";
+import {ensureUser,joinExperienceByCode,joinExperienceByPersonalCode,subscribeExperience,subscribeMyProgress,initializeProgress,completeJourneyMission,skipJourneyMission,reportContentRemote,saveMissionAnswer,subscribeMessages,translateExperienceRemote,subscribeLocationVotes,castLocationVote} from "../lib/morivoData";
 import {uploadMissionPhoto,subscribeMedia} from "../lib/mediaData";
 import {computeBadges} from "../lib/badges";
 import LinkifiedText from "./LinkifiedText";
@@ -30,6 +30,9 @@ import {unlockedPieces,gridIndexForPiece,pieceAtGridIndex} from "../lib/familyPu
 import {isMissionDayLocked,missionUnlockDate} from "../lib/experienceVisuals";
 import {tx,txf,routeLabels,missionLabelsFor} from "../lib/i18n";
 import {askConsent,consentGiven,rememberConsent} from "./ConsentDialog";
+import {askTerms,TermsCheckbox,TermsPoints} from "./TermsDialog";
+import {TERMS_VERSION,acceptedLocally,rememberAccepted} from "../lib/terms";
+import {auth} from "../lib/firebase";
 import {askReport} from "./ReportDialog";
 import {blockedUids,blockUid} from "../lib/blocks";
 import staysDomain from "../functions/stays";
@@ -110,14 +113,22 @@ export default function Participant({experience,setExperience,setView,setActiveI
  const [personalCode,setPersonalCode]=useState(portalCode||"");
  const [linkCopied,setLinkCopied]=useState(false);
  const [resolveAttempt,setResolveAttempt]=useState(0);
+ // The join form's required terms checkbox; hidden when this device already accepted this version.
+ const [termsChecked,setTermsChecked]=useState(false);
+ const termsDone=typeof window!=="undefined"&&acceptedLocally(auth?.currentUser?.uid);
  useEffect(()=>{
   if(!portalCode&&!deepLinkCode)return;
   if(!firebaseConfigured){setPortalError(p.needsFirebasePortal);setPortalResolving(false);return}
   let alive=true;
   setPortalResolving(true);setPortalError(null);
-  const resolve=portalCode?joinExperienceByPersonalCode(portalCode):joinExperienceByCode(deepLinkCode);
-  resolve.then(result=>{if(alive){setFamilyId(result.familyId||null);setFamilyName(result.familyName||"");if(!result.needsName)acceptIdentity(result)}})
-   .catch(e=>{if(alive)setPortalError(joinErrorText(e,lang))})
+  // Joining needs the terms and privacy policy accepted (once per device and version); the
+  // server records the acceptance with the join (functions/participantIdentity.js).
+  const resolve=ensureUser().then(u=>acceptedLocally(u?.uid)||askTerms({lang,dir})).then(ok=>{
+   if(!ok)throw Object.assign(new Error("terms"),{termsDeclined:true});
+   return portalCode?joinExperienceByPersonalCode(portalCode,TERMS_VERSION):joinExperienceByCode(deepLinkCode,"",TERMS_VERSION);
+  });
+  resolve.then(result=>{rememberAccepted(auth?.currentUser?.uid);if(alive){setFamilyId(result.familyId||null);setFamilyName(result.familyName||"");if(!result.needsName)acceptIdentity(result)}})
+   .catch(e=>{if(alive)setPortalError(e?.termsDeclined?tx(lang,"כדי להצטרף לחוויה צריך לאשר את תנאי השימוש ומדיניות הפרטיות.","To join the experience, please accept the terms of use and privacy policy."):joinErrorText(e,lang))})
    .finally(()=>{if(alive)setPortalResolving(false)});
   return ()=>{alive=false};
  },[portalCode,deepLinkCode,resolveAttempt]);
@@ -228,11 +239,13 @@ export default function Participant({experience,setExperience,setView,setActiveI
   if(joining)return;
   if(!name.trim())return showToast(p.enterNameFirst);
   if(!code.trim())return showToast(p.enterCodeFirst);
+  if(!termsDone&&!termsChecked){showToast(tx(lang,"כדי להצטרף יש לסמן שקראתם ואתם מאשרים את תנאי השימוש ומדיניות הפרטיות.","To join, tick that you have read and agree to the terms of use and privacy policy."));document.getElementById("join-terms")?.focus();return}
   setJoining(true);
   try{
    if(firebaseConfigured){
     const withTimeout=(promise)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(p.joinTimedOut)),20000))]);
-    const result=await withTimeout(joinExperienceByCode(code,name.trim()));
+    const result=await withTimeout(joinExperienceByCode(code,name.trim(),TERMS_VERSION));
+    rememberAccepted(auth?.currentUser?.uid);
     acceptIdentity(result);
    }else setUid("demo");
    setJoined(true);
@@ -579,7 +592,7 @@ export default function Participant({experience,setExperience,setView,setActiveI
  {viewingMission&&typeof document!=="undefined"&&createPortal(<div dir={dir} className="missionPopupOverlay" role="presentation" onClick={()=>setViewingMission(null)}><div className="missionPopupCard" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><button type="button" className="missionPopupClose" aria-label={tx(lang,"סגירה","Close")} onClick={()=>setViewingMission(null)}>×</button>{viewingMission.day?<div className="missionPopupBadge">{viewingMission.day}</div>:null}{popupMeta(viewingMission,lang)&&<div className="missionPopupMeta">{popupMeta(viewingMission,lang)}</div>}<div className="missionType">{missionLabelsFor(lang)[viewingMission.type]||viewingMission.type}</div><h3>{viewingMission.title}</h3><p><LinkifiedText text={viewingMission.text} destination={viewingMission.destination}/></p>{viewingMission.hotel&&<div className="journeyStopHotel">🏨 {viewingMission.hotel}</div>}{navUrl(viewingMission)&&<a className="journeyNavigateBtn" href={navUrl(viewingMission)} target="_blank" rel="noopener noreferrer">🧭 {p.navigate}</a>}<div className={"missionPopupStatus "+((prog.completedMissionIds||[]).includes(viewingMission.id)?"done":"locked")}>{(prog.completedMissionIds||[]).includes(viewingMission.id)?`✓ ${p.missionDoneHint}`:`🔒 ${p.missionLockedHint}`}</div></div></div>,document.body)}
  </BookingProvider>;
 
- const joinForm=<div className="participantJoin"><div className="participantJoinMark" aria-hidden="true"><span></span><span></span><span></span></div><div className="participantJoinEyebrow">MORIVO · EXPERIENCE</div><h2>{p.joinTitle}</h2>{familyName&&<p>{familyName}</p>}<p className="joinInstructions">{code?tx(lang,"הקוד כבר מוכן. כתבו את השם שיופיע למארגן ולחצו על הצטרפות.","Your code is ready. Enter the name the organizer should see, then join."):tx(lang,"קיבלתם קישור או קוד מהמארגן? הזינו שם וקוד כדי להתחיל. אין צורך ליצור חשבון.","Enter your name and the code from your organizer to get started. No account is needed.")}</p><label htmlFor="participant-name">{p.yourName}</label><input id="participant-name" autoComplete="name" value={name} placeholder={p.namePlaceholder} onChange={e=>setName(e.target.value)}/><label htmlFor="participant-code">{p.joinCode}</label><input id="participant-code" autoCapitalize="characters" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} onKeyDown={e=>e.key==="Enter"&&join()}/><div className="actions centerActions"><button className="primary" disabled={joining} onClick={join}>{joining?p.joining:p.joinBtn}</button><p className="legalConsent">{tx(lang,"בהצטרפות אתם מאשרים את:","By joining, you agree to:")} <a href={`/terms?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"תנאי השימוש","Terms of use")}</a> · <a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"מדיניות הפרטיות","Privacy policy")}</a></p></div></div>;
+ const joinForm=<div className="participantJoin"><div className="participantJoinMark" aria-hidden="true"><span></span><span></span><span></span></div><div className="participantJoinEyebrow">MORIVO · EXPERIENCE</div><h2>{p.joinTitle}</h2>{familyName&&<p>{familyName}</p>}<p className="joinInstructions">{code?tx(lang,"הקוד כבר מוכן. כתבו את השם שיופיע למארגן ולחצו על הצטרפות.","Your code is ready. Enter the name the organizer should see, then join."):tx(lang,"קיבלתם קישור או קוד מהמארגן? הזינו שם וקוד כדי להתחיל. אין צורך ליצור חשבון.","Enter your name and the code from your organizer to get started. No account is needed.")}</p><label htmlFor="participant-name">{p.yourName}</label><input id="participant-name" autoComplete="name" value={name} placeholder={p.namePlaceholder} onChange={e=>setName(e.target.value)}/><label htmlFor="participant-code">{p.joinCode}</label><input id="participant-code" autoCapitalize="characters" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} onKeyDown={e=>e.key==="Enter"&&join()}/>{!termsDone&&<div className="joinTerms"><TermsPoints lang={lang}/><TermsCheckbox lang={lang} checked={termsChecked} onChange={setTermsChecked} id="join-terms"/></div>}<div className="actions centerActions"><button className="primary" disabled={joining} onClick={join}>{joining?p.joining:p.joinBtn}</button></div></div>;
 
  const portalLangSwitch=<LangSwitcher country={country} selectLang={selectLang} label={tx(lang,"שינוי שפה","Change language")} className="portalLangSwitch"/>;
 

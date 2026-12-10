@@ -21,9 +21,10 @@ import WhatsNew from "../components/WhatsNew";
 import {installErrorReporter,setErrorContext} from "../lib/errorReporter";
 import {recoverStorePurchases} from "../lib/storePurchase";
 import {PAYMENTS_LIVE} from "../lib/plans";
+import {ensureTerms} from "../lib/terms";
 import { firebaseConfigured, auth } from "../lib/firebase";
 import { onIdTokenChanged } from "firebase/auth";
-import { ensureUser, subscribeExperiences, subscribeExperience, completeGoogleRedirect } from "../lib/morivoData";
+import {signOutUser, ensureUser, subscribeExperiences, subscribeExperience, completeGoogleRedirect } from "../lib/morivoData";
 import { listenForForegroundPush } from "../lib/push";
 import { installNativeBack } from "../lib/nativeBack";
 import { STRINGS, getDir, COUNTRY_FLAGS, detectInitialLang } from "../lib/i18n";
@@ -162,6 +163,15 @@ export default function Home(){
 
  const t=STRINGS[lang];
  const dir=getDir(lang);
+ // Every signed-in account must have accepted the current terms and privacy policy - a new
+ // Google/Apple account, an account from before this check, or everyone after the documents
+ // change. Declining signs out (lib/terms.js, functions/terms.js).
+ useEffect(()=>{
+   if(!user||user.isAnonymous)return;
+   let alive=true;
+   ensureTerms({lang,dir,context:"signin"}).then(ok=>{if(alive&&!ok)signOutUser()}).catch(()=>{});
+   return()=>{alive=false};
+ },[user?.uid,user?.isAnonymous]);
  // After view, experience and lang are declared (a hook above them would read them too early).
  useEffect(()=>{setErrorContext(()=>({view,experienceId:experience?.id,lang}))},[view,experience?.id,lang]);
  const props={onManageFamily,experience,setExperience,setView,user,isMaster,experiences,setExperiences,activeId,setActiveId,openExperience,startAICreate,deepLinkCode,lang,setLang,country,selectLang,t,dir};
