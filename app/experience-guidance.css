@@ -409,10 +409,26 @@ html[data-a11y-read] main,html[data-a11y-read] .portalCard{cursor:help}
 .upgradeTopFloat .upgradeTopBtn{box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 0 3px rgba(255,211,107,.35)}
 @keyframes upgradeSlide{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.upgradeTopFloat{animation:none}}
-@media(max-width:520px){.upgradeTopBtn small{display:none}}
+@media(max-width:520px){.upgradeTopBtn{padding:6px 12px;gap:6px}.upgradeTopBtn small{font-size:.72rem}}
 .upgradeDialog{display:flex;flex-direction:column;gap:10px}
 .upgradeDialogHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .upgradeDialogHead h3{margin:0}
 .upgradeDialogLead{margin:0;color:#4b5565}
 .upgradeDialog .planUpgradeOptions{border-color:#e3e8f0}
 .upgradeDialog .planUpgradeRow{background:#f4f6fa}
+/* Preview of the store payment sheet (PlanUpgrade, ?sample=1 only) */
+.previewBuyOverlay{align-items:end;z-index:5600}
+.previewBuySheet{width:min(460px,100%);background:#fff;color:#1a2233;border-radius:24px 24px 18px 18px;padding:18px 20px 22px;box-shadow:0 -20px 60px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px;text-align:start;animation:previewBuyUp .35s cubic-bezier(.2,1,.4,1)}
+@keyframes previewBuyUp{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+.previewBuyBadge{align-self:center;margin:0;font-size:12px;font-weight:800;color:#b35c00;background:#fff4e5;border-radius:999px;padding:3px 10px}
+.previewBuySheet h3{margin:0;font-size:18px;text-align:center}
+.previewBuyItem{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#f4f6fa}
+.previewBuyItem img{border-radius:12px}
+.previewBuyItem div{flex:1}
+.previewBuyItem small{display:block;color:#5b6475}
+.previewBuyItem strong{font-size:18px}
+.previewBuyNote{margin:0;font-size:13.5px;color:#5b6475}
+.previewBuyDone{align-self:center;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#e7f7ef;color:#167b50;font-size:34px;font-weight:900}
+.previewBuySheet>p{margin:0;text-align:center}
+.previewBuySheet>.primary{align-self:center;min-width:220px}
+.previewBuySheet>.primary,.previewBuySheet .consentActions button{min-height:46px;padding:10px 20px;border-radius:12px;font-weight:700}
