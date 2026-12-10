@@ -17,6 +17,7 @@ import Account from "../components/Account";
 import LangSwitcher from "../components/LangSwitcher";
 import ToastContainer from "../components/ToastContainer";
 import FeedbackButton from "../components/FeedbackButton";
+import AccessibilityMenu from "../components/AccessibilityMenu";
 import WhatsNew from "../components/WhatsNew";
 import StoreBadges from "../components/StoreBadges";
 import {installErrorReporter,setErrorContext} from "../lib/errorReporter";
@@ -189,15 +190,15 @@ export default function Home(){
  })[view],[view,experience,experiences,user,isMaster,activeId,lang,managedFamily]);
 
  if(view==="portal"){
-   return <><Participant {...props} portal chromeless portalCode={portalCode}/><FeedbackButton lang={lang} dir={dir} view="portal" experienceId={experience?.id} aboveNav/><ToastContainer dir={dir}/></>;
+   return <><Participant {...props} portal chromeless portalCode={portalCode}/><FeedbackButton lang={lang} dir={dir} view="portal" experienceId={experience?.id} aboveNav/><AccessibilityMenu lang={lang} dir={dir} aboveNav/><ToastContainer dir={dir}/></>;
  }
 
  if(view==="participant" && deepLinkCode){
-   return <><Participant {...props} chromeless/><FeedbackButton lang={lang} dir={dir} view="participant" experienceId={experience?.id} aboveNav/><ToastContainer dir={dir}/></>;
+   return <><Participant {...props} chromeless/><FeedbackButton lang={lang} dir={dir} view="participant" experienceId={experience?.id} aboveNav/><AccessibilityMenu lang={lang} dir={dir} aboveNav/><ToastContainer dir={dir}/></>;
  }
 
  if(view==="memoryPublic"){
-   return <div className="memoryPublicShell" dir={dir}><Memory {...props} publicView memoryId={memoryId}/><FeedbackButton lang={lang} dir={dir} view="memoryPublic"/><ToastContainer dir={dir}/></div>;
+   return <div className="memoryPublicShell" dir={dir}><Memory {...props} publicView memoryId={memoryId}/><FeedbackButton lang={lang} dir={dir} view="memoryPublic"/><AccessibilityMenu lang={lang} dir={dir}/><ToastContainer dir={dir}/></div>;
  }
 
  return <div className="appShell" dir={dir}>
@@ -213,7 +214,7 @@ export default function Home(){
      </div>
      {isMaster&&activeId&&experience.ownerUid!==user?.uid&&["studio","runtime","memory"].includes(view)&&<div className="masterContext"><span>{tx(lang,"מצב מאסטר · ניהול חוויה של משתמש אחר","Master mode · managing another user's experience")}</span><button onClick={()=>setView("master")}>{tx(lang,"כל החוויות","All experiences")}</button></div>}
      <div className="viewFade" key={view}><ScreenGuidance {...props} view={view}/>{(!["studio","runtime","memory"].includes(view)||experience.id)&&<BookingProvider experience={experience} familyId={view==="family"?managedFamily:null}>{Screen}</BookingProvider>}</div>
-     <FeedbackButton lang={lang} dir={dir} view={view} experienceId={experience?.id}/>
+     <FeedbackButton lang={lang} dir={dir} view={view} experienceId={experience?.id}/><AccessibilityMenu lang={lang} dir={dir}/>
      <WhatsNew lang={lang} dir={dir}/>
      <ToastContainer dir={dir}/>
    </main>

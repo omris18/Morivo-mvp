@@ -1,8 +1,8 @@
 "use client";
 import {useEffect,useState} from "react";
-import {PRIVACY,TERMS,DELETION,LEGAL_UPDATED} from "../lib/legalText";
+import {PRIVACY,TERMS,DELETION,ACCESSIBILITY,LEGAL_UPDATED} from "../lib/legalText";
 
-const DOCS={privacy:PRIVACY,terms:TERMS,"account-deletion":DELETION};
+const DOCS={privacy:PRIVACY,terms:TERMS,"account-deletion":DELETION,accessibility:ACCESSIBILITY};
 
 // The contact address is configured per deployment (Vercel env var), not hard-coded here.
 const CONTACT=process.env.NEXT_PUBLIC_CONTACT_EMAIL||"";
@@ -18,7 +18,7 @@ function pickLang(){
 // The document itself - also shown inside the app, in the terms reader (components/TermsDialog.js).
 export function LegalDocBody({kind,he}){
  const doc=(DOCS[kind]||PRIVACY)[he?"he":"en"];
- const date=(()=>{const [y,m,d]=LEGAL_UPDATED.split("-").map(Number);try{return new Date(y,m-1,d).toLocaleDateString(he?"he-IL":"en-GB",{day:"numeric",month:"long",year:"numeric"})}catch{return LEGAL_UPDATED}})();
+ const updated=doc.updated||LEGAL_UPDATED;const date=(()=>{const [y,m,d]=updated.split("-").map(Number);try{return new Date(y,m-1,d).toLocaleDateString(he?"he-IL":"en-GB",{day:"numeric",month:"long",year:"numeric"})}catch{return updated}})();
  return <>
    <h1>{doc.title}</h1>
    <p className="legalUpdated">{he?"עודכן לאחרונה: ":"Last updated: "}{date}</p>

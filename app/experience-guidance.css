@@ -350,3 +350,45 @@
 .puzzleFamilyChip.selected{background:#2aa3a9;border-color:#2aa3a9;color:#fff}
 .puzzleFamilyChip.selected>span{color:#fff}
 .puzzleFamilyNow{font-weight:700;margin:4px 0 8px}
+/* Accessibility menu (components/AccessibilityMenu.js): its button sits above the report button. */
+.a11yFab{position:fixed;z-index:1900;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(62px + env(safe-area-inset-bottom,0px));width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+.a11yFab svg{width:38px;height:38px}
+.a11yFab.active::after{content:"";position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#2fd27a;border:2px solid #fff}
+.a11yFab:focus-visible{outline:3px solid #1f5fbf;outline-offset:2px}
+.a11yFab.aboveNav{bottom:calc(134px + env(safe-area-inset-bottom,0px))}
+.a11yStopReading{position:fixed;z-index:1900;left:62px;bottom:calc(66px + env(safe-area-inset-bottom,0px));min-height:36px;padding:6px 12px;border-radius:999px;border:0;background:#1f5fbf;color:#fff;font-weight:700;cursor:pointer}
+.a11yStopReading.aboveNav{bottom:calc(138px + env(safe-area-inset-bottom,0px))}
+@media print{.a11yFab,.a11yStopReading{display:none}}
+.a11yOverlay{position:fixed;inset:0;z-index:5500;background:rgba(8,12,24,.45);display:flex;align-items:flex-end;justify-content:flex-start;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.a11yPanel{width:min(380px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;background:#fff;color:#14203a;border-radius:18px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px;font-size:15px;zoom:1}
+.a11yPanel header{display:flex;align-items:center;gap:10px}
+.a11yPanel h3{margin:0;flex:1;font-size:18px}
+.a11yClose{min-height:0;width:34px;height:34px;padding:0;border-radius:50%;border:0;background:#e9eef6;color:#14203a;font-size:1.3rem;cursor:pointer}
+.a11yTextSize{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:#f1f5fb}
+.a11yTextSize span{flex:1;font-weight:700}
+.a11yTextSize button{min-height:40px;min-width:48px;border-radius:10px;border:1.5px solid #1f5fbf;background:#fff;color:#1f5fbf;font-weight:800;font-size:16px;cursor:pointer}
+.a11yTextSize button:disabled{opacity:.4;cursor:default}
+.a11yTextSize b{min-width:48px;text-align:center}
+.a11yRead,.a11yGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.a11yRead button,.a11yGrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;padding:8px;border-radius:12px;border:1.5px solid #cfd8e6;background:#f8fafd;color:#14203a;font:inherit;font-size:13.5px;font-weight:600;text-align:center;cursor:pointer}
+.a11yRead button span,.a11yGrid button span{font-size:20px;font-weight:800}
+.a11yRead button.on,.a11yGrid button.on{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
+.a11yPanel footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.a11yPanel footer button{min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid #cfd8e6;background:#fff;color:#14203a;font-weight:700;cursor:pointer}
+.a11yPanel footer a{color:#1f5fbf;font-weight:700;text-decoration:underline}
+.a11yNote{color:#5b6475;font-size:12.5px}
+.a11yReading{outline:3px solid #ffb020!important;outline-offset:2px;background:rgba(255,176,32,.18)!important}
+/* The settings themselves. */
+html[data-a11y-text="1"] body{zoom:1.12}
+html[data-a11y-text="2"] body{zoom:1.25}
+html[data-a11y-text="3"] body{zoom:1.4}
+html[data-a11y-contrast]{filter:contrast(1.35) saturate(1.15)}
+html[data-a11y-grayscale]{filter:grayscale(1)}
+html[data-a11y-contrast][data-a11y-grayscale]{filter:grayscale(1) contrast(1.35)}
+html[data-a11y-links] a,html[data-a11y-links] button{text-decoration:underline!important;text-underline-offset:3px;outline:2px dashed #ffb020!important;outline-offset:1px}
+html[data-a11y-font] body,html[data-a11y-font] body *:not(svg):not(svg *){font-family:Arial,"Segoe UI","Noto Sans Hebrew",system-ui,sans-serif!important}
+html[data-a11y-spacing] body *{line-height:1.8!important;letter-spacing:.06em!important;word-spacing:.12em!important}
+html[data-a11y-motion] *,html[data-a11y-motion] *::before,html[data-a11y-motion] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-a11y-cursor],html[data-a11y-cursor] *{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><path d='M4 2l26 16-12 2 7 14-5 2-7-14-9 8z' fill='black' stroke='white' stroke-width='2'/></svg>") 4 2,auto!important}
+html[data-a11y-focus] :focus{outline:4px solid #ffb020!important;outline-offset:3px!important;box-shadow:0 0 0 7px rgba(31,95,191,.5)!important}
+html[data-a11y-read] main,html[data-a11y-read] .portalCard{cursor:help}
