@@ -1,0 +1,41 @@
+# Morivo website (marketing site) - where things stand
+
+The marketing website is worked on in its own conversation. This file is the starting point for
+that conversation: what exists, the decisions already made, and what is open.
+
+## Where it lives
+- Inside this Next.js project, under `/site` on the current Vercel address
+  (`https://morivo-mvp-l6ep.vercel.app/site`). Planned move: once the company and its domain
+  exist, the site goes to the main domain and the app to a subdomain (for example `app.`).
+- Pages: `app/site/page.js` (home), `morivo/` (product page with a sub-bar), `planner/`
+  (Morivo Planner - coming soon), `pricing/`, `contact/`, `media/` (videos and sample books -
+  coming soon).
+- Shared frame: `app/site/_components/SiteShell.js` - top product bar, language switch (Hebrew /
+  English), footer, accessibility menu, `Reveal` (scroll animations), `Soon` (inactive links),
+  `GetMorivo` (Google Play / App Store / browser tiles).
+- Texts: `lib/siteContent.js` (Hebrew and English). Styles: `app/site/site.css` (scoped under
+  `.siteRoot`).
+- Site components must stay out of `components/` subfolders (the translation test reads every
+  file in `components/`); keep them in `app/site/_components/`.
+
+## Decisions already made
+- Look: light, calm, big type, sticky translucent bar, sections that rise into view (inspired by
+  big product sites, with Morivo's own colors and images - not a copy of any site).
+- The numbers strip keeps the red-orange Morivo gradient. Its four numbers: 9 languages, 60
+  participants in one experience, 25 days in one trip, 8 pieces in every family puzzle.
+- Prices are never typed into the site: the pricing page reads `functions/plans.js` (`TIERS` and
+  `UPGRADES`), the same source the app charges from. `tests/sitePricing.test.mjs` enforces it.
+- Purchases happen in the apps only; the site explains that.
+- Contact form messages go to the master inbox as "Website message" (`functions/feedback.js`,
+  kind `contact`).
+- Store tiles: active automatically once `NEXT_PUBLIC_PLAY_STORE_URL` / `NEXT_PUBLIC_APP_STORE_URL`
+  are set in Vercel; swap in Apple's and Google's official badges then.
+- "What do we get at the end?" lists, as coming soon in Israel only: a 3D frame with the
+  illuminated family puzzle, NFC tags to join instantly by phone, and a printed memory book.
+
+## Open / next
+- Real photos and videos (screenshots of the app, a short demo video), sample books.
+- An "About" page, maybe testimonials once there are users.
+- Morivo Planner page content (being planned in a separate conversation).
+- SEO: per-page titles and descriptions, social sharing image, sitemap - once the domain is set.
+- Moving to the company domain.

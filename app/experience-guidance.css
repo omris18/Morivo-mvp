@@ -401,3 +401,18 @@ html[data-a11y-read] main,html[data-a11y-read] .portalCard{cursor:help}
 .planUpgradeRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.08)}
 .planUpgradeRow small{display:block;opacity:.8}
 .planUpgradeNote{opacity:.75}
+/* Upgrade button in the top bar, floating at the top while scrolling (components/PlanUpgrade.js) */
+.upgradeTopBtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 16px;border-radius:999px;border:0;cursor:pointer;font:inherit;font-weight:800;color:#1d1405;background:linear-gradient(135deg,#ffd36b,#ff9f1a);box-shadow:0 8px 22px rgba(255,159,26,.35);white-space:nowrap}
+.upgradeTopBtn small{font-weight:700;opacity:.75;font-size:.78rem}
+.upgradeTopBtn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.upgradeTopFloat{position:fixed;z-index:1950;top:max(10px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);animation:upgradeSlide .35s cubic-bezier(.2,1.2,.4,1)}
+.upgradeTopFloat .upgradeTopBtn{box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 0 3px rgba(255,211,107,.35)}
+@keyframes upgradeSlide{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.upgradeTopFloat{animation:none}}
+@media(max-width:520px){.upgradeTopBtn small{display:none}}
+.upgradeDialog{display:flex;flex-direction:column;gap:10px}
+.upgradeDialogHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.upgradeDialogHead h3{margin:0}
+.upgradeDialogLead{margin:0;color:#4b5565}
+.upgradeDialog .planUpgradeOptions{border-color:#e3e8f0}
+.upgradeDialog .planUpgradeRow{background:#f4f6fa}

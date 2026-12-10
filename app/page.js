@@ -18,6 +18,7 @@ import LangSwitcher from "../components/LangSwitcher";
 import ToastContainer from "../components/ToastContainer";
 import FeedbackButton from "../components/FeedbackButton";
 import AccessibilityMenu from "../components/AccessibilityMenu";
+import {UpgradeTopButton} from "../components/PlanUpgrade";
 import WhatsNew from "../components/WhatsNew";
 import StoreBadges from "../components/StoreBadges";
 import {installErrorReporter,setErrorContext} from "../lib/errorReporter";
@@ -208,6 +209,7 @@ export default function Home(){
        <div className="topBarRight">
          <LangSwitcher country={country} selectLang={selectLang} label={tx(lang,"שינוי שפה","Change language")}/>
          <Account user={user} t={t} isMaster={isMaster} lang={lang}/>
+         {["dashboard","studio","runtime","memory"].includes(view)&&<UpgradeTopButton experience={experience} lang={lang} dir={dir}/>}
        </div>
        <StoreBadges lang={lang}/>
        <FirebaseStatus t={t}/>
