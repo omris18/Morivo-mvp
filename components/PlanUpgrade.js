@@ -22,16 +22,48 @@ function useUpgradeOptions(experience) {
   return { current, options };
 }
 
+// Preview only (?sample=1, before payments): what buying looks like - a store-style confirmation,
+// then the result - without charging anyone or changing the experience.
+function PreviewPurchase({ lang, dir, upgrade, price, onClose }) {
+  const [step, setStep] = useState("confirm");
+  const store = typeof navigator !== "undefined" && /iPhone|iPad|Mac/i.test(navigator.userAgent) ? "App Store" : "Google Play";
+  return createPortal(<div className="consentOverlay previewBuyOverlay" dir={dir} role="presentation" onClick={() => step !== "paying" && onClose()}>
+    <div className="previewBuySheet" role="dialog" aria-modal="true" aria-labelledby="preview-buy-title" onClick={e => e.stopPropagation()}>
+      <p className="previewBuyBadge">{tx(lang, "תצוגה מקדימה · אין חיוב", "Preview · no charge")}</p>
+      {step === "done" ? <>
+        <div className="previewBuyDone" aria-hidden="true">✓</div>
+        <h3 id="preview-buy-title">{tx(lang, "החבילה שודרגה", "Package upgraded")}</h3>
+        <p>{txf(lang, "עכשיו עד {0} משתתפים. משתתפים חדשים יכולים להצטרף מיד, ומסך הניהול מתעדכן לבד.", "Now up to {0} participants. New people can join right away, and the management screen updates by itself.", upgrade.maxParticipants)}</p>
+        <button type="button" className="primary" onClick={onClose}>{tx(lang, "חזרה לניהול החוויה", "Back to managing the experience")}</button>
+      </> : <>
+        <h3 id="preview-buy-title">{txf(lang, "כך ייראה חלון התשלום של {0}", "This is how the {0} payment sheet will look", store)}</h3>
+        <div className="previewBuyItem">
+          <img src="/morivo-icon.svg" alt="" width="48" height="48"/>
+          <div><b>{txf(lang, "Morivo · שדרוג לעד {0} משתתפים", "Morivo · upgrade to up to {0} participants", upgrade.maxParticipants)}</b><small>{tx(lang, "רכישה חד-פעמית", "One-time purchase")}</small></div>
+          <strong>{price}</strong>
+        </div>
+        <p className="previewBuyNote">{tx(lang, "באפליקציה, החנות מבקשת כאן אישור (Face ID, טביעת אצבע או סיסמה). אחרי האישור Morivo בודקת את הרכישה ומעדכנת את מספר המקומות.", "In the app, the store asks for confirmation here (Face ID, fingerprint or password). After that, Morivo checks the purchase and updates the number of places.")}</p>
+        <div className="consentActions">
+          <button type="button" disabled={step === "paying"} onClick={onClose}>{tx(lang, "ביטול", "Cancel")}</button>
+          <button type="button" className="primary" disabled={step === "paying"} onClick={() => { setStep("paying"); setTimeout(() => setStep("done"), 1200); }}>{step === "paying" ? tx(lang, "מאשרים...", "Confirming...") : tx(lang, "אישור רכישה", "Confirm purchase")}</button>
+        </div>
+      </>}
+    </div>
+  </div>, document.body);
+}
+
 function UpgradeOptions({ experience, lang, current, options, onDone }) {
   const native = Capacitor.isNativePlatform();
   const [busy, setBusy] = useState(null);
+  const [previewing, setPreviewing] = useState(null);
+  const dir = typeof document !== "undefined" ? (document.querySelector("[dir]")?.getAttribute("dir") || "rtl") : "rtl";
   const [prices, setPrices] = useState({});
   useEffect(() => { if (native && PAYMENTS_LIVE) storePrices().then(setPrices); }, [native]);
   const sizeLabel = n => txf(lang, "עד {0} משתתפים", "Up to {0} participants", n);
   async function upgrade(u) {
     if (busy) return;
+    if (!PAYMENTS_LIVE) { setPreviewing(u); return; }
     if (!native) { showToast(tx(lang, "השדרוג מתבצע באפליקציית Morivo בטלפון. התחברו שם עם אותו חשבון.", "Upgrades are made in the Morivo app on your phone. Sign in there with the same account.")); return; }
-    if (!PAYMENTS_LIVE) { showToast(tx(lang, "התשלום יחובר בקרוב.", "Payment is being connected - coming soon.")); return; }
     setBusy(u.id);
     try {
       await buyUpgrade(experience.id, u);
@@ -47,6 +79,7 @@ function UpgradeOptions({ experience, lang, current, options, onDone }) {
       <div><b>{sizeLabel(u.maxParticipants)}</b><small>{txf(lang, "תוספת {0}", "Add {0}", prices[u.id] || formatPrice(u, lang))}</small></div>
       <button type="button" className="primary" disabled={!!busy} onClick={() => upgrade(u)}>{busy === u.id ? tx(lang, "רגע...", "One moment...") : tx(lang, "שדרוג", "Upgrade")}</button>
     </div>)}
+    {previewing && <PreviewPurchase lang={lang} dir={dir} upgrade={previewing} price={prices[previewing.id] || formatPrice(previewing, lang)} onClose={() => { setPreviewing(null); onDone?.(); }}/>}
     {!native && <small className="planUpgradeNote">{tx(lang, "השדרוג מתבצע באפליקציה בלבד, דרך App Store או Google Play.", "Upgrades are made in the app only, through the App Store or Google Play.")}</small>}
   </div>;
 }
@@ -85,7 +118,7 @@ export function UpgradeTopButton({ experience, lang, dir }) {
   if (!options.length) return null;
   const label = tx(lang, "שדרוג חבילה", "Upgrade package");
   const button = extra => <button type="button" className={"upgradeTopBtn " + extra} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-    <span aria-hidden="true">⬆️</span>{label}<small>{txf(lang, "עד {0}", "up to {0}", current.maxParticipants)} → {options[options.length - 1].maxParticipants}</small>
+    <span aria-hidden="true">⬆️</span>{label}<small>{txf(lang, "החבילה שלכם: עד {0}", "Yours: up to {0}", current.maxParticipants)}</small>
   </button>;
   return <>
     <span ref={anchor} className="upgradeTopAnchor">{button("inline")}</span>
