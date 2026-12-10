@@ -3,6 +3,11 @@
 The marketing website is worked on in its own conversation. This file is the starting point for
 that conversation: what exists, the decisions already made, and what is open.
 
+## How we work
+- The owner follows changes on the live site. After every website change is checked and committed,
+  merge it into `main` and push (Vercel deploys from `main`) - she asked for this as the standing
+  way of working, no need to ask each time.
+
 ## Where it lives
 - Inside this Next.js project, under `/site` on the current Vercel address
   (`https://morivo-mvp-l6ep.vercel.app/site`). Planned move: once the company and its domain
