@@ -5,6 +5,26 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { SITE } from "../../../lib/siteContent";
 import AccessibilityMenu from "../../../components/AccessibilityMenu";
+import { PlayIcon, AppleIcon, PLAY_URL, APPLE_URL } from "../../../components/StoreBadges";
+
+const GlobeIcon = () => <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M2.5 12h19M12 2.5c2.6 2.7 3.9 5.9 3.9 9.5s-1.3 6.8-3.9 9.5c-2.6-2.7-3.9-5.9-3.9-9.5s1.3-6.8 3.9-9.5z" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>;
+
+// Where to get Morivo: three tiles - Google Play, App Store and the browser. The store tiles stay
+// "coming soon" until NEXT_PUBLIC_PLAY_STORE_URL / NEXT_PUBLIC_APP_STORE_URL are set.
+export function GetMorivo() {
+  const { t } = useSite();
+  const d = t.download;
+  const href = { play: PLAY_URL, apple: APPLE_URL, web: "/" };
+  const icon = { play: <PlayIcon/>, apple: <AppleIcon/>, web: <GlobeIcon/> };
+  return <div className="siteGetTiles">
+    {d.tiles.map(([key, name, sub], i) => {
+      const body = <><span className={`siteGetIcon ${key}`}>{icon[key]}</span><b>{name}</b><span className="siteGetSub">{sub}</span><span className="siteGetAction">{href[key] ? d.open + " ›" : d.soon}</span></>;
+      return <Reveal key={key} delay={i * 110}>{href[key]
+        ? <a className="siteGetTile" href={href[key]} {...(key === "web" ? {} : { target: "_blank", rel: "noopener noreferrer" })}>{body}</a>
+        : <span className="siteGetTile disabled" aria-disabled="true">{body}</span>}</Reveal>;
+    })}
+  </div>;
+}
 
 const Ctx = createContext({ lang: "he", t: SITE.he });
 export const useSite = () => useContext(Ctx);
@@ -41,7 +61,7 @@ export default function SiteShell({ children, subnav = null }) {
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = SITE[lang].dir; }, [lang]);
   const t = SITE[lang];
   const switchLang = () => { const next = lang === "he" ? "en" : "he"; setLang(next); try { localStorage.setItem("morivo_lang", next); } catch {} };
-  const links = [["/site/morivo", t.nav.morivo], ["/site/planner", t.nav.planner], ["/site/morivo#how", t.nav.how], ["/site/media", t.nav.videos], ["/site/media#books", t.nav.books]];
+  const links = [["/site/morivo", t.nav.morivo], ["/site/planner", t.nav.planner], ["/site/morivo#how", t.nav.how], ["/site/pricing", t.nav.pricing], ["/site/media", t.nav.videos], ["/site/media#books", t.nav.books], ["/site/contact", t.nav.contact]];
   return <Ctx.Provider value={{ lang, t }}>
     <div className="siteRoot" dir={t.dir} lang={lang}>
       <a className="siteSkip" href="#site-main">{lang === "he" ? "דילוג לתוכן" : "Skip to content"}</a>
@@ -63,7 +83,7 @@ export default function SiteShell({ children, subnav = null }) {
       <footer className="siteFooter">
         <div className="siteFooterCols">
           <div><h4>{t.footer.products}</h4><Link href="/site/morivo">Morivo</Link><Link href="/site/planner">Morivo Planner</Link><a href="/">{t.nav.open}</a></div>
-          <div><h4>{t.footer.learn}</h4><Link href="/site/morivo#how">{t.nav.how}</Link><Link href="/site/media">{t.nav.videos}</Link><Link href="/site/media#books">{t.nav.books}</Link></div>
+          <div><h4>{t.footer.learn}</h4><Link href="/site/morivo#how">{t.nav.how}</Link><Link href="/site/pricing">{t.nav.pricing}</Link><Link href="/site/contact">{t.nav.contact}</Link><Link href="/site/media">{t.nav.videos}</Link><Link href="/site/media#books">{t.nav.books}</Link></div>
           <div><h4>{t.footer.legal}</h4><a href={`/privacy?lang=${lang}`}>{t.footer.privacy}</a><a href={`/terms?lang=${lang}`}>{t.footer.terms}</a><a href={`/accessibility?lang=${lang}`}>{t.footer.accessibility}</a><a href={`/account-deletion?lang=${lang}`}>{t.footer.deletion}</a></div>
         </div>
         <p className="siteCopy">© {new Date().getFullYear()} Morivo. {t.footer.rights}</p>

@@ -53,6 +53,13 @@ const user = { uid: 'u1', token: {} };
   for (let i = 0; i < 8; i++) await submit({ auth: user, data: { text: 'report ' + i } });
   await assert.rejects(submit({ auth: user, data: { text: 'one too many' } }), e => e.code === 'resource-exhausted');
 
+  // The website's contact form: always needs an email to answer, kept even without wantsReply.
+  const other = { uid: 'site-visitor', token: {} };
+  await assert.rejects(submit({ auth: other, data: { kind: 'contact', text: 'Hello there' } }), e => e.code === 'invalid-argument');
+  await submit({ auth: other, data: { kind: 'contact', text: '[General] Dana\n\nHello there', contact: 'dana@example.com' } });
+  const msg = [...docs.values()].find(d => d.kind === 'contact');
+  assert.equal(msg.contact, 'dana@example.com');
+
   // Errors: one document per distinct error and version, counted.
   assert.deepEqual(await report({ data: { message: 'x' } }), { ok: false });
   for (let i = 0; i < 3; i++) await report({ auth: user, data: { message: 'TypeError: a is undefined', stack: 'at f', context: { appVersion: '1.22.0', platform: 'web', view: 'runtime' } } });

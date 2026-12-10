@@ -21,7 +21,8 @@ const MAX_PARTICIPANTS = 60;
 // Play in-app purchase - the website does not sell). Priced so the smallest tier leaves about
 // 40 ILS after Israeli VAT (18%) and the store's 15%: price / 1.18 * 0.85 (store/STORE_GUIDE_HE.md).
 // The store products (productId) must be created with the same prices in App Store Connect and
-// Play Console.
+// Play Console. The website's pricing page (app/site/pricing) shows these same TIERS - never type
+// prices into the site (tests/sitePricing.test.mjs checks it).
 const TIERS = [
   { id: "small", maxParticipants: 6, priceIls: 55.9, productId: "com.morivo.app.experience.small" },
   { id: "medium", maxParticipants: 15, priceIls: 112.9, productId: "com.morivo.app.experience.medium" },

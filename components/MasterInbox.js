@@ -55,7 +55,7 @@ export default function MasterInbox({ lang }) {
       {!feedback.length && <li className="empty">{data ? tx(lang, "אין דיווחים פתוחים.", "No open reports.") : tx(lang, "טוענים…", "Loading…")}</li>}
       {feedback.map(f => <li key={f.id} className={f.status === "resolved" ? "handled" : ""}>
         <div>
-          <b>{f.kind === "idea" ? "💡 " + tx(lang, "הצעה", "Idea") : "⚠ " + tx(lang, "תקלה", "Problem")}</b>
+          <b>{f.kind === "contact" ? "📨 " + tx(lang, "פנייה מהאתר", "Website message") : f.kind === "idea" ? "💡 " + tx(lang, "הצעה", "Idea") : "⚠ " + tx(lang, "תקלה", "Problem")}</b>
           <small>{when(f.createdAt, lang)} · {f.context?.view || "—"} · v{f.context?.appVersion || "?"} · {f.context?.platform}{f.context?.screen ? " · " + f.context.screen : ""}</small>
           <p dir="auto">{f.text}</p>
           {f.contact && <small>✉️ <a href={"mailto:" + f.contact}>{f.contact}</a></small>}

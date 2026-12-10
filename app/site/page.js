@@ -2,8 +2,7 @@
 // Website home (/site): hero with a phone and floating cards, the two products, features that
 // rise into view, numbers, who it's for, videos and sample books (coming soon), and download.
 import Link from "next/link";
-import SiteShell, { Reveal, Soon, useSite } from "./_components/SiteShell";
-import StoreBadges from "../../components/StoreBadges";
+import SiteShell, { GetMorivo, Reveal, Soon, useSite } from "./_components/SiteShell";
 
 function Phone() {
   const { t } = useSite();
@@ -65,7 +64,7 @@ function Home() {
     <section className="siteDownload">
       <Reveal as="h2">{t.download.title}</Reveal>
       <Reveal as="p" className="siteLead">{t.download.sub}</Reveal>
-      <Reveal className="siteDownloadRow"><a className="siteBtn primary" href="/">{t.download.web}</a><StoreBadges lang={lang}/></Reveal>
+      <GetMorivo/>
     </section>
   </>;
 }

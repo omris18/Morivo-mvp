@@ -14,7 +14,8 @@ const { isMasterToken } = require("./masterAccess");
 //   (experiences created, samples, published, paid, participants).
 // None of these collections is open to the browser (firestore.rules has no rule for them, so
 // everything is refused); the functions write and read them with the admin SDK.
-const KINDS = ["bug", "idea", "other"];
+// "contact": a message from the website's contact page (app/site/contact) - always with an email to answer.
+const KINDS = ["bug", "idea", "other", "contact"];
 const MAX_FEEDBACK_PER_DAY = 10;
 const MAX_ERRORS_PER_DAY = 40;
 const MAX_IMAGE_BYTES = 1_500_000;
@@ -61,7 +62,8 @@ function submitFeedbackHandler(admin) {
     const text = str(d.text, 2000);
     if (text.length < 3) throw new HttpsError("invalid-argument", "Please describe what happened.");
     const kind = KINDS.includes(d.kind) ? d.kind : "bug";
-    const contact = d.wantsReply ? str(d.contact, 120) : "";
+    const contact = d.wantsReply || kind === "contact" ? str(d.contact, 120) : "";
+    if (kind === "contact" && !/^\S+@\S+\.\S+$/.test(contact)) throw new HttpsError("invalid-argument", "An email address is needed to answer you.");
     const image = parseImage(d.image);
     const db = admin.firestore();
     if (!(await underDailyCap(db, "feedback", request.auth.uid, MAX_FEEDBACK_PER_DAY))) throw new HttpsError("resource-exhausted", "Too many reports today.");
