@@ -254,3 +254,12 @@ a.siteGetTile:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(30,20
 .siteFaqList .siteSoonTag{display:inline-block;margin-inline-start:6px;font-size:12px;font-weight:700;color:var(--brand3);background:#fff4ea;border-radius:999px;padding:2px 8px;vertical-align:middle}
 .siteFaqSub{font-weight:700;margin:16px 0 0;color:var(--ink)}
 .siteFaq details .siteFaqSub{color:var(--ink);font-size:16px}
+/* Upgrades on the pricing page */
+.siteUpgrades{max-width:1000px;margin:0 auto;padding:30px 16px 10px;text-align:center}
+.siteUpgrades h2{font-size:clamp(26px,3.6vw,38px)}
+.siteUpgradeGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.siteUpgrade{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.siteUpgrade span{color:var(--muted);font-size:15px}
+.siteUpgrade b{font-size:22px}
+@media(max-width:700px){.siteUpgradeGrid{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.siteUpgradeGrid{grid-template-columns:1fr}}

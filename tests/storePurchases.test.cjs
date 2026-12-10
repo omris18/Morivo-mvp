@@ -22,7 +22,7 @@ function jws(payload, { x5c = chain.x5c, alg = 'ES256' } = {}) {
 const docs = new Map();
 const ref = path => ({ path, get: async () => ({ exists: docs.has(path), data: () => docs.get(path) }) });
 const db = { doc: ref, runTransaction: async fn => fn({ get: r => r.get(), set: (r, d) => docs.set(r.path, { ...(docs.get(r.path) || {}), ...d }) }) };
-const admin = { firestore: () => db }; admin.firestore.FieldValue = { serverTimestamp: () => 'now' };
+const admin = { firestore: () => db }; admin.firestore.FieldValue = { serverTimestamp: () => 'now', arrayUnion: (...v) => v };
 const owner = { uid: 'owner', token: {} };
 docs.set('experiences/e1', { ownerUid: 'owner', adultsCount: 2, childrenCount: 2 });
 docs.set('experiences/e2', { ownerUid: 'owner', adultsCount: 10 });
@@ -78,5 +78,20 @@ const ios = (extra = {}) => jws({ bundleId: 'com.morivo.app', productId: 'com.mo
   const okG = await g(play(res(200, { purchaseState: 0, obfuscatedExternalAccountId: account })));
   assert.equal(okG.environment, 'production'); assert.equal(docs.get('experiences/e3').paymentProvider, 'google_play');
   await assert.rejects(g(play(res(503, {}))), e => e.code === 'already-exists' || e.code === 'unavailable');
-  console.log('storePurchases: off by default; Apple chain, markers, signature, product, account and refunds; Google Play lookup; tier covers the group; one purchase per experience');
+  // Upgrade: e1 was paid for 6 places; more people join - moving to 15 costs only the difference.
+  const up = extra => ios({ productId: 'com.morivo.app.upgrade.small_medium', transactionId: '3000001', ...extra });
+  await assert.rejects(on({ auth: owner, data: { experienceId: 'e1', upgradeId: 'medium_large', platform: 'ios', jws: ios({ productId: 'com.morivo.app.upgrade.medium_large', transactionId: '3000009' }) } }), e => e.code === 'failed-precondition');
+  await assert.rejects(on({ auth: owner, data: { experienceId: 'e1', upgradeId: 'small_medium', platform: 'ios', jws: ios({ transactionId: '3000008' }) } }), e => e.code === 'permission-denied'); // a size product isn't an upgrade
+  const upOk = await on({ auth: owner, data: { experienceId: 'e1', upgradeId: 'small_medium', platform: 'ios', jws: up() } });
+  assert.equal(upOk.maxParticipants, 15); assert.equal(upOk.upgradeId, 'small_medium');
+  let e1u = docs.get('experiences/e1');
+  assert.equal(e1u.paidMaxParticipants, 15); assert.equal(e1u.paidAmount, 5590 + 5700);
+  // Sent again: nothing is added twice; and the size is now medium, so small_medium no longer applies elsewhere.
+  await on({ auth: owner, data: { experienceId: 'e1', upgradeId: 'small_medium', platform: 'ios', jws: up() } });
+  assert.equal(docs.get('experiences/e1').paidAmount, 5590 + 5700);
+  await assert.rejects(on({ auth: owner, data: { experienceId: 'e1', upgradeId: 'small_medium', platform: 'ios', jws: up({ transactionId: '3000002' }) } }), e => e.code === 'failed-precondition');
+  // Upgrades are for paid experiences only.
+  docs.set('experiences/e9', { ownerUid: 'owner', adultsCount: 2 });
+  await assert.rejects(on({ auth: owner, data: { experienceId: 'e9', upgradeId: 'small_medium', platform: 'ios', jws: up({ transactionId: '3000003' }) } }), e => e.code === 'failed-precondition');
+  console.log('storePurchases: off by default; Apple chain, markers, signature, product, account and refunds; Google Play lookup; tier covers the group; one purchase per experience; upgrades for the difference only');
 })().catch(e => { console.error(e); process.exitCode = 1; });

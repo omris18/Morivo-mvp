@@ -37,4 +37,15 @@ assert.strictEqual(plans.seatsTaken({ seatsUsed: 5 }, 3, 1), 4); // removed part
 assert.strictEqual(plans.seatsTaken({}, 4, 0), 4);
 // The smallest tier leaves about 40 ILS after Israeli VAT (18%) and the store's 15%.
 assert.ok(Math.abs(plans.TIERS[0].priceIls / 1.18 * 0.85 - 40) < 0.5);
-console.log("plans: tiers, sample lock, sample trimming and paid places");
+// Upgrades cost the difference between the sizes, one product per pair, only to bigger sizes.
+assert.equal(plans.UPGRADES.length, 6);
+for (const u of plans.UPGRADES) {
+  const from = plans.TIERS.find(t => t.id === u.from), to = plans.TIERS.find(t => t.id === u.to);
+  assert.ok(to.maxParticipants > from.maxParticipants);
+  assert.equal(u.priceIls, Math.round((to.priceIls - from.priceIls) * 100) / 100);
+  assert.equal(u.productId, `com.morivo.app.upgrade.${u.from}_${u.to}`);
+}
+assert.deepEqual(plans.upgradesFrom({ paid: true, paidMaxParticipants: 15 }).map(u => u.to), ["large", "xl"]);
+assert.deepEqual(plans.upgradesFrom({ paid: true, paidMaxParticipants: 60 }), []);
+assert.deepEqual(plans.upgradesFrom({ paid: false }), []);
+console.log("plans: tiers, sample lock, sample trimming, paid places and upgrades for the difference");

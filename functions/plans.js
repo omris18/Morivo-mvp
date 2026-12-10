@@ -83,4 +83,26 @@ function samplePlan(plan) {
   return (Array.isArray(plan) ? plan : []).slice(0, SAMPLE_MISSION_LIMIT);
 }
 
-module.exports = { SAMPLE_MISSION_LIMIT, MAX_TRIP_DAYS, MAX_PARTICIPANTS, TIERS, participantsOf, tierFor, participantLimit, seatsTaken, isLockedSample, sampleFlow, samplePlan };
+// Upgrading a paid experience to a bigger size when more people join: the organizer pays only
+// the difference between the two sizes. The stores sell fixed prices, so every pair is its own
+// consumable product (create them in App Store Connect and Play Console with these ids and prices,
+// store/STORE_GUIDE_HE.md). Bought in the apps only, like the sizes themselves.
+const round2 = n => Math.round(n * 100) / 100;
+const UPGRADES = TIERS.flatMap((from, i) => TIERS.slice(i + 1).map(to => ({
+  id: `${from.id}_${to.id}`, from: from.id, to: to.id, maxParticipants: to.maxParticipants,
+  priceIls: round2(to.priceIls - from.priceIls), productId: `com.morivo.app.upgrade.${from.id}_${to.id}`,
+})));
+
+// The size an experience was paid for (paidMaxParticipants), or null if it isn't paid.
+function paidTier(exp) {
+  if (!exp?.paid) return null;
+  const max = Number(exp.paidMaxParticipants);
+  return TIERS.find(t => t.maxParticipants === max) || (Number.isFinite(max) && max > 0 ? null : tierFor(exp));
+}
+// The bigger sizes a paid experience can move up to, each priced at the difference.
+function upgradesFrom(exp) {
+  const cur = paidTier(exp);
+  return cur ? UPGRADES.filter(u => u.from === cur.id) : [];
+}
+
+module.exports = { SAMPLE_MISSION_LIMIT, MAX_TRIP_DAYS, MAX_PARTICIPANTS, TIERS, UPGRADES, participantsOf, tierFor, paidTier, upgradesFrom, participantLimit, seatsTaken, isLockedSample, sampleFlow, samplePlan };

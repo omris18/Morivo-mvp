@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 const page = fs.readFileSync("app/site/pricing/page.js", "utf8");
-assert.match(page, /import \{ TIERS, formatPrice \} from "..\/..\/..\/lib\/plans"/);
+assert.match(page, /import \{ TIERS, UPGRADES, formatPrice \} from "..\/..\/..\/lib\/plans"/);
+assert.match(page, /UPGRADES\.map/);
 assert.match(page, /TIERS\.map/);
 const content = fs.readFileSync("lib/siteContent.js", "utf8") + page;
 assert.doesNotMatch(content, /\d+(\.\d+)?\s*₪|₪\s*\d|\d+\.\d0\b/, "a price typed into the site");

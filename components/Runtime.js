@@ -18,6 +18,7 @@ import {subscribeMedia,editMemoryPhoto} from "../lib/mediaData";
 import {writeNfcTag,nfcWriteSupported} from "../lib/nfc";
 import {tx,txf,missionLabelsFor,getDir} from "../lib/i18n";
 import {participantLimit,seatsTaken} from "../lib/plans";
+import PlanUpgrade from "./PlanUpgrade";
 import {publicBaseUrl} from "../lib/publicUrl";
 import BookingLink from "./BookingLink";
 import {safeHref} from "../lib/safeUrl";
@@ -334,6 +335,7 @@ export default function Runtime({experience,setExperience,setView,t,user,lang,is
   <div className="tag">{r.roster} ({roster.length})</div>
   <p className="rosterHint">{tx(lang,"לכל משתתף קישור אישי קבוע. גם מצטרפים דרך הקישור הכללי מופיעים כאן אוטומטית. העתיקו את הקישור או צרבו אותו על תג NFC — הוא מחזיר לאותו משתתף ולאותה התקדמות. אפשר גם להכין הזמנות מראש לפי שם.","Every participant has a permanent personal link. People joining through the shared link appear here automatically. Copy or write their link to an NFC tag to resume the same journey. You can also prepare invitations by name.")}</p>
   <p className="seatsLine">{txf(lang,"{0} מתוך {1} מקומות בשימוש","{0} of {1} places in use",seatsTaken(experience,people.length,roster.filter(c=>!c.participantId).length),participantLimit(experience))}</p>
+  <PlanUpgrade experience={experience} lang={lang} full={seatsTaken(experience,people.length,roster.filter(c=>!c.participantId).length)>=participantLimit(experience)}/>
   {!experience.families?.length&&<div className="reviseBar"><input placeholder={r.rosterNamePlaceholder} value={rosterName} onChange={e=>setRosterName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addRoster()} disabled={addingRoster}/><button disabled={addingRoster||!rosterName.trim()} onClick={addRoster}>{addingRoster?r.saving:r.rosterAdd}</button></div>}
   {roster.length>0&&<div className="rosterList">{roster.map(entry=>
    <div className="rosterRow" key={entry.code}>

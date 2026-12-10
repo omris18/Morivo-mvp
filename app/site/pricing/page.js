@@ -3,7 +3,7 @@
 // charges by - so the site and the app can never show two different prices. Never type a price
 // here (tests/sitePricing.test.mjs).
 import SiteShell, { Reveal, useSite } from "../_components/SiteShell";
-import { TIERS, formatPrice } from "../../../lib/plans";
+import { TIERS, UPGRADES, formatPrice } from "../../../lib/plans";
 
 function Pricing() {
   const { t, lang } = useSite();
@@ -23,6 +23,13 @@ function Pricing() {
         <div className="sitePrice">{formatPrice(tier, lang)}</div>
         <small>{p.per}</small>
       </Reveal>)}
+    </section>
+    <section className="siteUpgrades">
+      <Reveal as="h2">{p.upgradeTitle}</Reveal>
+      <Reveal as="p" className="siteLead">{p.upgradeSub}</Reveal>
+      <div className="siteUpgradeGrid">{UPGRADES.map((u, i) => { const from = TIERS.find(t => t.id === u.from); return <Reveal key={u.id} delay={i * 60} className="siteUpgrade">
+        <span>{p.from.replace("{0}", from.maxParticipants).replace("{1}", u.maxParticipants)}</span><b>{p.add.replace("{0}", formatPrice(u, lang))}</b>
+      </Reveal>; })}</div>
     </section>
     <section className="siteIncluded">
       <Reveal as="h2">{p.included}</Reveal>

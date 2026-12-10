@@ -343,6 +343,13 @@
    גובה 30% ולא 15%.
 2. **גוגל:** ב-Play Console להגדיר **Payments profile** (פרטי בנק), ואז **Monetize → Products →
    In-app products** ליצור את אותם 4 מוצרים. ולוודא שהעמלה המופחתת (15%) פעילה בחשבון.
+   **מוצרי שדרוג (בשתי החנויות):** עוד 6 מוצרים מסוג Consumable, לשדרוג חבילה כשהקבוצה גדלה. המחיר
+   הוא ההפרש בין הגדלים בלבד (מחושב ב-`functions/plans.js`, `UPGRADES`):
+   `com.morivo.app.upgrade.small_medium` 57 ₪ · `com.morivo.app.upgrade.small_large` 149 ₪ ·
+   `com.morivo.app.upgrade.small_xl` 284 ₪ · `com.morivo.app.upgrade.medium_large` 92 ₪ ·
+   `com.morivo.app.upgrade.medium_xl` 227 ₪ · `com.morivo.app.upgrade.large_xl` 135 ₪.
+   אם בחנות אין בדיוק את הסכום, בוחרים את מדרגת המחיר הקרובה ומעדכנים את Claude, כדי שהמחיר באפליקציה
+   ובאתר יתאים.
 3. **גוגל - הרשאה לשרת לבדוק רכישות:** ב-Google Cloud של הפרויקט `morivo-mvp` להפעיל את
    **Google Play Android Developer API**. ואז ב-Play Console → **Users and permissions** → **Invite
    new users** להזמין את חשבון השירות של השרת (`<מספר הפרויקט>-compute@developer.gserviceaccount.com`,

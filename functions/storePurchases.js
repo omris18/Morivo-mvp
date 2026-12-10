@@ -80,20 +80,27 @@ function handler(admin, { enabled = false, fetchImpl, tokenImpl, now, appleRootF
     if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
     const d = request.data || {};
     const eid = typeof d.experienceId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(d.experienceId) ? d.experienceId : null;
-    const tier = plans.TIERS.find(t => t.id === d.tierId);
-    if (!eid || !tier || !["ios", "android"].includes(d.platform)) throw new HttpsError("invalid-argument", "Invalid purchase.");
+    // Either a size (tierId) for an unpaid experience, or an upgrade (upgradeId) of a paid one to a
+    // bigger size, priced at the difference (plans.UPGRADES).
+    const upgrade = d.upgradeId ? plans.UPGRADES.find(u => u.id === d.upgradeId) : null;
+    const tier = upgrade ? plans.TIERS.find(t => t.id === upgrade.to) : plans.TIERS.find(t => t.id === d.tierId);
+    const productId = upgrade ? upgrade.productId : tier?.productId;
+    if (!eid || !tier || (d.upgradeId && !upgrade) || !["ios", "android"].includes(d.platform)) throw new HttpsError("invalid-argument", "Invalid purchase.");
     const db = admin.firestore(), expRef = db.doc(`experiences/${eid}`);
     const exp = (await expRef.get()).data();
     if (!exp) throw new HttpsError("not-found", "Experience not found.");
     if (!canManageExperience(request.auth, exp)) throw new HttpsError("permission-denied", "Only the organizer can pay for this experience.");
-    // A bigger tier than needed is fine; a smaller one would not cover the group.
-    if (tier.maxParticipants < plans.tierFor(exp).maxParticipants) throw new HttpsError("failed-precondition", "This size does not cover the group.");
+    // A bigger tier than needed is fine; a smaller one would not cover the group. An upgrade must
+    // start from the size actually paid for.
+    // (Checked in the transaction below, so sending an applied upgrade again stays harmless.)
+    if (upgrade) { if (!exp.paid) throw new HttpsError("failed-precondition", "This upgrade doesn't match the size paid for."); }
+    else if (tier.maxParticipants < plans.tierFor(exp).maxParticipants) throw new HttpsError("failed-precondition", "This size does not cover the group.");
     const account = accountToken(request.auth.uid);
 
     let transactionId, environment;
     if (d.platform === "ios") {
       const p = verifyAppleJws(d.jws, { now: now ? now() : new Date(), rootFingerprint: appleRootFingerprint });
-      if (p.bundleId !== BUNDLE_ID || p.productId !== tier.productId) throw new HttpsError("permission-denied", "This purchase is for something else.");
+      if (p.bundleId !== BUNDLE_ID || p.productId !== productId) throw new HttpsError("permission-denied", "This purchase is for something else.");
       if (p.appAccountToken && String(p.appAccountToken).toLowerCase() !== account) throw new HttpsError("permission-denied", "This purchase belongs to another account.");
       if (p.revocationDate) throw new HttpsError("permission-denied", "This purchase was refunded.");
       transactionId = String(p.transactionId || "");
@@ -101,7 +108,7 @@ function handler(admin, { enabled = false, fetchImpl, tokenImpl, now, appleRootF
     } else {
       const token = String(d.purchaseToken || "");
       if (!token || token.length > 4096) throw new HttpsError("invalid-argument", "Invalid purchase.");
-      const g = await verifyGooglePurchase({ productId: tier.productId, purchaseToken: token, fetchImpl: fetchImpl || fetch, tokenImpl: tokenImpl || googleToken });
+      const g = await verifyGooglePurchase({ productId, purchaseToken: token, fetchImpl: fetchImpl || fetch, tokenImpl: tokenImpl || googleToken });
       if (Number(g.purchaseState) !== 0) throw new HttpsError("failed-precondition", "The purchase is not complete yet.");
       if (g.obfuscatedExternalAccountId && g.obfuscatedExternalAccountId !== account) throw new HttpsError("permission-denied", "This purchase belongs to another account.");
       transactionId = token;
@@ -116,14 +123,27 @@ function handler(admin, { enabled = false, fetchImpl, tokenImpl, now, appleRootF
     await db.runTransaction(async tx => {
       const used = (await tx.get(purchaseRef)).data();
       if (used && used.experienceId !== eid) throw new HttpsError("already-exists", "This purchase was already used for another experience.");
+      const current = (await tx.get(expRef)).data() || {};
       const ts = admin.firestore.FieldValue.serverTimestamp();
-      tx.set(purchaseRef, { experienceId: eid, uid: request.auth.uid, platform: d.platform, productId: tier.productId, tierId: tier.id, environment, ...(used ? {} : { createdAt: ts }) }, { merge: true });
+      tx.set(purchaseRef, { experienceId: eid, uid: request.auth.uid, platform: d.platform, productId, tierId: tier.id, ...(upgrade ? { upgradeId: upgrade.id } : {}), environment, ...(used ? {} : { createdAt: ts }) }, { merge: true });
+      if (used) return; // already applied
+      if (upgrade) {
+        // Checked again inside the transaction: two upgrades at once can't both apply.
+        if (plans.paidTier(current)?.id !== upgrade.from) throw new HttpsError("failed-precondition", "This upgrade doesn't match the size paid for.");
+        tx.set(expRef, {
+          paidMaxParticipants: tier.maxParticipants,
+          paidAmount: (Number(current.paidAmount) || Math.round(plans.TIERS.find(t => t.id === upgrade.from).priceIls * 100)) + Math.round(upgrade.priceIls * 100),
+          paymentUpgrades: admin.firestore.FieldValue.arrayUnion({ upgradeId: upgrade.id, key, environment }),
+          upgradedAt: ts, ...(environment === "sandbox" ? { paidInSandbox: true } : {}),
+        }, { merge: true });
+        return;
+      }
       tx.set(expRef, {
         paid: true, paidAt: ts, paidAmount: Math.round(tier.priceIls * 100), paymentProvider: d.platform === "ios" ? "app_store" : "google_play",
         paymentSessionId: key, paidMaxParticipants: tier.maxParticipants, ...(environment === "sandbox" ? { paidInSandbox: true } : {}),
       }, { merge: true });
     });
-    return { ok: true, tierId: tier.id, maxParticipants: tier.maxParticipants, environment };
+    return { ok: true, tierId: tier.id, maxParticipants: tier.maxParticipants, environment, ...(upgrade ? { upgradeId: upgrade.id } : {}) };
   };
 }
 
