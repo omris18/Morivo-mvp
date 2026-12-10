@@ -22,6 +22,9 @@ function acceptanceData(request, { context, experienceId }, now) {
     provider: request.auth?.token?.firebase?.sign_in_provider || null,
     ip: String(raw.ip || header("x-forwarded-for").split(",")[0] || "").trim().slice(0, 64) || null,
     userAgent: String(header("user-agent")).slice(0, 300) || null,
+    // The app lets the checkbox be ticked only after both documents were opened in it, read to
+    // the end and confirmed at their bottom (components/TermsDialog.js).
+    readDocuments: request.data?.termsRead === true,
   };
 }
 

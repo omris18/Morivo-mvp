@@ -26,10 +26,21 @@ const errorsOf = page => {
   return list;
 };
 const nav = (page, i) => page.locator(".sidebar nav button").nth(i).click();
+// Both documents must be opened, read to the end and confirmed before the checkbox unlocks.
+const readTermsDocs = async (page, scope) => {
+  for (const kind of ["terms", "privacy"]) {
+    const btn = scope.locator(`.termsDocBtn[data-doc="${kind}"]:not(.read)`);
+    if (!(await btn.count())) continue;
+    await btn.click();
+    await page.locator(".legalReaderConfirm button").click();
+    await page.locator(".legalReaderOverlay").waitFor({ state: "detached", timeout: 5000 });
+  }
+};
 // The terms and privacy checkbox (components/TermsDialog.js): tick it and confirm when asked.
 const acceptTerms = async (page, timeout = 8000) => {
   const dialog = page.locator(".termsDialog");
   if (!(await dialog.waitFor({ state: "visible", timeout }).then(() => true).catch(() => false))) return false;
+  await readTermsDocs(page, dialog);
   await dialog.locator("input[type=checkbox]").check();
   await dialog.locator("button.primary").click();
   await dialog.waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
@@ -127,7 +138,7 @@ try {
       await phone.screenshot({ path: `${out}/05-join.png` });
       await name.fill("Noa");
       const joinTerms = phone.locator("#join-terms");
-      if (await joinTerms.count()) await joinTerms.check();
+      if (await joinTerms.count()) { await readTermsDocs(phone, phone.locator(".participantJoin")); await joinTerms.check(); }
       await phone.locator(".participantJoin button.primary").click();
       await phone.waitForSelector(".destinationDay", { timeout: 40000 });
       await phone.waitForTimeout(2500);

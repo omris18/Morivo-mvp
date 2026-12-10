@@ -1,19 +1,71 @@
 "use client";
 // Accepting the terms of use and privacy policy: a required checkbox - the confirm button stays
-// off until it is ticked - with links to both documents and the points that matter most about
-// photos and AI. askTerms() resolves true only after the person ticked and confirmed; closing,
-// Escape and "Cancel" resolve false. Recording the acceptance is lib/terms.js.
-import { useEffect, useState } from "react";
+// off until it is ticked - and the checkbox itself stays off until both documents were opened
+// here, read to the end and confirmed there (the reader closes by itself on that confirmation).
+// askTerms() resolves true only after the person ticked and confirmed; closing, Escape and
+// "Cancel" resolve false. Recording the acceptance is lib/terms.js.
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { tx } from "../lib/i18n";
+import { LegalDocBody } from "./LegalPage";
+import termsVersion from "../functions/termsVersion";
+
+// Which documents were read to the end on this device, for the current version.
+const readKey = kind => `morivo_read_${kind}_${termsVersion.TERMS_VERSION}`;
+export function hasRead(kind) { try { return localStorage.getItem(readKey(kind)) === "1"; } catch { return false; } }
+function markRead(kind) { try { localStorage.setItem(readKey(kind), "1"); } catch {} }
+export const readBoth = () => hasRead("terms") && hasRead("privacy");
+
+// The document, full screen, with its confirm button at the very end: reaching it means scrolling
+// through the whole text. Confirming closes the reader and marks the document read; closing with
+// × or Escape does not.
+function LegalReader({ kind, lang, onClose }) {
+  const he = lang === "he";
+  const closeRef = useRef(null);
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = e => { if (e.key === "Escape") { e.stopImmediatePropagation(); onClose(false); } };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  return createPortal(<div className="legalReaderOverlay" dir={he ? "rtl" : "ltr"} lang={he ? "he" : "en"} role="dialog" aria-modal="true" aria-label={kind === "terms" ? tx(lang, "תנאי השימוש", "Terms of use") : tx(lang, "מדיניות הפרטיות", "Privacy policy")}>
+    <div className="legalReaderBar">
+      <span>{tx(lang, "קראו עד הסוף ואשרו בתחתית העמוד", "Read to the end and confirm at the bottom")}</span>
+      <button type="button" ref={closeRef} className="legalReaderClose" aria-label={tx(lang, "סגירה", "Close")} onClick={() => onClose(false)}>×</button>
+    </div>
+    <div className="legalReaderScroll">
+      <article className="legalDoc">
+        {!he && lang !== "en" && <p className="legalNote">This document is available in English and Hebrew.</p>}
+        <LegalDocBody kind={kind} he={he}/>
+        <div className="legalReaderConfirm">
+          <button type="button" className="primary" onClick={() => onClose(true)}>{kind === "terms" ? tx(lang, "קראתי את תנאי השימוש · אישור", "I have read the terms of use · Confirm") : tx(lang, "קראתי את מדיניות הפרטיות · אישור", "I have read the privacy policy · Confirm")}</button>
+        </div>
+      </article>
+    </div>
+  </div>, document.body);
+}
 
 export function TermsCheckbox({ lang, checked, onChange, id = "terms-accept" }) {
+  const [read, setRead] = useState(() => ({ terms: false, privacy: false }));
+  const [reading, setReading] = useState(null);
+  useEffect(() => { setRead({ terms: hasRead("terms"), privacy: hasRead("privacy") }); }, []);
+  const both = read.terms && read.privacy;
+  useEffect(() => { if (!both && checked) onChange(false); }, [both, checked, onChange]);
+  const doc = (kind, label) => <button type="button" className={"termsDocBtn" + (read[kind] ? " read" : "")} onClick={() => setReading(kind)} data-doc={kind}>
+    <span aria-hidden="true">{read[kind] ? "✓" : "📄"}</span>{label}<small>{read[kind] ? tx(lang, "נקרא ואושר", "Read and confirmed") : tx(lang, "לקריאה", "Read")}</small>
+  </button>;
   return <div className="termsCheckWrap">
-    <label className="termsCheck" htmlFor={id}>
-      <input id={id} type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} required/>
+    <div className="termsDocs">
+      {doc("terms", tx(lang, "תנאי השימוש", "Terms of use"))}
+      {doc("privacy", tx(lang, "מדיניות הפרטיות", "Privacy policy"))}
+    </div>
+    {!both && <p className="termsReadHint">{tx(lang, "כדי לאשר, פתחו את שני המסמכים, קראו אותם עד הסוף ולחצו \"אישור\" בתחתית כל אחד.", "To accept, open both documents, read each to the end and tap \"Confirm\" at its bottom.")}</p>}
+    <label className={"termsCheck" + (both ? "" : " locked")} htmlFor={id}>
+      <input id={id} type="checkbox" checked={checked} disabled={!both} onChange={e => onChange(e.target.checked)} required/>
       <span>{tx(lang, "קראתי ואני מאשר/ת את תנאי השימוש ואת מדיניות הפרטיות", "I have read and agree to the terms of use and the privacy policy")}</span>
     </label>
-    <div className="termsLinks"><a href={`/terms?lang=${lang}`} target="_blank" rel="noopener">{tx(lang, "תנאי השימוש", "Terms of use")}</a> · <a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{tx(lang, "מדיניות הפרטיות", "Privacy policy")}</a></div>
+    {reading && <LegalReader kind={reading} lang={lang} onClose={ok => { if (ok) { markRead(reading); setRead(r => ({ ...r, [reading]: true })); } setReading(null); }}/>}
   </div>;
 }
 

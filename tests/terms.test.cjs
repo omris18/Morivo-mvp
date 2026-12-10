@@ -26,10 +26,10 @@ const req = (data, auth = { uid: 'u1', token: { email: 'a@b.c', firebase: { sign
   await assert.rejects(accept({ data: { action: 'status' } }), e => e.code === 'unauthenticated');
   assert.deepEqual(await req({ action: 'status' }), { version: TERMS_VERSION, accepted: false });
   await assert.rejects(req({ version: '2020-01-01', context: 'signup' }), e => e.code === 'failed-precondition');
-  await req({ version: TERMS_VERSION, context: 'signup' });
+  await req({ version: TERMS_VERSION, context: 'signup', termsRead: true });
   const rec = docs.get('termsAcceptances/u1');
   assert.equal(rec.version, TERMS_VERSION); assert.equal(rec.context, 'signup'); assert.equal(rec.email, 'a@b.c');
-  assert.equal(rec.provider, 'google.com'); assert.equal(rec.ip, '203.0.113.7'); assert.equal(rec.userAgent, 'TestBrowser/1.0');
+  assert.equal(rec.provider, 'google.com'); assert.equal(rec.ip, '203.0.113.7'); assert.equal(rec.userAgent, 'TestBrowser/1.0'); assert.equal(rec.readDocuments, true);
   assert.deepEqual(await req({ action: 'status' }), { version: TERMS_VERSION, accepted: true });
   // Accepting the same version again adds no history; an unknown context is stored as sign-in.
   await req({ version: TERMS_VERSION, context: 'join' });
