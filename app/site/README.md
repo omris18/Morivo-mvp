@@ -34,6 +34,10 @@ that conversation: what exists, the decisions already made, and what is open.
   company and the trademark are actually registered.
 
 ## Open / next
+The owner's to-do list for the website, with a button on each task that sends it to this
+conversation for a step-by-step explanation (same format as the stores list "Morivo לחנויות"):
+https://claude.ai/artifact/8mCLKtGQCRGvwyj1iXfzZu - keep it in step with this section.
+
 - Once the company exists: its registered name into `SITE_COMPANY`; ® once the mark is registered.
 - Real photos and videos (screenshots of the app, a short demo video), sample books.
 - About page: the founder's name and photo, if he wants them shown. Testimonials once there are users.
