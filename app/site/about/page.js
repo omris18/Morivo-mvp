@@ -1,6 +1,6 @@
 "use client";
-// About (/site/about): why Morivo exists and what matters to us. Says only what the product
-// already does - no founder or company details until the owner supplies them.
+// About (/site/about): why Morivo exists and what matters to us. The founder's story is in his
+// own words (lightly edited); no name or photo yet.
 import Link from "next/link";
 import SiteShell, { Reveal, useSite } from "../_components/SiteShell";
 
@@ -12,6 +12,13 @@ function About() {
     <section className="siteStory">
       <Reveal as="h2">{a.storyTitle}</Reveal>
       {a.story.map(p => <Reveal as="p" key={p}>{p}</Reveal>)}
+    </section>
+    <section className="siteFounder">
+      <Reveal as="h2">{a.founderTitle}</Reveal>
+      <div className="siteFounderCard">
+        {a.founder.map(p => <Reveal as="p" key={p}>{p}</Reveal>)}
+        <Reveal as="p" className="siteFounderSign">{a.founderSign}</Reveal>
+      </div>
     </section>
     <section className="siteValues">
       <Reveal as="h2">{a.valuesTitle}</Reveal>

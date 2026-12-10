@@ -26,22 +26,9 @@ that conversation: what exists, the decisions already made, and what is open.
 ## Decisions already made
 - Scroll animations run both ways: an element rises in when scrolled to, and fades back out when
   the visitor scrolls back up and it drops below the screen. Elements above the screen stay shown.
-- The About page says only what the product already does (why Morivo, four values). It is linked
-  from the top bar and the footer. No founder story or team details yet - waiting for the owner.
-- Look: light, calm, big type, sticky translucent bar, sections that rise into view (inspired by
-  big product sites, with Morivo's own colors and images - not a copy of any site).
-- The numbers strip keeps the red-orange Morivo gradient. Its four numbers: 9 languages, 60
-  participants in one experience, 25 days in one trip, 8 pieces in every family puzzle.
-- Prices are never typed into the site: the pricing page reads `functions/plans.js` (`TIERS` and
-  `UPGRADES`), the same source the app charges from. `tests/sitePricing.test.mjs` enforces it.
-- Purchases happen in the apps only; the site explains that.
-- Contact form messages go to the master inbox as "Website message" (`functions/feedback.js`,
-  kind `contact`).
-- Store tiles: active automatically once `NEXT_PUBLIC_PLAY_STORE_URL` / `NEXT_PUBLIC_APP_STORE_URL`
-  are set in Vercel; swap in Apple's and Google's official badges then.
-- "What do we get at the end?" lists, as coming soon in Israel only: a 3D frame with the
-  illuminated family puzzle, NFC tags to join instantly by phone, and a printed memory book.
-
+- The About page: why Morivo, the founder's story (his own words about the family trip to
+  Thailand, lightly edited, first person, signed "Founder of Morivo" - no name or photo yet), and
+  four values. It is linked from the top bar and the footer.
 - Footer legal lines (copyright, trademark) take the owner's name from `SITE_COMPANY` in
   `lib/siteContent.js`. For now it is "Morivo" with a ™ mark; no "Ltd." and no ® until the
   company and the trademark are actually registered.
@@ -49,7 +36,7 @@ that conversation: what exists, the decisions already made, and what is open.
 ## Open / next
 - Once the company exists: its registered name into `SITE_COMPANY`; ® once the mark is registered.
 - Real photos and videos (screenshots of the app, a short demo video), sample books.
-- About page: the founder's personal story and photo. Testimonials once there are users.
+- About page: the founder's name and photo, if he wants them shown. Testimonials once there are users.
 - Morivo Planner page content (being planned in a separate conversation).
 - SEO: per-page titles and descriptions, social sharing image, sitemap - once the domain is set.
 - Moving to the company domain.
