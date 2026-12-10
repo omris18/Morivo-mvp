@@ -18,6 +18,7 @@ import LangSwitcher from "../components/LangSwitcher";
 import ToastContainer from "../components/ToastContainer";
 import FeedbackButton from "../components/FeedbackButton";
 import WhatsNew from "../components/WhatsNew";
+import StoreBadges from "../components/StoreBadges";
 import {installErrorReporter,setErrorContext} from "../lib/errorReporter";
 import {recoverStorePurchases} from "../lib/storePurchase";
 import {PAYMENTS_LIVE} from "../lib/plans";
@@ -207,6 +208,7 @@ export default function Home(){
          <LangSwitcher country={country} selectLang={selectLang} label={tx(lang,"שינוי שפה","Change language")}/>
          <Account user={user} t={t} isMaster={isMaster} lang={lang}/>
        </div>
+       <StoreBadges lang={lang}/>
        <FirebaseStatus t={t}/>
      </div>
      {isMaster&&activeId&&experience.ownerUid!==user?.uid&&["studio","runtime","memory"].includes(view)&&<div className="masterContext"><span>{tx(lang,"מצב מאסטר · ניהול חוויה של משתמש אחר","Master mode · managing another user's experience")}</span><button onClick={()=>setView("master")}>{tx(lang,"כל החוויות","All experiences")}</button></div>}

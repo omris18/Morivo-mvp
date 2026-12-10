@@ -329,3 +329,13 @@
 .legalReaderScroll .legalDoc{max-width:760px;margin:12px auto;padding:20px 18px 24px}
 .legalReaderConfirm{padding:20px 0 8px;border-top:1px solid #e8e0d0;margin-top:20px}
 .legalReaderConfirm .primary{width:100%;min-height:52px;font-size:1rem}
+/* Google Play / App Store buttons in the top bar - website only (components/StoreBadges.js). */
+.storeBadges{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;margin-inline-end:auto}
+.storeBadge{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:5px 12px 5px 10px;border-radius:9px;background:#000;color:#fff;border:1px solid rgba(255,255,255,.35);text-decoration:none;line-height:1.05;direction:ltr}
+.storeBadge:hover{border-color:#fff}
+.storeBadge.disabled{opacity:.55;cursor:not-allowed;filter:grayscale(.35)}
+.storeBadgeIcon{display:grid;place-items:center}
+.storeBadgeText{display:flex;flex-direction:column;text-align:left}
+.storeBadgeText small{font-size:10px;opacity:.85}
+.storeBadgeText b{font-size:15px;font-weight:600;letter-spacing:.1px}
+@media(max-width:520px){.storeBadge{min-height:36px;padding:4px 10px}.storeBadgeText b{font-size:13px}}
