@@ -25,7 +25,7 @@ import { pieceAtGridIndex } from "../lib/familyPuzzle";
 import { enableOrganizerPushNotifications, pushSupported } from "../lib/push";
 import {tx,txf,missionLabelsFor,getDir} from "../lib/i18n";
 import { askConsent, consentGiven, rememberConsent } from "./ConsentDialog";
-import {useFamilyPuzzle} from "../lib/useFamilyPuzzle";
+import {useFamilyPuzzle,useFamilyPuzzleStatus} from "../lib/useFamilyPuzzle";
 import coordination from "../functions/coordination";
 import CalendarField from "./CalendarField";
 import {moveTripStart,setTripEnd,daysBetween} from "../lib/tripDates";
@@ -39,6 +39,7 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
   const [puzzleFamily,setPuzzleFamily]=useState("");
   const puzzleFamilyId=experience.families?.find(f=>f.id===puzzleFamily)?.id||experience.families?.[0]?.id||null;
   const {puzzle:familyPuzzle,rawPuzzle}=useFamilyPuzzle(experience,puzzleFamilyId);
+  const puzzleStatus=useFamilyPuzzleStatus(experience);
   const [puzzleDrawing,setPuzzleDrawing]=useState(false);
   // The uploaded family photo becomes a cartoon for the puzzle (functions/familyPuzzleCartoon.js).
   async function drawPuzzle(){
@@ -527,7 +528,13 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
 
         {locked?<p className="sampleLockLine"><span aria-hidden="true">🔒</span>{tx(lang,"פאזל משפחתי מאויר של 8 חלקים, בגרסה המלאה","An illustrated 8-piece family puzzle, in the full version")}</p>:<div className="familyPuzzleBox">
           <div className="tag">{s.familyPuzzleTag}</div>
-          {experience.families?.length>0&&<label>{tx(lang,"הפאזל של המשפחה","Family puzzle")}<select value={puzzleFamilyId||""} disabled={puzzlePhotoSaving||puzzleRemoving||puzzleShuffling} onChange={e=>setPuzzleFamily(e.target.value)}>{experience.families.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>}
+          {experience.families?.length>1&&<div className="puzzleFamilyPicker" role="tablist" aria-label={tx(lang,"הפאזל של המשפחה","Family puzzle")}>
+            <span className="puzzleFamilyPickerTitle">{txf(lang,"פאזל נפרד לכל משפחה · {0} מתוך {1} עם תמונה","A separate puzzle for each family · {0} of {1} with a photo",experience.families.filter(f=>puzzleStatus[f.id]).length,experience.families.length)}</span>
+            <div className="puzzleFamilyChips">{experience.families.map((f,i)=><button key={f.id} type="button" role="tab" aria-selected={puzzleFamilyId===f.id} className={"puzzleFamilyChip"+(puzzleFamilyId===f.id?" selected":"")+(puzzleStatus[f.id]?" done":"")} disabled={puzzlePhotoSaving||puzzleRemoving||puzzleShuffling} onClick={()=>setPuzzleFamily(f.id)}>
+              <span aria-hidden="true">{puzzleStatus[f.id]?"✓":"📷"}</span>{f.name||txf(lang,"משפחה {0}","Family {0}",i+1)}{i===0&&<small>{tx(lang,"שלכם","yours")}</small>}
+            </button>)}</div>
+          </div>}
+          {experience.families?.length>1&&<p className="puzzleFamilyNow">{txf(lang,"מעלים עכשיו את הפאזל של: {0}","Now setting the puzzle for: {0}",experience.families.find(f=>f.id===puzzleFamilyId)?.name||"")}</p>}
           <p className="rosterHint">{tx(lang,"בחרו תמונה לכל משפחה. החלקים ייחשפו אוטומטית עם ההתקדמות, או לפי מספרי חלקים שתשייכו למשימות. הפאזל יופיע בעמוד האחרון בספר.","Choose a photo for each family. Pieces reveal automatically with progress, or by piece numbers you assign to missions. The puzzle appears on the last book page.")}</p>
           {!experience.id&&<p className="quizNoCorrect">⚠ {tx(lang,"שמרו את החוויה כדי להעלות תמונה (החוויה עדיין לא קיבלה מזהה).","Save the experience first to upload a photo (it doesn't have an ID yet).")}</p>}
           <label className="familyPuzzleUpload">{puzzlePhotoSaving?s.saving:rawPuzzle?.url?s.familyPuzzleReplace:s.familyPuzzleUpload}

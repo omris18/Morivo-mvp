@@ -339,3 +339,14 @@
 .storeBadgeText small{font-size:10px;opacity:.85}
 .storeBadgeText b{font-size:15px;font-weight:600;letter-spacing:.1px}
 @media(max-width:520px){.storeBadge{min-height:36px;padding:4px 10px}.storeBadgeText b{font-size:13px}}
+/* Studio: choosing whose family puzzle to set (one puzzle per family). */
+.puzzleFamilyPicker{margin:8px 0 6px}
+.puzzleFamilyPickerTitle{display:block;font-weight:700;font-size:.92rem;margin-bottom:8px}
+.puzzleFamilyChips{display:flex;flex-wrap:wrap;gap:8px}
+.puzzleFamilyChip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid rgba(127,127,127,.4);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.puzzleFamilyChip small{font-size:.75rem;opacity:.75;padding:1px 6px;border-radius:999px;background:rgba(127,127,127,.2)}
+.puzzleFamilyChip.done{border-color:#2aa3a9}
+.puzzleFamilyChip.done>span{color:#2aa3a9;font-weight:900}
+.puzzleFamilyChip.selected{background:#2aa3a9;border-color:#2aa3a9;color:#fff}
+.puzzleFamilyChip.selected>span{color:#fff}
+.puzzleFamilyNow{font-weight:700;margin:4px 0 8px}
