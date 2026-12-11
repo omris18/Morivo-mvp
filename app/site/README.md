@@ -47,6 +47,11 @@ that conversation: what exists, the decisions already made, and what is open.
   `public/site/video/morivo-demo-he.mp4`, recorded from the live app by the "Demo video recording"
   workflow and edited with `store/video/demo/` (see `store/video/README.md`). The owner asked for:
   nothing sped up past 1.5x, the description typing readable, page turns in the book, a "wow" end.
+- "Why Morivo" (home page, `why` in `siteContent.js`): the owner's own pitch against a regular
+  printed album (price per copy, hours of editing, a 24-page limit), lightly edited. The same
+  points are a FAQ question and a line under the pricing title. His draft also promised voice
+  recordings - left out because the app has no voice recording; add it only if the app gets it.
+  Prices stay out of the text (only "about 200 shekels" for a printed album, in words).
 - Footer legal lines (copyright, trademark) take the owner's name from `SITE_COMPANY` in
   `lib/siteContent.js`. For now it is "Morivo" with a ™ mark; no "Ltd." and no ® until the
   company and the trademark are actually registered.
@@ -57,8 +62,8 @@ conversation for a step-by-step explanation (same format as the stores list "Mor
 https://claude.ai/artifact/8mCLKtGQCRGvwyj1iXfzZu - keep it in step with this section.
 
 - Once the company exists: its registered name into `SITE_COMPANY`; ® once the mark is registered.
-- Better and more app screenshots (puzzle, photo mission, an open book spread, AI planning), music for the
-  video, a real screen-recording demo, sample books.
+- The route (AI planning) and book screens on a phone, in Hebrew and English - the owner decided
+  to wait with these and do them alongside the store approvals. Music for both videos, sample books.
 - About page: the founder's name and photo, if he wants them shown. Testimonials once there are users.
 - Morivo Planner page content (being planned in a separate conversation).
 - SEO: per-page titles and descriptions, social sharing image, sitemap - once the domain is set.

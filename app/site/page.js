@@ -1,5 +1,5 @@
 "use client";
-// Website home (/site): hero with a phone and floating cards, the two products, features that
+// Website home (/site): hero with a phone and floating cards, why Morivo, the two products, features that
 // rise into view, numbers, who it's for, videos and sample books (coming soon), and download.
 import Link from "next/link";
 import SiteShell, { GetMorivo, Reveal, Screens, Soon, useSite } from "./_components/SiteShell";
@@ -23,6 +23,16 @@ function Home() {
         <div className="siteCtas"><a className="siteBtn primary" href="/">{t.hero.cta}</a><Link className="siteBtn ghost" href="/site/morivo#how">{t.hero.second} ›</Link></div>
       </Reveal>
       <Reveal delay={150}><Phone/></Reveal>
+    </section>
+
+    <section className="siteWhy" id="why">
+      <Reveal as="p" className="siteEyebrow">{t.why.eyebrow}</Reveal>
+      <Reveal as="h2">{t.why.title}</Reveal>
+      <ul className="siteWhyQs">{t.why.questions.map((q, i) => <Reveal as="li" key={q} delay={i * 110}>{q}</Reveal>)}</ul>
+      <Reveal as="p" className="siteWhyPivot">{t.why.pivot}</Reveal>
+      {t.why.text.map(x => <Reveal as="p" key={x} className="siteWhyText">{x}</Reveal>)}
+      <div className="siteValueGrid three">{t.why.points.map(([icon, title, text], i) => <Reveal key={title} delay={i * 100} className="siteValue"><span aria-hidden="true">{icon}</span><h3>{title}</h3><p>{text}</p></Reveal>)}</div>
+      <Reveal as="p" className="siteWhyBye">{t.why.bye}</Reveal>
     </section>
 
     <section className="siteProducts">
