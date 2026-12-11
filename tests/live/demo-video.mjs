@@ -325,11 +325,18 @@ try {
         mark("organizer", `book-spread-${v}`);
         await stage.screenshot({ path: `${out}/stills/org-09-book-${String(v).padStart(2, "0")}.png` }).catch(() => {});
       }
-      // The same book at phone width, for sharp phone stills.
-      await org.setViewportSize({ width: 390, height: 844 });
-      await pause(org, 1500);
-      for (let v = 0; v <= Math.min(max, 6); v++) { await setRange(range, v); await pause(org, 900); await still(org, `org-10-book-phone-${String(v).padStart(2, "0")}`); }
-      await org.setViewportSize({ width: 1280, height: 800 });
+      // Every spread again at three times the pixel density, for the sample book on the website
+      // (the recording itself is at 1x, so this comes after everything the video needs).
+      const cdp = await orgCtx.newCDPSession(org);
+      await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 3, mobile: false });
+      await pause(org, 1200);
+      for (let v = 0; v <= max; v++) {
+        await setRange(range, v);
+        await pause(org, 1100);
+        await stage.screenshot({ path: `${out}/stills/book-hd-${String(v).padStart(2, "0")}.png` }).catch(e => say(`  book-hd ${v} failed: ${e.message.split("\n")[0]}`));
+      }
+      await cdp.send("Emulation.clearDeviceMetricsOverride");
+      await cdp.detach().catch(() => {});
       await pause(org, 800);
       return `${max + 1} spreads`;
     });
