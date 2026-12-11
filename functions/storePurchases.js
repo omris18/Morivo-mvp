@@ -101,7 +101,9 @@ function handler(admin, { enabled = false, fetchImpl, tokenImpl, now, appleRootF
     if (d.platform === "ios") {
       const p = verifyAppleJws(d.jws, { now: now ? now() : new Date(), rootFingerprint: appleRootFingerprint });
       if (p.bundleId !== BUNDLE_ID || p.productId !== productId) throw new HttpsError("permission-denied", "This purchase is for something else.");
-      if (p.appAccountToken && String(p.appAccountToken).toLowerCase() !== account) throw new HttpsError("permission-denied", "This purchase belongs to another account.");
+      // The app always buys with this account's token, so a purchase without one (or another
+      // account's) is never accepted - a transaction can only pay for its own buyer's experience.
+      if (String(p.appAccountToken || "").toLowerCase() !== account) throw new HttpsError("permission-denied", "This purchase belongs to another account.");
       if (p.revocationDate) throw new HttpsError("permission-denied", "This purchase was refunded.");
       transactionId = String(p.transactionId || "");
       environment = p.environment === "Sandbox" ? "sandbox" : "production";
@@ -110,7 +112,7 @@ function handler(admin, { enabled = false, fetchImpl, tokenImpl, now, appleRootF
       if (!token || token.length > 4096) throw new HttpsError("invalid-argument", "Invalid purchase.");
       const g = await verifyGooglePurchase({ productId, purchaseToken: token, fetchImpl: fetchImpl || fetch, tokenImpl: tokenImpl || googleToken });
       if (Number(g.purchaseState) !== 0) throw new HttpsError("failed-precondition", "The purchase is not complete yet.");
-      if (g.obfuscatedExternalAccountId && g.obfuscatedExternalAccountId !== account) throw new HttpsError("permission-denied", "This purchase belongs to another account.");
+      if (g.obfuscatedExternalAccountId !== account) throw new HttpsError("permission-denied", "This purchase belongs to another account.");
       transactionId = token;
       environment = Number(g.purchaseType) === 0 ? "sandbox" : "production";
     }

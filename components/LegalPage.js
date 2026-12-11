@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {PRIVACY,TERMS,DELETION,ACCESSIBILITY,LEGAL_UPDATED} from "../lib/legalText";
+import AccessibilityMenu from "./AccessibilityMenu";
 
 const DOCS={privacy:PRIVACY,terms:TERMS,"account-deletion":DELETION,accessibility:ACCESSIBILITY};
 
@@ -40,7 +41,8 @@ export default function LegalPage({kind}){
  const he=lang==="he";
  const others=Object.keys(DOCS).filter(k=>k!==kind);
  const switchTo=l=>{setLang(l);try{const u=new URL(window.location.href);u.searchParams.set("lang",l);window.history.replaceState(null,"",u)}catch{}};
- return <main className="legalPage" dir={he?"rtl":"ltr"} lang={he?"he":"en"}>
+ // The accessibility menu is on these pages too - the accessibility statement promises it on every screen.
+ return <><main className="legalPage" dir={he?"rtl":"ltr"} lang={he?"he":"en"}>
   <article className="legalDoc">
    <header>
     <a className="legalBrand" href="/"><img src="/morivo-icon.svg" alt="" width="28" height="28"/>Morivo</a>
@@ -53,5 +55,5 @@ export default function LegalPage({kind}){
    <LegalDocBody kind={kind} he={he}/>
    <footer>{others.map(k=><a key={k} href={`/${k}`}>{DOCS[k][he?"he":"en"].title}</a>)}<a href="/">{he?"חזרה ל-Morivo":"Back to Morivo"}</a></footer>
   </article>
- </main>;
+ </main><AccessibilityMenu lang={lang} dir={he?"rtl":"ltr"}/></>;
 }

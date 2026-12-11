@@ -17,6 +17,9 @@ const { isMasterToken } = require("./masterAccess");
 // "contact": a message from the website's contact page (app/site/contact) - always with an email to answer.
 const KINDS = ["bug", "idea", "other", "contact"];
 const MAX_FEEDBACK_PER_DAY = 10;
+// Across everyone: anonymous sign-in makes new accounts cheap, so the per-person cap alone
+// wouldn't bound the inbox or the screenshots kept in Storage.
+const MAX_FEEDBACK_ALL_PER_DAY = 300;
 const MAX_ERRORS_PER_DAY = 40;
 const MAX_IMAGE_BYTES = 1_500_000;
 
@@ -67,6 +70,7 @@ function submitFeedbackHandler(admin) {
     const image = parseImage(d.image);
     const db = admin.firestore();
     if (!(await underDailyCap(db, "feedback", request.auth.uid, MAX_FEEDBACK_PER_DAY))) throw new HttpsError("resource-exhausted", "Too many reports today.");
+    if (!(await underDailyCap(db, "feedbackAll", "everyone", MAX_FEEDBACK_ALL_PER_DAY))) throw new HttpsError("resource-exhausted", "Too many reports today.");
     const ref = db.collection("feedback").doc();
     let imageUrl = null;
     if (image) {

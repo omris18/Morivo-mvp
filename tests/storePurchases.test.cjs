@@ -51,6 +51,8 @@ const ios = (extra = {}) => jws({ bundleId: 'com.morivo.app', productId: 'com.mo
   await assert.rejects(buy({ jws: jws({}, { x5c: [chain.x5c[1], chain.x5c[0], chain.x5c[2]] }) }), e => e.code === 'permission-denied');
   await assert.rejects(buy({ jws: ios({ productId: 'com.morivo.app.experience.medium' }) }), e => e.code === 'permission-denied');
   await assert.rejects(buy({ jws: ios({ appAccountToken: sp.accountToken('someone-else') }) }), e => e.code === 'permission-denied');
+  // A purchase made without this account's token (bought outside the app) is refused too.
+  await assert.rejects(buy({ jws: ios({ appAccountToken: undefined }) }), e => e.code === 'permission-denied');
   await assert.rejects(buy({ jws: ios({ revocationDate: 1 }) }), e => e.code === 'permission-denied');
   await assert.rejects(buy({ jws: 'not-a-jws' }), e => e.code === 'invalid-argument');
   // A tier smaller than the group is refused (10 people need "medium").
@@ -75,6 +77,7 @@ const ios = (extra = {}) => jws({ bundleId: 'com.morivo.app', productId: 'com.mo
   assert.equal(asked.init.headers.Authorization, 'Bearer tok');
   await assert.rejects(g(play(res(200, { purchaseState: 2 }))), e => e.code === 'failed-precondition');
   await assert.rejects(g(play(res(200, { purchaseState: 0, obfuscatedExternalAccountId: 'x' }))), e => e.code === 'permission-denied');
+  await assert.rejects(g(play(res(200, { purchaseState: 0 }))), e => e.code === 'permission-denied');
   const okG = await g(play(res(200, { purchaseState: 0, obfuscatedExternalAccountId: account })));
   assert.equal(okG.environment, 'production'); assert.equal(docs.get('experiences/e3').paymentProvider, 'google_play');
   await assert.rejects(g(play(res(503, {}))), e => e.code === 'already-exists' || e.code === 'unavailable');
