@@ -338,14 +338,18 @@ try {
       // Every spread again at three times the pixel density, for the sample book on the website
       // (the recording itself is at 1x, so this comes after everything the video needs).
       const cdp = await orgCtx.newCDPSession(org);
-      await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 3, mobile: false });
-      await pause(org, 1200);
+      // Page.captureScreenshot with clip.scale renders the stage at 3x without touching the page's
+      // metrics (an Emulation override here left the page unclickable for the cleanup step).
+      const { writeFile } = await import("node:fs/promises");
       for (let v = 0; v <= max; v++) {
         await setRange(range, v);
         await pause(org, 1100);
-        await stage.screenshot({ path: `${out}/stills/book-hd-${String(v).padStart(2, "0")}.png` }).catch(e => say(`  book-hd ${v} failed: ${e.message.split("\n")[0]}`));
+        try {
+          const b = await stage.boundingBox();
+          const shot = await cdp.send("Page.captureScreenshot", { format: "png", clip: { x: b.x, y: b.y, width: b.width, height: b.height, scale: 3 } });
+          await writeFile(`${out}/stills/book-hd-${String(v).padStart(2, "0")}.png`, Buffer.from(shot.data, "base64"));
+        } catch (e) { say(`  book-hd ${v} failed: ${e.message.split("\n")[0]}`); }
       }
-      await cdp.send("Emulation.clearDeviceMetricsOverride");
       await cdp.detach().catch(() => {});
       await pause(org, 800);
       return `${max + 1} spreads`;
