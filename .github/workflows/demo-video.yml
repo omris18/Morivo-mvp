@@ -11,6 +11,10 @@ on:
       url:
         description: Live site URL
         required: true
+      lang:
+        description: App language for the recording (he or en)
+        required: false
+        default: he
 
 permissions:
   contents: write
@@ -26,7 +30,7 @@ jobs:
           node-version: 22
       - run: npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
       - name: Record
-        run: node tests/live/demo-video.mjs "${{ github.event.inputs.url }}" demo-video
+        run: node tests/live/demo-video.mjs "${{ github.event.inputs.url }}" demo-video "${{ github.event.inputs.lang }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

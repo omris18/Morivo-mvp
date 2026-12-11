@@ -6,12 +6,15 @@
 //   participant.webm  phone recording: join by link, the map, missions with photos and words
 //   marks.json        when each moment happens in each recording (seconds), for editing
 //   stills/           sharp phone and desktop screenshots of the same moments
-// Usage: node tests/live/demo-video.mjs <base-url> [out-dir]
+// Usage: node tests/live/demo-video.mjs <base-url> [out-dir] [he|en]
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 
-const [base, out = "demo-video"] = process.argv.slice(2);
+const [base, out = "demo-video", langArg = "he"] = process.argv.slice(2);
+const EN = langArg === "en";
+// The app picks its language from the browser language and time zone.
+const LOCALE = EN ? { locale: "en-US", timezoneId: "America/New_York" } : { locale: "he-IL" };
 if (!base) { console.error("usage: demo-video.mjs <base-url> [out-dir]"); process.exit(2); }
 fs.mkdirSync(`${out}/stills`, { recursive: true });
 const log = [];
@@ -59,12 +62,13 @@ const dismissPolls = async page => {
 };
 const setRange = (range, v) => range.evaluate((el, v) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(el, String(v)); el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, v);
 
-const PROMPT = "יום משפחתי באי נקסוס ביוון: הורים, שני ילדים בני 7 ו-10, וסבא וסבתא. 5 משימות קצרות לאורך היום: צילום משפחתי מול הים, שאלה פתוחה על המאכל הכי טעים, צילום בסמטאות הכפר הישן, צילום ליד המפל, ושאלה על הרגע הכי יפה ביום. בלי חידות ובלי שאלות ידע.";
+const PROMPT = EN ? "A family day on the island of Naxos in Greece: parents, two children aged 7 and 10, and grandparents. 5 short missions through the day: a family photo facing the sea, an open question about the tastiest food, a photo in the alleys of the old village, a photo by the waterfall, and a question about the most beautiful moment of the day. No riddles and no trivia questions." : "יום משפחתי באי נקסוס ביוון: הורים, שני ילדים בני 7 ו-10, וסבא וסבתא. 5 משימות קצרות לאורך היום: צילום משפחתי מול הים, שאלה פתוחה על המאכל הכי טעים, צילום בסמטאות הכפר הישן, צילום ליד המפל, ושאלה על הרגע הכי יפה ביום. בלי חידות ובלי שאלות ידע.";
 const PHOTO_SETS = [["p1", "p2"], ["p6", "p7"], ["p9", "p10"], ["p4", "p5"]].map(set => set.map(p => `marketing/src/harness/${p}.jpg`).filter(f => fs.existsSync(f)));
-const ANSWERS = ["תמנון על האש, ישר מהסירה. הייתי מזמינה אותו שוב מחר.", "הערב שבו אף אחד לא הסתכל בטלפון שעתיים שלמות."];
+const NAME = EN ? "Noa" : "נועה", PLACE = EN ? "Naxos, Greece" : "נקסוס, יוון";
+const ANSWERS = EN ? ["Grilled octopus, straight off the boat. I would order it again tomorrow.", "The evening when nobody looked at a phone for two whole hours."] : ["תמנון על האש, ישר מהסירה. הייתי מזמינה אותו שוב מחר.", "הערב שבו אף אחד לא הסתכל בטלפון שעתיים שלמות."];
 
 const browser = await chromium.launch();
-const orgCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "he-IL", recordVideo: { dir: `${out}/raw-organizer`, size: { width: 1280, height: 800 } } });
+const orgCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...LOCALE, recordVideo: { dir: `${out}/raw-organizer`, size: { width: 1280, height: 800 } } });
 const org = await orgCtx.newPage();
 t0.organizer = Date.now();
 org.on("dialog", d => d.accept());
@@ -92,7 +96,7 @@ try {
     await s1.locator("select").first().selectOption({ index: 2 }); // one-day family trip
     await pause(org, 500);
     const loc = s1.locator(".fieldRow input:not([type=file])").first();
-    if (await loc.count()) await loc.pressSequentially("נקסוס, יוון", { delay: 40 });
+    if (await loc.count()) await loc.pressSequentially(PLACE, { delay: 40 });
     await pause(org, 1200);
     await still(org, "org-02-describe");
     mark("organizer", "step1-done");
@@ -189,7 +193,7 @@ try {
   });
 
   if (published) {
-    phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, locale: "he-IL", isMobile: true, hasTouch: true, recordVideo: { dir: `${out}/raw-participant`, size: { width: 390, height: 844 } } });
+    phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, ...LOCALE, isMobile: true, hasTouch: true, recordVideo: { dir: `${out}/raw-participant`, size: { width: 390, height: 844 } } });
     const phone = await phoneCtx.newPage();
     t0.participant = Date.now();
     const joined = await step("participant joins from a phone", async () => {
@@ -201,7 +205,7 @@ try {
       mark("participant", "join-screen");
       await still(phone, "phone-01-join");
       await name.click();
-      await name.pressSequentially("נועה", { delay: 140 });
+      await name.pressSequentially(NAME, { delay: 140 });
       const joinTerms = phone.locator("#join-terms");
       if (await joinTerms.count()) { await readTermsDocs(phone, phone.locator(".participantJoin")); await joinTerms.check(); }
       await pause(phone, 900);
@@ -243,7 +247,7 @@ try {
         const note = card.locator("textarea.noteInput");
         if (await note.count()) { await note.click(); await note.pressSequentially(ANSWERS[noteRound++ % ANSWERS.length], { delay: 30 }); await pause(phone, 800); }
         const puzzle = card.locator("input[placeholder]").first();
-        if (!hasFiles && await puzzle.count() && !(await note.count())) await puzzle.fill("נקסוס");
+        if (!hasFiles && await puzzle.count() && !(await note.count())) await puzzle.fill(EN ? "Naxos" : "נקסוס");
         const quiz = card.locator("button[aria-pressed]").first();
         if (await quiz.count()) await quiz.click();
         const branch = card.locator(".branchChoiceBtn").first();
@@ -303,7 +307,7 @@ try {
       await pause(org, 1000);
       await org.screenshot({ path: `${out}/stills/org-08-runtime-full.png`, fullPage: true });
       await glide(org, -600, 1000);
-      return /נועה/.test(await org.locator("main").innerText()) ? "נועה listed" : "participant name not found on the page";
+      return (await org.locator("main").innerText()).includes(NAME) ? `${NAME} listed` : "participant name not found on the page";
     });
 
     await step("organizer flips through the memory book", async () => {
