@@ -68,7 +68,7 @@ function Home() {
       <Reveal as="p" className="siteLead">{t.media.sub}</Reveal>
       <div className="siteMediaGrid">
         {t.media.videos.slice(0, 2).map((v, i) => <Reveal key={v} delay={i * 100} className="siteMediaCard video"><span className="sitePlay" aria-hidden="true">▶</span><h3>{v}</h3><Soon>{lang === "he" ? "צפייה" : "Watch"}</Soon></Reveal>)}
-        <Reveal delay={200} className="siteMediaCard book"><span className="siteBookIcon" aria-hidden="true">📖</span><h3>{t.media.books[0]}</h3><Soon>{lang === "he" ? "דפדוף בספר" : "Flip through"}</Soon></Reveal>
+        <Reveal delay={200} className="siteMediaCard book"><span className="siteBookIcon" aria-hidden="true">📖</span><h3>{t.media.sample.title}</h3><Link className="siteLink" href="/site/media#books">{t.media.sample.open} ›</Link></Reveal>
       </div>
       <Link className="siteLink" href="/site/media">{t.more} ›</Link>
     </section>

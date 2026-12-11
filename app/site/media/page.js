@@ -2,6 +2,7 @@
 // Videos and sample books (/site/media): the app demo and the first short video
 // (store/video/README.md says how each was built and how to add music), then placeholders whose links are not active yet.
 import SiteShell, { Reveal, Soon, useSite } from "../_components/SiteShell";
+import SampleBook from "../_components/SampleBook";
 
 function Media() {
   const { t, lang } = useSite();
@@ -23,6 +24,11 @@ function Media() {
     </section>
     <section className="siteMedia" id="books">
       <Reveal as="h2">{t.nav.books}</Reveal>
+      <Reveal className="siteBookShow">
+        <SampleBook key={lang} dir={t.media.sample.dir} count={t.media.sample.count} rtl={lang === "he"} labels={t.media.sample.labels}/>
+        <h3>{t.media.sample.title}</h3>
+        <p>{t.media.sample.note}</p>
+      </Reveal>
       <div className="siteMediaGrid">{t.media.books.map((b, i) => <Reveal key={b} delay={i * 100} className="siteMediaCard book"><span className="siteBookIcon" aria-hidden="true">📖</span><h3>{b}</h3><Soon>{lang === "he" ? "דפדוף בספר" : "Flip through"}</Soon></Reveal>)}</div>
     </section>
   </>;

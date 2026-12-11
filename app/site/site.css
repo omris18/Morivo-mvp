@@ -310,3 +310,34 @@ a.siteGetTile:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(30,20
 .siteValueGrid.three{grid-template-columns:repeat(3,1fr);margin-top:36px}
 @media(max-width:820px){.siteValueGrid.three{grid-template-columns:1fr}}
 .siteWhyBye{margin:36px 0 0;font-size:clamp(22px,3vw,30px);font-weight:700;color:var(--brand)}
+
+/* Sample memory book (media page): real spreads with a page turn */
+.siteBook{max-width:960px;margin:28px auto 0}
+.siteBookStage{position:relative;aspect-ratio:2/1;perspective:2400px;border-radius:10px;outline:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y}
+.siteBookStage:focus-visible{box-shadow:0 0 0 3px var(--brand)}
+.siteBookLayer{position:absolute;inset:0;filter:drop-shadow(0 26px 40px rgba(30,20,80,.22))}
+.siteBookLayer.out{animation:siteBookOut .42s ease forwards}
+.siteBookLayer.in{animation:siteBookIn .42s ease forwards}
+@keyframes siteBookOut{to{opacity:0;transform:scale(.96)}}
+@keyframes siteBookIn{from{opacity:0;transform:scale(.96)}}
+.siteBookHalf,.siteBookFace{position:absolute;top:0;width:50%;height:100%;background-size:200% 100%;background-repeat:no-repeat}
+.siteBookHalf.l{left:0;border-radius:8px 0 0 8px}.siteBookHalf.r{left:50%;border-radius:0 8px 8px 0}
+.siteBookCover{position:absolute;top:0;left:25%;width:50%;height:100%;background-size:cover;border-radius:8px}
+.siteBookSpine{position:absolute;top:0;bottom:0;left:calc(50% - 14px);width:28px;background:linear-gradient(90deg,transparent,rgba(60,40,20,.14) 50%,transparent);pointer-events:none}
+.siteBookLeaf{position:absolute;top:0;width:50%;height:100%;transform-style:preserve-3d;z-index:2}
+.siteBookLeaf.fromLeft{left:0;transform-origin:100% 50%;animation:siteBookTurnR .75s cubic-bezier(.45,.05,.3,1) forwards}
+.siteBookLeaf.fromRight{left:50%;transform-origin:0 50%;animation:siteBookTurnL .75s cubic-bezier(.45,.05,.3,1) forwards}
+@keyframes siteBookTurnR{to{transform:rotateY(180deg)}}
+@keyframes siteBookTurnL{to{transform:rotateY(-180deg)}}
+.siteBookFace{left:0;width:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 30px rgba(30,20,60,.18)}
+.siteBookFace.back{transform:rotateY(180deg)}
+.siteBookHit{position:absolute;top:0;bottom:0;width:50%;border:0;background:none;cursor:pointer;z-index:3;display:flex;align-items:center;padding:0 10px;color:#fff;font:inherit}
+.siteBookHit.l{left:0;justify-content:flex-start}.siteBookHit.r{right:0;justify-content:flex-end}
+.siteBookHit span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(20,16,40,.55);font-size:26px;line-height:1;padding-bottom:3px;opacity:.85;transition:opacity .2s,transform .2s}
+.siteBookHit:hover span{opacity:1;transform:scale(1.08)}
+.siteBookHit:disabled{cursor:default}.siteBookHit:disabled span{opacity:0}
+.siteBookCount{text-align:center;color:var(--muted);font-size:14px;margin:14px 0 0}
+.siteBookShow{text-align:center}
+.siteBookShow h3{font-size:22px;margin-top:6px}
+.siteBookShow>p{color:var(--muted);font-size:15px;margin:4px 0 0}
+@media(max-width:640px){.siteBookHit span{width:34px;height:34px;font-size:20px}.siteBookHit{padding:0 4px}}
