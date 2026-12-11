@@ -48,6 +48,23 @@ export function Reveal({ as: Tag = "div", className = "", delay = 0, children, .
   return <Tag ref={ref} className={`reveal ${shown ? "in" : ""} ${className}`} style={{ transitionDelay: `${shown ? delay : 0}ms` }} {...rest}>{children}</Tag>;
 }
 
+// Real app screens (cropped from the store screenshots into public/site/screens), in the visitor's
+// language. A row of phones on wide screens; a sideways scroller that snaps on narrow ones.
+export function Screens() {
+  const { t, lang } = useSite();
+  const s = t.screens;
+  return <section className="siteScreens" id="screens">
+    <Reveal as="h2">{s.title}</Reveal>
+    <Reveal as="p" className="siteLead">{s.sub}</Reveal>
+    <ul className="siteScreenRow" tabIndex={0} aria-label={s.title}>
+      {s.items.map(([key, title, sub], i) => <Reveal as="li" key={key} delay={i * 90}>
+        <span className="siteScreenPhone"><img src={`/site/screens/${key}-${lang}.jpg`} alt={title} loading="lazy" width="640" height="1564"/></span>
+        <b>{title}</b><span>{sub}</span>
+      </Reveal>)}
+    </ul>
+  </section>;
+}
+
 export function Soon({ children, className = "" }) {
   const { t } = useSite();
   return <span className={`siteLink disabled ${className}`} aria-disabled="true" title={t.soon}>{children} <small>· {t.soon}</small></span>;

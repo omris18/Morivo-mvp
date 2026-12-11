@@ -29,6 +29,11 @@ that conversation: what exists, the decisions already made, and what is open.
 - The About page: why Morivo, the founder's story (his own words about the family trip to
   Thailand, lightly edited, first person, signed "Founder of Morivo" - no name or photo yet), and
   four values. It is linked from the top bar and the footer.
+- Real app screens: `Screens` (in `SiteShell.js`) shows five phone screens on the home and product
+  pages, and the hero phone shows the map screen. The images in `public/site/screens/` are cropped
+  from `store/screenshots/app-store/iphone-6.9/` (only five distinct screens exist there, in Hebrew
+  and English). Three of them (route, join, book) are slightly cut off at the side in the source,
+  and the map header says "Cyprus" over a Greece trip - replace when new screenshots are taken.
 - Footer legal lines (copyright, trademark) take the owner's name from `SITE_COMPANY` in
   `lib/siteContent.js`. For now it is "Morivo" with a ™ mark; no "Ltd." and no ® until the
   company and the trademark are actually registered.
@@ -39,7 +44,8 @@ conversation for a step-by-step explanation (same format as the stores list "Mor
 https://claude.ai/artifact/8mCLKtGQCRGvwyj1iXfzZu - keep it in step with this section.
 
 - Once the company exists: its registered name into `SITE_COMPANY`; ® once the mark is registered.
-- Real photos and videos (screenshots of the app, a short demo video), sample books.
+- Better and more app screenshots (puzzle, photo mission, an open book spread, AI planning), a short
+  demo video, sample books.
 - About page: the founder's name and photo, if he wants them shown. Testimonials once there are users.
 - Morivo Planner page content (being planned in a separate conversation).
 - SEO: per-page titles and descriptions, social sharing image, sitemap - once the domain is set.

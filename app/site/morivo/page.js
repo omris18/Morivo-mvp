@@ -2,7 +2,7 @@
 // Product page for the Morivo app (/site/morivo): a second, product bar under the main one
 // (overview, how it works, features, questions), then those sections.
 import Link from "next/link";
-import SiteShell, { GetMorivo, Reveal, useSite } from "../_components/SiteShell";
+import SiteShell, { GetMorivo, Reveal, Screens, useSite } from "../_components/SiteShell";
 
 function SubNav() {
   const { t } = useSite();
@@ -20,6 +20,7 @@ function Product() {
       </Reveal>
       <Reveal delay={150} className="siteWideArt"><img src="/route-thailand.svg" alt=""/></Reveal>
     </section>
+    <Screens/>
     <section className="siteHow" id="how">
       <Reveal as="h2">{t.how.title}</Reveal>
       <ol>{t.how.steps.map(([n, title, text], i) => <Reveal as="li" key={n} delay={i * 110}><span className="siteStepNum">{n}</span><h3>{title}</h3><p>{text}</p></Reveal>)}</ol>

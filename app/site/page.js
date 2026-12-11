@@ -2,12 +2,12 @@
 // Website home (/site): hero with a phone and floating cards, the two products, features that
 // rise into view, numbers, who it's for, videos and sample books (coming soon), and download.
 import Link from "next/link";
-import SiteShell, { GetMorivo, Reveal, Soon, useSite } from "./_components/SiteShell";
+import SiteShell, { GetMorivo, Reveal, Screens, Soon, useSite } from "./_components/SiteShell";
 
 function Phone() {
-  const { t } = useSite();
+  const { t, lang } = useSite();
   return <div className="sitePhoneWrap" aria-hidden="true">
-    <div className="sitePhone"><div className="sitePhoneNotch"/><img src="/route-greece.svg" alt=""/></div>
+    <div className="sitePhone"><div className="sitePhoneNotch"/><img src={`/site/screens/map-${lang}.jpg`} alt=""/></div>
     {t.floating.map((f, i) => <span key={i} className={`siteFloat f${i + 1}`}>{f}</span>)}
   </div>;
 }
@@ -34,6 +34,8 @@ function Home() {
         <img className="siteProductArt" src={p.key === "morivo" ? "/morivo-memories.svg" : "/route-learning.svg"} alt=""/>
       </Reveal>)}
     </section>
+
+    <Screens/>
 
     <section className="siteFeatures" aria-label={t.nav.morivo}>
       {t.features.map((f, i) => <Reveal key={f.title} className={`siteFeature ${i % 2 ? "flip" : ""}`}>
