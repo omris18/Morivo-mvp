@@ -59,6 +59,9 @@ const user = { uid: 'u1', token: {} };
   await submit({ auth: other, data: { kind: 'contact', text: '[General] Dana\n\nHello there', contact: 'dana@example.com' } });
   const msg = [...docs.values()].find(d => d.kind === 'contact');
   assert.equal(msg.contact, 'dana@example.com');
+  // A cap across everyone too (anonymous accounts are cheap): 300 a day in total.
+  docs.set(`feedbackLimits/feedbackAll_everyone_${new Date().toISOString().slice(0, 10)}`, { count: 300 });
+  await assert.rejects(submit({ auth: { uid: 'fresh-account', token: {} }, data: { text: 'over the total' } }), e => e.code === 'resource-exhausted');
 
   // Errors: one document per distinct error and version, counted.
   assert.deepEqual(await report({ data: { message: 'x' } }), { ok: false });

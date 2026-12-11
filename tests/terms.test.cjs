@@ -21,7 +21,7 @@ const db = {
 const admin = { firestore: () => db }; admin.firestore.FieldValue = { serverTimestamp: () => 'now' };
 const accept = terms.handler(admin);
 const req = (data, auth = { uid: 'u1', token: { email: 'a@b.c', firebase: { sign_in_provider: 'google.com' } } }) =>
-  accept({ auth, data, rawRequest: { ip: '203.0.113.7', headers: { 'user-agent': 'TestBrowser/1.0' } } });
+  accept({ auth, data, rawRequest: { ip: '203.0.113.7', headers: { 'user-agent': 'TestBrowser/1.0', 'x-forwarded-for': '203.0.113.7, 198.51.100.2' } } });
 (async () => {
   await assert.rejects(accept({ data: { action: 'status' } }), e => e.code === 'unauthenticated');
   assert.deepEqual(await req({ action: 'status' }), { version: TERMS_VERSION, accepted: false });
@@ -30,6 +30,7 @@ const req = (data, auth = { uid: 'u1', token: { email: 'a@b.c', firebase: { sign
   const rec = docs.get('termsAcceptances/u1');
   assert.equal(rec.version, TERMS_VERSION); assert.equal(rec.context, 'signup'); assert.equal(rec.email, 'a@b.c');
   assert.equal(rec.provider, 'google.com'); assert.equal(rec.ip, '203.0.113.7'); assert.equal(rec.userAgent, 'TestBrowser/1.0'); assert.equal(rec.readDocuments, true);
+  assert.equal(rec.forwardedFor, '203.0.113.7, 198.51.100.2');
   assert.deepEqual(await req({ action: 'status' }), { version: TERMS_VERSION, accepted: true });
   // Accepting the same version again adds no history; an unknown context is stored as sign-in.
   await req({ version: TERMS_VERSION, context: 'join' });
