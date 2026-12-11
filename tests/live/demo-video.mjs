@@ -346,7 +346,9 @@ try {
         await pause(org, 1100);
         try {
           const b = await stage.boundingBox();
-          const shot = await cdp.send("Page.captureScreenshot", { format: "png", clip: { x: b.x, y: b.y, width: b.width, height: b.height, scale: 3 } });
+          // the clip is in document coordinates, the bounding box in viewport ones
+          const sc = await org.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+          const shot = await cdp.send("Page.captureScreenshot", { format: "png", clip: { x: b.x + sc.x, y: b.y + sc.y, width: b.width, height: b.height, scale: 3 } });
           await writeFile(`${out}/stills/book-hd-${String(v).padStart(2, "0")}.png`, Buffer.from(shot.data, "base64"));
         } catch (e) { say(`  book-hd ${v} failed: ${e.message.split("\n")[0]}`); }
       }
