@@ -23,3 +23,21 @@ Then replace `morivo-he.mp4` with `out.mp4`. The music must be licensed for comm
   `public/`), and `route.jpg`, `join.jpg`, `map.jpg`, `mission.jpg`, `book.jpg` - the phone screen
   cropped (210,557)-(1113,2763) from `store/screenshots/app-store/iphone-6.9/he/`.
 - To change a title or timing, edit `comp.html` (the `SLIDES` and `CAPS` lists hold the times).
+
+## The app demo video
+`public/site/video/morivo-demo-he.mp4` (77.7 seconds, 1920x1080, 30 fps, Hebrew titles, **no
+sound**) is recorded from the live app itself, on a real experience the AI built.
+
+- Record: run the "Demo video recording" workflow on GitHub (`.github/workflows/demo-video.yml`,
+  by hand, with the live site URL). It runs `tests/live/demo-video.mjs`, which creates a family day
+  trip, publishes it, joins from a phone, completes missions, opens the memory book and deletes the
+  experience. The recordings (`organizer.webm`, `participant.webm`), sharp stills and `marks.json`
+  land on the `demo-video-output` branch (replaced on every run).
+- Edit: `demo/build.js` cuts the recordings into titled scenes (the `S` list holds source times,
+  speed and caption; nothing is sped up past 1.5x, and the description typing is zoomed in and
+  slowed to 0.5x) and joins them with the two animated parts from `demo/anim.js`: the memory book
+  with page turns (drawn from the `org-09-book-*.png` stills) and the closing logo bubble.
+  Run `node anim.js`, turn `f-book/` and `f-outro/` into `a-book.mp4` and `a-outro.mp4` with
+  ffmpeg, then `node build.js`. Both scripts hold the working-folder paths of the session that
+  made them; point them at where the recordings and `@fontsource/heebo` are.
+- Music: the same ffmpeg command as above, with this file and `atrim=0:77.7`, fade out from 75.
