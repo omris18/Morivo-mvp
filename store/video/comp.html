@@ -29,13 +29,18 @@ h2{font-weight:800;font-size:92px;line-height:1.1;letter-spacing:-.02em}
 #end h1{font-weight:800;font-size:150px;letter-spacing:-.03em;margin-top:26px;direction:ltr}
 #end .tag{font-size:62px;font-weight:500;color:#e6e0ff;margin-top:6px}
 #end .cta{margin-top:54px;font-weight:800;font-size:46px;padding:22px 62px;border-radius:999px;background:#fff;color:#4a2bc2;box-shadow:0 20px 60px rgba(10,4,40,.45)}
+#lg{position:relative;width:190px;height:190px}
+#lgm{position:absolute;inset:0}
+#lbub{position:absolute;left:-60px;top:-60px;width:310px;height:310px;border-radius:50%;border:3px solid rgba(235,225,255,.7);background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.5),rgba(190,170,255,.12) 50%,rgba(190,170,255,.04) 70%)}
+#lg .ring{position:absolute;left:95px;top:95px;border-radius:50%;border:3px solid rgba(225,210,255,.85);transform:translate(-50%,-50%)}
+#lg .d{position:absolute;width:16px;height:16px;border-radius:50%;background:#e2d8ff}
 </style></head><body>
 <div class="layer" id="bg"></div>
 <div class="layer slide" id="s1"><div class="txt"><span class="step a1">1</span><h2 class="a2">תיאור אחד.<br>מסע שלם.</h2><p class="sub a3">מתארים את החוויה, ו-Morivo בונה מסלול ומשימות.</p></div><div class="phones"><div class="phone ph"><img src="route.jpg"></div></div></div>
 <div class="layer slide" id="s2"><div class="txt"><span class="step a1">2</span><h2 class="a2">כולם מצטרפים<br>בקוד אחד.</h2><p class="sub a3">מהטלפון, בלי הרשמה ובלי סיסמאות.</p></div><div class="phones"><div class="phone ph"><img src="join.jpg"></div></div></div>
 <div class="layer slide" id="s3" style="gap:90px"><div class="txt" style="flex-basis:700px"><span class="step a1">3</span><h2 class="a2">בכל תחנה<br>מחכה משימה.</h2><p class="sub a3">צילום, חידה או שאלה. לכל הגילאים.</p></div><div class="phones"><div class="phone sm ph"><img src="map.jpg"></div><div class="phone sm ph ph2"><img src="mission.jpg"></div></div></div>
 <div class="layer slide" id="s4"><div class="txt"><span class="step a1">4</span><h2 class="a2">הטיול נגמר.<br>הסיפור נשאר.</h2><p class="sub a3">ספר זיכרונות שנבנה לבד, מכל התמונות של כולם.</p></div><div class="phones"><div class="phone ph"><img src="book.jpg"></div></div></div>
-<div class="layer" id="end"><img class="a1" src="morivo-icon.svg"><h1 class="a1">Morivo</h1><p class="tag a2">זיכרונות שמתחילים במסע.</p><span class="cta a3">התחילו בחינם</span></div>
+<div class="layer" id="end"><div id="lg"><i class="ring"></i><i class="ring"></i><i class="ring"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><div id="lgm"><i id="lbub"></i><img src="morivo-icon.svg"></div></div><h1 class="a1">Morivo</h1><p class="tag a2">זיכרונות שמתחילים במסע.</p><span class="cta a3">התחילו בחינם</span></div>
 <div class="layer cap" id="c1"><p>כל טיול משפחתי מתחיל בהתרגשות.</p></div>
 <div class="layer cap" id="c2"><p>Morivo הופכת אותו למסע משותף.</p></div>
 <div class="layer cap" id="c3"><p>מהילד הקטן ועד סבא וסבתא.</p></div>
@@ -67,6 +72,16 @@ function setT(t){
     const el=$(id), k=e((t-a)/0.5), o=1-cl((t-(z-0.35))/0.35);
     el.style.opacity=(t>=a&&t<=z)?k*o:0;
     el.firstElementChild.style.transform=`translateY(${(1-k)*40}px)`;
+  }
+  // closing logo: floats up from below inside a bubble, overshoots, settles, and the bubble pops
+  { const u=Math.max(0,t-34.3), POP=1.1, R=i=>{const x=Math.sin(i*127.1+3.3)*43758.5453;return x-Math.floor(x)};
+    const y=820*Math.exp(-4.2*u)*Math.cos(7.5*u), x=70*Math.sin(5*u)*Math.exp(-2.6*u), grow=.3+.7*cl(u/.5), w=Math.exp(-4.5*u)*Math.sin(13*u)*.16;
+    $("lgm").style.transform=`translate(${x}px,${y}px) scale(${grow*(1+w)},${grow*(1-w)})`;
+    const p=cl((u-POP)/.28); $("lbub").style.transform=`scale(${1+.75*p})`; $("lbub").style.opacity=1-p;
+    $("lgm").querySelector("img").style.transform=`scale(${1+(u>POP?.22*Math.exp(-5*(u-POP))*Math.sin(16*(u-POP)):0)})`;
+    const pp=cl((u-POP)/.9), pe=1-Math.pow(1-pp,3);
+    $("lg").querySelectorAll(".d").forEach((d,i)=>{const a=i/14*Math.PI*2+.2, r=155+pe*(240+R(i)*150); d.style.left=(95+Math.cos(a)*r-8)+"px"; d.style.top=(95+Math.sin(a)*r-8+pe*pe*60)+"px"; d.style.opacity=u<POP?0:(1-pp); d.style.transform=`scale(${1.2-pp})`});
+    $("lg").querySelectorAll(".ring").forEach((r,i)=>{const q=cl((u-POP-i*.16)/1.0), qe=1-Math.pow(1-q,3); r.style.width=r.style.height=(310+qe*820)+"px"; r.style.opacity=(u<POP+i*.16)?0:(1-q)*.8});
   }
   const onVideo=(t<6.5)||(t>=19.5&&t<29.6);
   $("brand").style.opacity=t<6.5?cl((t-0.2)/0.5)*(1-cl((t-6.0)/0.4)):(t>=19.5&&t<29.6?cl((t-19.9)/0.4)*(1-cl((t-29.1)/0.4)):0);
