@@ -30,6 +30,8 @@ import { onIdTokenChanged } from "firebase/auth";
 import {signOutUser, ensureUser, subscribeExperiences, subscribeExperience, completeGoogleRedirect } from "../lib/morivoData";
 import { listenForForegroundPush } from "../lib/push";
 import { installNativeBack } from "../lib/nativeBack";
+import { installNativeLinks } from "../lib/nativeLinks";
+import SignInGate from "../components/SignInGate";
 import { STRINGS, getDir, COUNTRY_FLAGS, detectInitialLang } from "../lib/i18n";
 import {tx} from "../lib/i18n";
 
@@ -52,6 +54,9 @@ export default function Home(){
  const [managedFamily,setManagedFamily]=useState(null);
  function onManageFamily(id){setManagedFamily(id);setView("family")}
  const [user,setUser]=useState(null);
+ // False until Firebase has said who is signed in (a returning organizer, a guest, or no one),
+ // so the sign-in screen doesn't flash for someone who is already signed in.
+ const [authReady,setAuthReady]=useState(false);
  const [isMaster,setIsMaster]=useState(false);
  // Errors the app hits by itself are reported with the screen they happened on (lib/errorReporter.js).
  useEffect(()=>{installErrorReporter()},[]);
@@ -122,6 +127,7 @@ export default function Home(){
      if(previousUid!==u?.uid){setActiveId(null);setExperience({id:null,name:"",flow:[],status:"draft"});setExperiences([]);setView(v=>["studio","runtime","memory","master","family"].includes(v)?"dashboard":v)}
      previousUid=u?.uid||null;
      setUser(u);
+     setAuthReady(true);
      if(u) unsubExp=subscribeExperiences(u.uid, rows=>setExperiences(rows));
      else setExperiences([]);
      if(u){try{const result=await u.getIdTokenResult();if(current===generation)setIsMaster(masterAccess.isMasterToken(result.claims))}catch{if(current===generation)setIsMaster(false)}}
@@ -139,6 +145,8 @@ export default function Home(){
  const viewRef=useRef(view);
  viewRef.current=view;
  useEffect(()=>installNativeBack({getView:()=>viewRef.current,setView}),[]);
+ // Links that open outside the app (lib/nativeLinks.js).
+ useEffect(()=>{installNativeLinks().catch(()=>{})},[]);
 
  useEffect(()=>{
    if(!firebaseConfigured || !activeId) return;
@@ -194,12 +202,20 @@ export default function Home(){
    return <><Participant {...props} portal chromeless portalCode={portalCode}/><FeedbackButton lang={lang} dir={dir} view="portal" experienceId={experience?.id} aboveNav/><AccessibilityMenu lang={lang} dir={dir} aboveNav/><ToastContainer dir={dir}/></>;
  }
 
- if(view==="participant" && deepLinkCode){
-   return <><Participant {...props} chromeless/><FeedbackButton lang={lang} dir={dir} view="participant" experienceId={experience?.id} aboveNav/><AccessibilityMenu lang={lang} dir={dir} aboveNav/><ToastContainer dir={dir}/></>;
+ // Organizing needs an account (components/SignInGate.js); joining an experience doesn't.
+ const needsAccount=firebaseConfigured&&(!user||user.isAnonymous)&&!isMaster;
+ const joinFromGate=view==="participant"&&!deepLinkCode&&needsAccount;
+ if(view==="participant" && (deepLinkCode||joinFromGate)){
+   return <>{joinFromGate&&<button type="button" className="gateBack" dir={dir} onClick={()=>setView("dashboard")}>{dir==="rtl"?"→":"←"} {tx(lang,"חזרה להתחברות","Back to sign-in")}</button>}<Participant {...props} chromeless/><FeedbackButton lang={lang} dir={dir} view="participant" experienceId={experience?.id} aboveNav/><AccessibilityMenu lang={lang} dir={dir} aboveNav/><ToastContainer dir={dir}/></>;
  }
 
  if(view==="memoryPublic"){
    return <div className="memoryPublicShell" dir={dir}><Memory {...props} publicView memoryId={memoryId}/><FeedbackButton lang={lang} dir={dir} view="memoryPublic"/><AccessibilityMenu lang={lang} dir={dir}/><ToastContainer dir={dir}/></div>;
+ }
+
+ if(firebaseConfigured&&!authReady)return <div className="appLoading" dir={dir} aria-busy="true"/>;
+ if(needsAccount){
+   return <><SignInGate user={user} t={t} lang={lang} dir={dir} country={country} selectLang={selectLang} onJoin={()=>setView("participant")}/><FeedbackButton lang={lang} dir={dir} view="signin"/><AccessibilityMenu lang={lang} dir={dir}/><ToastContainer dir={dir}/></>;
  }
 
  return <div className="appShell" dir={dir}>

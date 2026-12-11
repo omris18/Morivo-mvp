@@ -73,10 +73,10 @@ export default function AccessibilityMenu({ lang, dir, aboveNav = false }) {
   ];
   const label = tx(lang, "תפריט נגישות", "Accessibility menu");
   return <>
-    <button type="button" className={"a11yFab" + (aboveNav ? " aboveNav" : "") + (isChanged(s) ? " active" : "")} aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+    <button type="button" className={"a11yFab" + (aboveNav ? " aboveNav" : "") + (dir === "ltr" ? " ltrSide" : "") + (isChanged(s) ? " active" : "")} aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
       <AccessIcon/>
     </button>
-    {speaking && <button type="button" className={"a11yStopReading" + (aboveNav ? " aboveNav" : "")} onClick={readScreen}>⏹ {tx(lang, "עצירת ההקראה", "Stop reading")}</button>}
+    {speaking && <button type="button" className={"a11yStopReading" + (aboveNav ? " aboveNav" : "") + (dir === "ltr" ? " ltrSide" : "")} onClick={readScreen}>⏹ {tx(lang, "עצירת ההקראה", "Stop reading")}</button>}
     {open && createPortal(<div className="a11yOverlay" dir={dir} role="presentation" onClick={() => setOpen(false)}>
       <section className="a11yPanel" ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="a11y-title" onClick={e => e.stopPropagation()}>
         <header><AccessIcon size={28}/><h3 id="a11y-title">{label}</h3><button type="button" className="a11yClose" aria-label={tx(lang, "סגירה", "Close")} onClick={() => setOpen(false)}>×</button></header>

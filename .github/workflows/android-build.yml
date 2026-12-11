@@ -42,9 +42,34 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x android/gradlew
 
+      # The upload key (store/STORE_GUIDE_HE.md, "מפתח חתימה") signs the test builds too, so they
+      # have one fixed fingerprint that Firebase can know - Google sign-in on Android needs it.
+      - name: Write the upload key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+            echo "MORIVO_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Signing with the upload key."
+          else
+            echo "::warning::No upload key secrets - the APK gets a random debug key, so Google sign-in can't work in it."
+          fi
+
       - name: Build debug APK
         working-directory: android
+        env:
+          MORIVO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MORIVO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: ./gradlew assembleDebug --no-daemon
+
+      # The fingerprints to register in Firebase (Project settings -> the Android app -> Add
+      # fingerprint). Public values, not secrets.
+      - name: Signing fingerprints
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA-1|SHA-256" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -52,3 +77,29 @@ jobs:
           name: morivo-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      # The "live" test app: the same native app, but its screens load from the live website
+      # instead of being packed inside. Installed once, it shows every website deploy right
+      # away - no new APK for each fix. Only for testing: the store builds always carry their
+      # screens inside (android-release.yml never sets server.url).
+      - name: Build the live test APK
+        env:
+          LIVE_URL: ${{ vars.NEXT_PUBLIC_PUBLIC_URL || 'https://morivo-mvp-l6ep.vercel.app' }}
+          MORIVO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MORIVO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.server={url:process.env.LIVE_URL,cleartext:false};require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          npx cap sync android
+          (cd android && ./gradlew assembleDebug --no-daemon)
+          mv android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/morivo-live-debug.apk"
+
+      - name: Upload live test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: morivo-live-test-apk
+          path: ${{ runner.temp }}/morivo-live-debug.apk
+          retention-days: 30
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"

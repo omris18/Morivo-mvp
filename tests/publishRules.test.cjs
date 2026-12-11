@@ -18,6 +18,11 @@ const {doc,setDoc,getDoc,updateDoc,deleteDoc,addDoc,collection,writeBatch}=sdkRe
   // Everything the app's own screens do keeps working.
   await assertSucceeds(addDoc(collection(owner,'experiences'),{ownerUid:'owner',name:'New',flow:[],status:'draft'}));
   await assertSucceeds(addDoc(collection(owner,'experiences'),{ownerUid:'owner',name:'No status yet',flow:[]}));
+  // Creating an experience needs a real account: the automatic anonymous sign-in can't.
+  const guest=env.authenticatedContext('guest',{firebase:{sign_in_provider:'anonymous'}}).firestore();
+  await assertFails(addDoc(collection(guest,'experiences'),{ownerUid:'guest',name:'Guest trip',flow:[],status:'draft'}));
+  const google=env.authenticatedContext('g1',{firebase:{sign_in_provider:'google.com'}}).firestore();
+  await assertSucceeds(addDoc(collection(google,'experiences'),{ownerUid:'g1',name:'Google trip',flow:[],status:'draft'}));
   await assertSucceeds(updateDoc(doc(owner,'experiences/draft-trip'),{flow:[{id:'a'},{id:'b'}],name:'Renamed',people:4}));
   await assertSucceeds(setDoc(doc(owner,'experiences/draft-trip'),{wizardDraft:true,status:'draft'},{merge:true}));
   await assertSucceeds(updateDoc(doc(owner,'experiences/live-trip'),{flow:[{id:'a'},{id:'c'}],paused:true}));

@@ -69,3 +69,7 @@ body .appShell .albumMission small{color:#977644}
  .mbSection{padding:7mm 12mm!important}
  .mbStoryText{font-size:15px!important;line-height:1.75!important}
 }
+/* "Live now" / "Paused" over the cover photo: the green (or orange) text, dot and rounded frame
+   keep their colour, with a thin dark outline so they stand out on any photo. */
+.experienceStatus.live,.experienceStatus.paused{border:1px solid rgba(0,0,0,.85);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 3px 14px rgba(0,0,0,.35);text-shadow:-1px -1px 0 rgba(0,0,0,.75),1px -1px 0 rgba(0,0,0,.75),-1px 1px 0 rgba(0,0,0,.75),1px 1px 0 rgba(0,0,0,.75)}
+.experienceStatus.live:before{box-shadow:0 0 0 1px rgba(0,0,0,.85)}

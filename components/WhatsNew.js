@@ -44,7 +44,7 @@ export default function WhatsNew({ lang, dir }) {
         <h4><span dir="ltr">v{e.version}</span> · {fmt(e.date)}</h4>
         <ul>{(lang === "he" ? e.he : e.en).map((line, i) => <li key={i}>{line}</li>)}</ul>
       </section>)}
-      <p className="whatsNewNote">{tx(lang, "יש לכם רעיון או שמשהו לא עובד? כפתור ⚠ בפינה השמאלית התחתונה.", "Have an idea, or something isn't working? Use the ⚠ button in the bottom-left corner.")}</p>
+      <p className="whatsNewNote">{tx(lang, "יש לכם רעיון או שמשהו לא עובד? כפתור ⚠ בפינה השמאלית התחתונה.", "Have an idea, or something isn't working? Use the ⚠ button in the bottom-right corner.")}</p>
       <div className="consentActions"><button type="button" className="primary" autoFocus onClick={close}>{tx(lang, "מעולה, תודה", "Great, thanks")}</button></div>
     </div>
   </div>, document.body);

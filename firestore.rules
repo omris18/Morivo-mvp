@@ -2,6 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    // A real account (email and password, Google, Apple) - not the anonymous sign-in every visitor
+    // gets. Creating an experience needs one; joining one as a participant doesn't.
+    function hasAccount() { return signedIn() && request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous'; }
     function isMaster() {
       return signedIn() && request.auth.token.email_verified == true
         && request.auth.token.email is string
@@ -52,7 +55,7 @@ service cloud.firestore {
       // the payment confirmation and completeExperience - which use the admin SDK and so
       // bypass these rules. If an organizer's own client could write them, paying before
       // publishing would be optional for anyone who opens devtools.
-      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
+      allow create: if hasAccount() && request.resource.data.ownerUid == request.auth.uid
         && !request.resource.data.keys().hasAny(['paid', 'paidAt', 'paidAmount', 'paymentSessionId', 'paidMaxParticipants', 'seatsUsed', 'joinCode', 'unlocked', 'unlockedAt', 'completing'])
         && request.resource.data.get('status', 'draft') != 'live';
       // Participants only ever need to READ the experience (to see missions/status) - every

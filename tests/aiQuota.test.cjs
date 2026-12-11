@@ -11,17 +11,20 @@ const anonymous=uid=>({uid,token:{firebase:{sign_in_provider:'anonymous'}}});
 (async()=>{
  const day=new Date().toISOString().slice(0,10);
  let {admin,docs}=makeAdmin();
- // An anonymous caller gets the small allowance, then a clear message; other kinds are separate.
- for(let i=0;i<LIMITS.generate.anonymous;i++)await consumeAiQuota(admin,anonymous('a1'),'generate','en');
- await assert.rejects(consumeAiQuota(admin,anonymous('a1'),'generate','en'),e=>e.code==='resource-exhausted'&&/Sign in/.test(e.message));
- await assert.rejects(consumeAiQuota(admin,anonymous('a1'),'generate','he'),e=>/מכסה/.test(e.message));
- await consumeAiQuota(admin,anonymous('a1'),'plan','en');
- assert.equal(docs[`aiUsage/${day}_a1`].generate,LIMITS.generate.anonymous);
- assert.equal(docs[`aiUsage/${day}_a1`].plan,1);
- // A refused call is not counted.
- assert.equal(docs[`aiUsage/${day}_global`].generate,LIMITS.generate.anonymous);
+ // Organizing needs an account: an anonymous caller can't plan, create, revise, write the story
+ // or make pictures at all - refused before anything is counted, with a sign-in message.
+ for(const kind of ['plan','generate','revise','story','image']){
+  assert.equal(LIMITS[kind].anonymous,0);
+  await assert.rejects(consumeAiQuota(admin,anonymous('a1'),kind,'en'),e=>e.code==='permission-denied'&&/account/.test(e.message));
+ }
+ await assert.rejects(consumeAiQuota(admin,anonymous('a1'),'generate','he'),e=>/להתחבר/.test(e.message));
+ assert.equal(docs[`aiUsage/${day}_a1`],undefined); assert.equal(docs[`aiUsage/${day}_global`],undefined);
+ // Participants (anonymous) may translate, up to their small allowance, then a clear message.
+ for(let i=0;i<LIMITS.translate.anonymous;i++)await consumeAiQuota(admin,anonymous('a1'),'translate','en');
+ await assert.rejects(consumeAiQuota(admin,anonymous('a1'),'translate','en'),e=>e.code==='resource-exhausted'&&/Sign in/.test(e.message));
+ assert.equal(docs[`aiUsage/${day}_a1`].translate,LIMITS.translate.anonymous);
  // A different person is unaffected, and a real account gets the larger allowance.
- await consumeAiQuota(admin,anonymous('a2'),'generate','en');
+ await consumeAiQuota(admin,anonymous('a2'),'translate','en');
  for(let i=0;i<LIMITS.generate.user;i++)await consumeAiQuota(admin,signedIn('u1'),'generate','en');
  await assert.rejects(consumeAiQuota(admin,signedIn('u1'),'generate','en'),e=>e.code==='resource-exhausted'&&!/Sign in/.test(e.message));
  // The global cap stops everyone, however many separate accounts are used.
@@ -32,5 +35,5 @@ const anonymous=uid=>({uid,token:{firebase:{sign_in_provider:'anonymous'}}});
  // Master is never limited; an unknown kind is a programming error, not a silent pass.
  await consumeAiQuota(admin,{uid:'m',token:{email:'omris18@gmail.com',email_verified:true}},'generate','en');
  await assert.rejects(consumeAiQuota(admin,signedIn('u2'),'nonsense','en'),/Unknown AI quota kind/);
- console.log('aiQuota: per-user, anonymous and global daily caps enforced; refused calls are not counted');
+ console.log('aiQuota: organizer AI needs an account; per-user, anonymous (translation) and global daily caps enforced; refused calls are not counted');
 })().catch(e=>{console.error(e);process.exit(1)});

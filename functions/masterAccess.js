@@ -8,4 +8,11 @@ function isMasterToken(token) {
 function canManageExperience(auth, experience) {
   return !!auth?.uid && (experience?.ownerUid === auth.uid || isMasterToken(auth.token));
 }
-module.exports = {MASTER_EMAIL, isMasterToken, canManageExperience};
+// A real Morivo account (email and password, Google or Apple) - not the anonymous sign-in every
+// visitor gets automatically. Creating, editing and publishing experiences needs one; joining
+// one as a participant doesn't.
+function isAccount(auth) {
+  return !!auth?.uid && auth.token?.firebase?.sign_in_provider !== 'anonymous';
+}
+const ACCOUNT_NEEDED = 'Creating and managing experiences needs an account - sign in with email and password or Google.';
+module.exports = {MASTER_EMAIL, isMasterToken, canManageExperience, isAccount, ACCOUNT_NEEDED};

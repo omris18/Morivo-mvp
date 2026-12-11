@@ -67,10 +67,21 @@ org.on("dialog", d => d.accept());
 let joinUrl = "", created = false;
 
 try {
-  await step("organizer opens the site", async () => {
+  await step("organizer opens the site and signs up", async () => {
     await org.goto(base, { waitUntil: "load", timeout: 60000 });
+    // Organizing needs an account (components/SignInGate.js): sign up a fresh test account with
+    // email and password. It is deleted again at the end (cleanup).
+    const gate = org.locator(".signInGate");
+    await gate.waitFor({ timeout: 30000 });
+    const version = (await org.locator(".firebaseVersion").first().innerText().catch(() => "")).trim();
+    await readTermsDocs(org, gate);
+    await org.locator("#account-terms").check();
+    await gate.locator("input[name=email]").fill(`e2e-${Date.now()}@example.com`);
+    await gate.locator("input[name=password]").fill(`E2e-${Math.random().toString(36).slice(2)}-Pw1`);
+    await gate.locator(".accountForm button[type=submit]").click();
     await org.waitForSelector(".sidebar nav button", { timeout: 30000 });
-    return (await org.locator(".firebaseVersion").first().innerText().catch(() => "")).trim();
+    await acceptTerms(org, 4000);
+    return version;
   });
 
   const planned = await step("organizer creates an experience with the AI", async () => {
@@ -265,7 +276,7 @@ try {
     if (!created) return "nothing was created";
     await org.setViewportSize({ width: 1280, height: 900 });
     await nav(org, 0);
-    // This organizer is a fresh guest account, so the test experience is its only card.
+    // This organizer is a fresh test account, so the test experience is its only card.
     const del = org.locator("main button.danger").first();
     await del.waitFor({ timeout: 20000 });
     const before = await org.locator("main button.danger").count();
@@ -280,6 +291,14 @@ try {
     console.log(`  cards now: ${(await org.locator(".experienceInfo h3").allInnerTexts()).join(" / ")}`);
     const toast = (await org.locator("[class*=toast], [role=status], [role=alert]").allInnerTexts().catch(() => [])).join(" | ").slice(0, 300);
     throw new Error(`the experience is still listed after delete${toast ? ` (message: ${toast})` : ""} - remove it by hand from the dashboard`);
+  });
+  await step("cleanup: delete the test account", async () => {
+    const link = org.locator(".accountDeleteLink");
+    if (!(await link.count())) return "no account to delete";
+    await link.click();
+    await org.locator(".accountDeleteConfirm").click();
+    await org.locator(".signInGate").waitFor({ timeout: 60000 });
+    return "deleted";
   });
   if (orgErrors.length) results.push(`NOTE organizer page errors: ${[...new Set(orgErrors)].slice(0, 5).join(" | ")}`);
   await browser.close();

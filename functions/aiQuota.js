@@ -3,18 +3,20 @@ const {isMasterToken} = require("./masterAccess");
 
 // Daily caps on every AI call, per kind of action. Each one costs real money at OpenAI/Gemini,
 // and signing in anonymously (which the app does automatically) is all it takes to call them.
-//   user      - a signed-in account (email/password or Google), per day
-//   anonymous - an automatic anonymous sign-in, per day; deliberately low, since a script can
-//               mint as many anonymous accounts as it likes
+//   user      - a signed-in account (email/password, Google or Apple), per day
+//   anonymous - an automatic anonymous sign-in, per day. 0 for everything only an organizer does
+//               (planning, creating, editing, the book's story, pictures): organizing needs an
+//               account, and a script can mint as many anonymous accounts as it likes.
+//               Participants (who join without an account) only ever translate.
 //   global    - every caller combined, per day; the backstop that bounds the bill whatever
 //               happens. Raise these as real usage grows.
 const LIMITS = {
-  plan:      {user: 30, anonymous: 5,  global: 500},
-  generate:  {user: 15, anonymous: 3,  global: 300},
-  revise:    {user: 40, anonymous: 5,  global: 1000},
+  plan:      {user: 30, anonymous: 0,  global: 500},
+  generate:  {user: 15, anonymous: 0,  global: 300},
+  revise:    {user: 40, anonymous: 0,  global: 1000},
   translate: {user: 30, anonymous: 10, global: 1000},
-  story:     {user: 10, anonymous: 2,  global: 300},
-  image:     {user: 30, anonymous: 5,  global: 500},
+  story:     {user: 10, anonymous: 0,  global: 300},
+  image:     {user: 30, anonymous: 0,  global: 500},
 };
 
 const MESSAGES = {
@@ -25,6 +27,10 @@ const MESSAGES = {
   anonymous: {
     he: "הגעתם למכסה היומית של פעולת ה-AI הזו. התחברות עם חשבון מגדילה את המכסה.",
     en: "You've reached today's limit for this AI action. Sign in with an account for a higher limit.",
+  },
+  signin: {
+    he: "כדי ליצור ולנהל חוויות צריך להתחבר עם חשבון (מייל וסיסמה או Google).",
+    en: "Creating and managing experiences needs an account - sign in with email and password or Google.",
   },
   global: {
     he: "שירות ה-AI של Morivo הגיע למכסה היומית שלו. נסו שוב מחר.",
@@ -43,6 +49,7 @@ async function consumeAiQuota(admin, auth, kind, lang) {
   const anonymous = auth.token?.firebase?.sign_in_provider === "anonymous";
   const perUser = anonymous ? limits.anonymous : limits.user;
   const say = which => MESSAGES[which][lang === "he" ? "he" : "en"];
+  if (anonymous && !perUser) throw new HttpsError("permission-denied", say("signin"));
   const db = admin.firestore(), day = dayKey();
   const userRef = db.collection("aiUsage").doc(`${day}_${auth.uid}`);
   const globalRef = db.collection("aiUsage").doc(`${day}_global`);

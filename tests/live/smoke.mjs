@@ -42,9 +42,20 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
       if (expectedVersion && v !== `v${expectedVersion}`) fail(where, `version shows "${v}", expected v${expectedVersion}`);
       else console.log(`  version ${v}`);
     }
+    // Signed out, the organizer area is the sign-in screen (components/SignInGate.js): the form
+    // must be there and fit the screen. The screens behind it are checked by the full E2E run.
+    const gate = page.locator(".signInGate");
+    const gated = await gate.count() > 0;
+    if (gated) {
+      if (!(await gate.locator("input[name=email]").count())) fail(where, "the sign-in screen has no email field");
+      if (!(await gate.locator(".accountGoogle").count())) fail(where, "the sign-in screen has no Google button");
+      const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (sw > viewport.width + 1) fail(where, `the sign-in screen scrolls sideways (${sw}px wide)`);
+      await page.screenshot({ path: `${out}/${device}-${locale}-signin.png`, fullPage: true });
+    }
     const nav = mobile ? ".mobileNavIcon" : ".sidebar nav button";
-    const tabs = await page.locator(nav).count();
-    if (tabs < 5) fail(where, `only ${tabs} navigation buttons`);
+    const tabs = gated ? 0 : await page.locator(nav).count();
+    if (!gated && tabs < 5) fail(where, `only ${tabs} navigation buttons`);
     for (let i = 0; i < Math.min(tabs, 5); i++) {
       await page.locator(nav).nth(i).click();
       await page.waitForTimeout(1200);

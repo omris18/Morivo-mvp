@@ -39,6 +39,13 @@ android {
         }
     }
     buildTypes {
+        // The test builds are signed with the same upload key when it's provided, so their
+        // fingerprint is fixed and can be registered in Firebase - Google sign-in on Android only
+        // works for an app whose signing fingerprint Firebase knows. (Without the key, Gradle's
+        // default debug key is a new random one on every CI run.)
+        debug {
+            if (hasReleaseKey) signingConfig signingConfigs.release
+        }
         release {
             if (hasReleaseKey) signingConfig signingConfigs.release
             minifyEnabled false

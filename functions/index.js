@@ -10,7 +10,7 @@ const { setGlobalOptions } = require("firebase-functions/v2");
 setGlobalOptions({ maxInstances: 20 });
 const OpenAI = require("openai");
 const admin = require("firebase-admin");
-const {canManageExperience}=require("./masterAccess");
+const {canManageExperience, isAccount, ACCOUNT_NEEDED}=require("./masterAccess");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -567,9 +567,7 @@ Respond in the same language the description is written in - detect it automatic
 // and silently failed every 20+ day trip organizers tried, reading as "it just doesn't do long
 // trips" rather than a timeout. Raised with headroom; the client call below must match.
 async function proposeItineraryHandler(request, internal = {}) {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Sign in (even anonymously) before planning an experience.");
-  }
+  if (!isAccount(request.auth)) throw new HttpsError("unauthenticated", ACCOUNT_NEEDED);
 
   const { families = [], prompt, type, location, duration, people, peopleDetails, lang, multiDay, needsHotel, interests, startDate, endDate, adults, children, childrenAges, destinations, destinationNights, car } = (()=>{try{return familiesDomain.withFamilyRequest(request.data||{})}catch(e){throw new HttpsError("invalid-argument",e.message)}})();
 
@@ -769,9 +767,7 @@ exports.proposeItinerary = onCall({ secrets: [openaiApiKey, geminiApiKey], cors:
 // `internal.full` (completeExperience) builds the whole experience even in sample mode and skips
 // the AI quota - the organizer already paid for it.
 async function generateExperienceHandler(request, internal = {}) {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Sign in (even anonymously) before generating an experience.");
-  }
+  if (!isAccount(request.auth)) throw new HttpsError("unauthenticated", ACCOUNT_NEEDED);
 
   const { families = [], prompt, type, location, duration, people, peopleDetails, adults, children, childrenAges, lang, multiDay, needsHotel, interests, startDate, endDate, approvedItinerary: approvedInput } = (()=>{try{return familiesDomain.withFamilyRequest(request.data||{})}catch(e){throw new HttpsError("invalid-argument",e.message)}})();
 
@@ -1001,7 +997,7 @@ exports.generateExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cor
 // and writes every mission - then the organizer continues straight to publishing. The sample's
 // own missions are replaced by the full journey.
 exports.completeExperience = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 900, memory: "512MiB" }, async (request) => {
-  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  if (!isAccount(request.auth)) throw new HttpsError("unauthenticated", ACCOUNT_NEEDED);
   const id = request.data?.experienceId;
   if (typeof id !== "string" || !id || id.includes("/")) throw new HttpsError("invalid-argument", "An experience is required.");
   const ref = db.collection("experiences").doc(id);
@@ -1205,9 +1201,7 @@ exports.translateExperience = onCall({ secrets: [openaiApiKey], cors: ALLOWED_OR
 });
 
 exports.generateMemoryStory = onCall({ secrets: [openaiApiKey, geminiApiKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 120 }, async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Sign in before generating a story.");
-  }
+  if (!isAccount(request.auth)) throw new HttpsError("unauthenticated", ACCOUNT_NEEDED);
 
   const { experienceId, familyId } = request.data || {};
   if (!experienceId) {
@@ -1291,9 +1285,7 @@ const REVISE_SYSTEM_PROMPT = `You revise existing interactive "experiences" (mis
 "type" must be one of: ${MISSION_TYPES.join(", ")}. "points" is an integer between 50 and 200. "answer" must only be present when "type" is "puzzle" or "quiz". "options" must only be present when "type" is "quiz".`;
 
 exports.reviseExperience = onCall({ secrets: [openaiApiKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 60 }, async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Sign in before revising an experience.");
-  }
+  if (!isAccount(request.auth)) throw new HttpsError("unauthenticated", ACCOUNT_NEEDED);
 
   const { flow, instruction, prompt, location, lang } = request.data || {};
   if (!Array.isArray(flow) || flow.length === 0) {

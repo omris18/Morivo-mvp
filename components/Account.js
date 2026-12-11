@@ -8,7 +8,9 @@ import {tx,getDir} from "../lib/i18n";
 import {TermsCheckbox} from "./TermsDialog";
 import {acceptTermsRemote,recordingAcceptance} from "../lib/terms";
 
-export default function Account({user,t,isMaster=false,lang}){
+// gate: the sign-in screen in front of the organizer area (components/SignInGate.js) - the same
+// form, shown in the page instead of in a window.
+export default function Account({user,t,isMaster=false,lang,gate=false}){
  const [mode,setMode]=useState("save");
  // Signing up requires ticking the terms checkbox; the acceptance is recorded once the account exists.
  const [agreed,setAgreed]=useState(false);
@@ -100,14 +102,9 @@ export default function Account({user,t,isMaster=false,lang}){
  // experience), "Sign up" for new people - signing up keeps everything made as a guest.
  const openAs=m=>{setMode(m);setError("");setOpen(true)};
  const signUp=mode==="save";
- return <div className="accountWrap" ref={wrapRef}>
-  <div className="accountDoors">
-   <button type="button" className="accountTrigger" aria-haspopup="dialog" onClick={()=>openAs("signin")}>{a.signIn}</button>
-   <button type="button" className="accountTrigger accountTriggerMain" aria-haspopup="dialog" onClick={()=>openAs("save")}>{tx(lang,"הרשמה","Sign up")}</button>
-  </div>
-  {open&&typeof document!=="undefined"&&createPortal(<div dir={getDir(lang)} className="accountOverlay" role="presentation" onClick={()=>!busy&&setOpen(false)}>
-  <section className="accountBar accountGuest accountPanel" role="dialog" aria-modal="true" aria-labelledby="account-panel-title" onClick={e=>e.stopPropagation()}>
-   <button type="button" className="accountPanelClose" aria-label={tx(lang,"סגירה","Close")} disabled={busy} onClick={()=>setOpen(false)}>✕</button>
+ const panel=(
+  <section className={"accountBar accountGuest accountPanel"+(gate?" accountPanelInline":"")} role={gate?undefined:"dialog"} aria-modal={gate?undefined:"true"} aria-labelledby="account-panel-title" onClick={e=>e.stopPropagation()}>
+   {!gate&&<button type="button" className="accountPanelClose" aria-label={tx(lang,"סגירה","Close")} disabled={busy} onClick={()=>setOpen(false)}>✕</button>}
    <div className="accountIntro">
     <span className="accountMark" aria-hidden="true">✦</span>
     <div>
@@ -134,6 +131,15 @@ export default function Account({user,t,isMaster=false,lang}){
    <button className="accountSwitch" type="button" disabled={busy} onClick={()=>{setMode(signUp?"signin":"save");setError("");}}>{signUp?a.alreadyHaveAccount:a.newHere}</button>
    {!signUp&&<p className="legalConsent">{tx(lang,"בכניסה הראשונה תתבקשו לאשר את תנאי השימוש ומדיניות הפרטיות.","On your first sign-in you will be asked to accept the terms of use and privacy policy.")}</p>}
   </section>
+ );
+ if(gate)return panel;
+ return <div className="accountWrap" ref={wrapRef}>
+  <div className="accountDoors">
+   <button type="button" className="accountTrigger" aria-haspopup="dialog" onClick={()=>openAs("signin")}>{a.signIn}</button>
+   <button type="button" className="accountTrigger accountTriggerMain" aria-haspopup="dialog" onClick={()=>openAs("save")}>{tx(lang,"הרשמה","Sign up")}</button>
+  </div>
+  {open&&typeof document!=="undefined"&&createPortal(<div dir={getDir(lang)} className="accountOverlay" role="presentation" onClick={()=>!busy&&setOpen(false)}>
+  {panel}
   </div>,document.body)}
  </div>;
 }

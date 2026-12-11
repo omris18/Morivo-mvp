@@ -1,5 +1,6 @@
 "use client";
-// The report button: a small warning-triangle sign fixed to the bottom-left corner of every
+// The report button: a small warning-triangle sign fixed to the bottom corner (left in Hebrew,
+// right in left-to-right languages) of every
 // screen. It opens a short form - a bug or an idea, what happened, optionally a screenshot - and
 // sends it with the screen, app version and device (functions/feedback.js), so a problem can be
 // found without a back-and-forth.
@@ -92,7 +93,7 @@ export default function FeedbackButton({ lang, dir, view, experienceId, aboveNav
   const [context, setContext] = useState(null);
   const label = tx(lang, "דיווח על תקלה", "Report a problem");
   return <>
-    <button type="button" className={"feedbackFab" + (aboveNav ? " aboveNav" : "")} aria-label={label} title={label}
+    <button type="button" className={"feedbackFab" + (aboveNav ? " aboveNav" : "") + (dir === "ltr" ? " ltrSide" : "")} aria-label={label} title={label}
       onClick={() => { setContext(reportContext({ view, experienceId, lang })); setOpen(true); }}>
       <WarningTriangle/>
     </button>
