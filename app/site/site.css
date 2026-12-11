@@ -294,3 +294,8 @@ a.siteGetTile:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(30,20
  .siteScreenRow{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch}
  .siteScreenRow li{flex:0 0 min(62vw,240px);scroll-snap-align:center}
 }
+/* The video on the media page */
+.siteVideo{max-width:960px;margin:28px auto 8px}
+.siteVideo video{display:block;width:100%;aspect-ratio:16/9;border-radius:24px;background:#0b0b10;box-shadow:0 30px 80px rgba(30,20,80,.2)}
+.siteVideo h3{font-size:22px;margin-top:16px}
+.siteVideo p{color:var(--muted);font-size:15px;margin:4px 0 0}

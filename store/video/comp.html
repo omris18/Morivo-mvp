@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><style>
+@font-face{font-family:Heebo;font-weight:400;src:url(node_modules/@fontsource/heebo/files/heebo-hebrew-400-normal.woff2) format("woff2");unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:400;src:url(node_modules/@fontsource/heebo/files/heebo-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Heebo;font-weight:500;src:url(node_modules/@fontsource/heebo/files/heebo-hebrew-500-normal.woff2) format("woff2");unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:500;src:url(node_modules/@fontsource/heebo/files/heebo-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Heebo;font-weight:800;src:url(node_modules/@fontsource/heebo/files/heebo-hebrew-800-normal.woff2) format("woff2");unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:800;src:url(node_modules/@fontsource/heebo/files/heebo-latin-800-normal.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:transparent;font-family:Heebo,sans-serif;color:#fff}
+.layer{position:absolute;inset:0;opacity:0;will-change:opacity,transform}
+#bg{background:radial-gradient(900px 700px at 22% 30%,rgba(236,72,153,.34),transparent 70%),radial-gradient(1000px 800px at 85% 85%,rgba(25,167,201,.28),transparent 70%),linear-gradient(135deg,#1a1035,#3a1f8a 60%,#5b2fc4)}
+.slide{display:flex;align-items:center;justify-content:center;gap:130px;padding:0 150px;direction:rtl}
+.txt{flex:0 1 860px;text-align:right}
+.step{display:inline-flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#f97316,#ec4899);font-weight:800;font-size:44px;margin-bottom:34px;box-shadow:0 14px 40px rgba(236,72,153,.45)}
+h2{font-weight:800;font-size:92px;line-height:1.1;letter-spacing:-.02em}
+.sub{font-size:44px;font-weight:400;line-height:1.35;color:#ddd6ff;margin-top:26px}
+.phones{display:flex;gap:44px;flex:0 0 auto;direction:ltr}
+.phone{width:372px;border-radius:56px;background:#0c0c10;padding:13px;box-shadow:0 50px 110px rgba(8,4,30,.6),inset 0 0 0 2px #34343a}
+.phone img{display:block;width:100%;aspect-ratio:9/19.4;object-fit:cover;object-position:top;border-radius:44px}
+.phone.sm{width:330px}
+.cap{display:flex;align-items:flex-end;justify-content:center;padding:0 140px 96px;text-align:center;background:linear-gradient(to top,rgba(10,6,30,.78),rgba(10,6,30,.28) 30%,transparent 52%)}
+.cap p{font-weight:800;font-size:78px;line-height:1.15;letter-spacing:-.015em;text-shadow:0 4px 30px rgba(0,0,0,.55)}
+#brand{display:flex;align-items:flex-start;justify-content:flex-start;padding:54px 64px;direction:ltr}
+#brand div{display:flex;align-items:center;gap:16px;font-weight:800;font-size:40px;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+#brand img{width:58px;height:58px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+#flash{background:#fff}
+#end{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#end img{width:190px;height:190px;filter:drop-shadow(0 30px 70px rgba(10,4,40,.6))}
+#end h1{font-weight:800;font-size:150px;letter-spacing:-.03em;margin-top:26px;direction:ltr}
+#end .tag{font-size:62px;font-weight:500;color:#e6e0ff;margin-top:6px}
+#end .cta{margin-top:54px;font-weight:800;font-size:46px;padding:22px 62px;border-radius:999px;background:#fff;color:#4a2bc2;box-shadow:0 20px 60px rgba(10,4,40,.45)}
+</style></head><body>
+<div class="layer" id="bg"></div>
+<div class="layer slide" id="s1"><div class="txt"><span class="step a1">1</span><h2 class="a2">תיאור אחד.<br>מסע שלם.</h2><p class="sub a3">מתארים את החוויה, ו-Morivo בונה מסלול ומשימות.</p></div><div class="phones"><div class="phone ph"><img src="route.jpg"></div></div></div>
+<div class="layer slide" id="s2"><div class="txt"><span class="step a1">2</span><h2 class="a2">כולם מצטרפים<br>בקוד אחד.</h2><p class="sub a3">מהטלפון, בלי הרשמה ובלי סיסמאות.</p></div><div class="phones"><div class="phone ph"><img src="join.jpg"></div></div></div>
+<div class="layer slide" id="s3" style="gap:90px"><div class="txt" style="flex-basis:700px"><span class="step a1">3</span><h2 class="a2">בכל תחנה<br>מחכה משימה.</h2><p class="sub a3">צילום, חידה או שאלה. לכל הגילאים.</p></div><div class="phones"><div class="phone sm ph"><img src="map.jpg"></div><div class="phone sm ph ph2"><img src="mission.jpg"></div></div></div>
+<div class="layer slide" id="s4"><div class="txt"><span class="step a1">4</span><h2 class="a2">הטיול נגמר.<br>הסיפור נשאר.</h2><p class="sub a3">ספר זיכרונות שנבנה לבד, מכל התמונות של כולם.</p></div><div class="phones"><div class="phone ph"><img src="book.jpg"></div></div></div>
+<div class="layer" id="end"><img class="a1" src="morivo-icon.svg"><h1 class="a1">Morivo</h1><p class="tag a2">זיכרונות שמתחילים במסע.</p><span class="cta a3">התחילו בחינם</span></div>
+<div class="layer cap" id="c1"><p>כל טיול משפחתי מתחיל בהתרגשות.</p></div>
+<div class="layer cap" id="c2"><p>Morivo הופכת אותו למסע משותף.</p></div>
+<div class="layer cap" id="c3"><p>מהילד הקטן ועד סבא וסבתא.</p></div>
+<div class="layer cap" id="c4"><p>ובסוף, כל הזיכרונות במקום אחד.</p></div>
+<div class="layer" id="brand"><div><img src="morivo-icon.svg">Morivo</div></div>
+<div class="layer" id="flash"></div>
+<script>
+const cl=x=>Math.max(0,Math.min(1,x)), e=x=>1-Math.pow(1-cl(x),3), $=id=>document.getElementById(id);
+const TOTAL=38.5;
+// [id, start, end]
+const SLIDES=[["s1",6.5,11],["s2",11,15],["s3",15,19.5],["s4",29.6,34.2],["end",34.2,TOTAL+1]];
+const CAPS=[["c1",0.5,3.3],["c2",3.5,6.2],["c3",20.1,24.3],["c4",25.1,29.1]];
+function setT(t){
+  // background behind slides
+  let b=0;
+  if(t<19.5) b=cl((t-6.1)/0.4); else if(t<29.2) b=1-cl((t-19.5)/0.45); else b=cl((t-29.2)/0.4);
+  $("bg").style.opacity=b;
+  for(const [id,a,z] of SLIDES){
+    const el=$(id), firstOfRun=(id==="s1"||id==="s4"), lastOfRun=(id==="s3");
+    const st=firstOfRun?a-0.4:a;
+    const inn=e((t-st)/0.55), out=lastOfRun?1-cl((t-z)/0.45):(id==="end"?1:1-e((t-(z-0.3))/0.3));
+    const vis=t>=st&&t<=z+0.5;
+    el.style.opacity=vis?Math.min(inn,1)*out:0;
+    const drift=cl((t-st)/(z-st));
+    el.querySelectorAll(".ph").forEach((p,i)=>{const k=e((t-st-0.1-i*0.18)/0.7);p.style.transform=`translateY(${(1-k)*110-drift*14}px) rotate(${(i?3:-2)*(1-0)*1}deg) scale(${0.94+0.06*k+0.02*drift})`;p.style.opacity=k});
+    [["a1",0.1],["a2",0.25],["a3",0.45]].forEach(([c,d])=>el.querySelectorAll("."+c).forEach(n=>{const k=e((t-st-d)/0.6);n.style.opacity=k;n.style.transform=`translateY(${(1-k)*46}px)`}));
+  }
+  for(const [id,a,z] of CAPS){
+    const el=$(id), k=e((t-a)/0.5), o=1-cl((t-(z-0.35))/0.35);
+    el.style.opacity=(t>=a&&t<=z)?k*o:0;
+    el.firstElementChild.style.transform=`translateY(${(1-k)*40}px)`;
+  }
+  const onVideo=(t<6.5)||(t>=19.5&&t<29.6);
+  $("brand").style.opacity=t<6.5?cl((t-0.2)/0.5)*(1-cl((t-6.0)/0.4)):(t>=19.5&&t<29.6?cl((t-19.9)/0.4)*(1-cl((t-29.1)/0.4)):0);
+  const f=Math.abs(t-24.6); $("flash").style.opacity=f<0.22?0.92*(1-f/0.22):0;
+}
+window.setT=setT; setT(0);
+</script></body></html>

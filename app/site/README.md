@@ -34,6 +34,9 @@ that conversation: what exists, the decisions already made, and what is open.
   from `store/screenshots/app-store/iphone-6.9/` (only five distinct screens exist there, in Hebrew
   and English). Three of them (route, join, book) are slightly cut off at the side in the source,
   and the map header says "Cyprus" over a Greece trip - replace when new screenshots are taken.
+- The first video (38 seconds, Hebrew titles, no sound yet) is on the media page:
+  `public/site/video/morivo-he.mp4`. `store/video/README.md` says how it was built and has the
+  ready command for adding music - the owner wants to add a song or a pleasant sound later.
 - Footer legal lines (copyright, trademark) take the owner's name from `SITE_COMPANY` in
   `lib/siteContent.js`. For now it is "Morivo" with a ™ mark; no "Ltd." and no ® until the
   company and the trademark are actually registered.
@@ -44,8 +47,8 @@ conversation for a step-by-step explanation (same format as the stores list "Mor
 https://claude.ai/artifact/8mCLKtGQCRGvwyj1iXfzZu - keep it in step with this section.
 
 - Once the company exists: its registered name into `SITE_COMPANY`; ® once the mark is registered.
-- Better and more app screenshots (puzzle, photo mission, an open book spread, AI planning), a short
-  demo video, sample books.
+- Better and more app screenshots (puzzle, photo mission, an open book spread, AI planning), music for the
+  video, a real screen-recording demo, sample books.
 - About page: the founder's name and photo, if he wants them shown. Testimonials once there are users.
 - Morivo Planner page content (being planned in a separate conversation).
 - SEO: per-page titles and descriptions, social sharing image, sitemap - once the domain is set.
