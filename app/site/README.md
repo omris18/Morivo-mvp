@@ -35,7 +35,9 @@ that conversation: what exists, the decisions already made, and what is open.
   and English). Three of them (route, join, book) are slightly cut off at the side in the source,
   and the map header says "Cyprus" over a Greece trip - replace when new screenshots are taken.
   The Hebrew join, map and mission screens were since replaced with sharp stills from the demo
-  recording (the Naxos family day); route and book, and all the English ones, are still the old.
+  recording (the Naxos family day), and so were the English ones (an English run of the same
+  recording); route and book are still the old ones in both languages. The live-map feature image
+  (`live-map.jpg`, `live-map-en.jpg`) is two real map screens from the same recordings.
 - The first video (38 seconds, Hebrew titles, no sound yet) is on the media page:
   `public/site/video/morivo-he.mp4`. `store/video/README.md` says how it was built and has the
   ready command for adding music - the owner wants to add a song or a pleasant sound later.
