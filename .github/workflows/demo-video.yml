@@ -1,0 +1,44 @@
+name: Demo video recording (writes data)
+
+# Run by hand only. Same idea as the live end-to-end run - creates a real family day trip on the
+# live site with the AI, publishes it, joins from a phone, completes missions, opens the memory
+# book, then deletes the experience - but paced for a viewer and recorded. The recordings, stills
+# and timing marks are pushed to the demo-video-output branch (replaced on every run) and also
+# kept as a workflow artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Live site URL
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Record
+        run: node tests/live/demo-video.mjs "${{ github.event.inputs.url }}" demo-video
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-video
+          path: demo-video
+          retention-days: 14
+      - name: Push the recordings to the demo-video-output branch
+        if: always()
+        run: |
+          mkdir /tmp/out && cp -r demo-video/. /tmp/out/ && cd /tmp/out
+          git init -q -b demo-video-output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Demo video recording, run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" demo-video-output
