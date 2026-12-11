@@ -34,9 +34,17 @@ that conversation: what exists, the decisions already made, and what is open.
   from `store/screenshots/app-store/iphone-6.9/` (only five distinct screens exist there, in Hebrew
   and English). Three of them (route, join, book) are slightly cut off at the side in the source,
   and the map header says "Cyprus" over a Greece trip - replace when new screenshots are taken.
+  The Hebrew join, map and mission screens were since replaced with sharp stills from the demo
+  recording (the Naxos family day); route and book, and all the English ones, are still the old.
 - The first video (38 seconds, Hebrew titles, no sound yet) is on the media page:
   `public/site/video/morivo-he.mp4`. `store/video/README.md` says how it was built and has the
   ready command for adding music - the owner wants to add a song or a pleasant sound later.
+  Its end card and the demo's ending share the same closing: the logo floats up from below in a
+  bubble that pops (the owner asked for this; the text on the end card is unchanged).
+- The app demo video (78 seconds, no sound) is first on the media page:
+  `public/site/video/morivo-demo-he.mp4`, recorded from the live app by the "Demo video recording"
+  workflow and edited with `store/video/demo/` (see `store/video/README.md`). The owner asked for:
+  nothing sped up past 1.5x, the description typing readable, page turns in the book, a "wow" end.
 - Footer legal lines (copyright, trademark) take the owner's name from `SITE_COMPANY` in
   `lib/siteContent.js`. For now it is "Morivo" with a ™ mark; no "Ltd." and no ® until the
   company and the trademark are actually registered.
