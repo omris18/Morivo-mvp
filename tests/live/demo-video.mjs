@@ -77,7 +77,17 @@ let joinUrl = "", created = false, phoneCtx = null;
 try {
   await step("organizer opens the site", async () => {
     await org.goto(base, { waitUntil: "load", timeout: 60000 });
+    // Organizing needs an account (components/SignInGate.js): sign up a throwaway one, as
+    // tests/live/e2e.mjs does. It is deleted again at the end.
+    const gate = org.locator(".signInGate");
+    await gate.waitFor({ timeout: 30000 });
+    await readTermsDocs(org, gate);
+    await org.locator("#account-terms").check();
+    await gate.locator("input[name=email]").fill(`demo-${Date.now()}@example.com`);
+    await gate.locator("input[name=password]").fill(`Demo-${Math.random().toString(36).slice(2)}-Pw1`);
+    await gate.locator(".accountForm button[type=submit]").click();
     await org.waitForSelector(".sidebar nav button", { timeout: 30000 });
+    await acceptTerms(org, 4000);
     await pause(org, 2500);
     mark("organizer", "dashboard");
     await still(org, "org-01-dashboard");
@@ -354,6 +364,14 @@ try {
     await del.click();
     for (let i = 0; i < 30; i++) { await org.waitForTimeout(1000); if ((await org.locator("main button.danger").count()) < before) return "deleted"; }
     throw new Error("the demo experience is still listed after delete - remove it by hand from the dashboard");
+  });
+  await step("cleanup: delete the throwaway account", async () => {
+    const link = org.locator(".accountDeleteLink");
+    if (!(await link.count())) return "no account to delete";
+    await link.click();
+    await org.locator(".accountDeleteConfirm").click();
+    await org.locator(".signInGate").waitFor({ timeout: 60000 });
+    return "deleted";
   });
   await orgCtx.close().catch(() => {});
   await browser.close();
