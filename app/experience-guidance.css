@@ -435,3 +435,10 @@ html[data-a11y-read] main,html[data-a11y-read] .portalCard{cursor:help}
 .planUpgradeRow.owned{opacity:.6}
 .planUpgradeRow.owned.current{opacity:1;outline:2px solid #2aa3a9;outline-offset:-2px}
 .planUpgradeOwned{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#2aa3a9;color:#fff;font-weight:900}
+/* Desktop, left-to-right: the side menu is on the left, under the floating accessibility and ⚠
+   buttons - keep its bottom links (accessibility, website, what's new) above them. */
+@media(min-width:951px){[dir="ltr"] .sidebar .sidebarJourney{padding-bottom:104px}}
+/* "What's new" sits among the side menu's small links and looks like one of them (the side
+   menu's own button rules would otherwise pad and bold it). */
+.sidebar .sidebarLegal .whatsNewLink{display:inline;padding:0;border-radius:0;background:none;box-shadow:none;color:#8b93a8;font-size:inherit;font-weight:inherit;text-decoration:none;text-align:start;opacity:1}
+.sidebar .sidebarLegal .whatsNewLink:hover{color:#e5e7f0;text-decoration:underline;background:none}
