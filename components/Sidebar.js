@@ -1,5 +1,6 @@
 "use client";
 import {openWhatsNew} from "./WhatsNew";
+import {websiteUrl} from "../lib/publicUrl";
 import {useEffect,useState} from "react";
 import {createPortal} from "react-dom";
 import {tx,getDir} from "../lib/i18n";
@@ -15,7 +16,9 @@ const icons={
 export default function Sidebar({view,setView,t,isMaster=false,lang}){
  const [expanded,setExpanded]=useState(false);
  const [mounted,setMounted]=useState(false);
- useEffect(()=>{setMounted(true)},[]);
+ // The website link: worked out after mounting, since only then is it known whether this runs in the app.
+ const [siteHref,setSiteHref]=useState("/site");
+ useEffect(()=>{setMounted(true);setSiteHref(websiteUrl())},[]);
  const navItems=items.map(id=>({id,icon:icons[id],label:t.nav[id]}));
  if(isMaster)navItems.push({id:"master",icon:"◈",label:tx(lang,"ניהול מערכת","Master console"),master:true});
  function go(id){setView(id);setExpanded(false)}
@@ -27,7 +30,7 @@ export default function Sidebar({view,setView,t,isMaster=false,lang}){
         <span className="navIcon">{icons[id]}</span><span>{t.nav[id]}</span>
        </button>
      )}{isMaster&&<button onClick={()=>setView("master")} className={"masterNav "+(view==="master"?"active":"")}><span className="navIcon" aria-hidden="true">◈</span><span>{tx(lang,"ניהול מערכת","Master console")}</span><small>MASTER</small></button>}</nav>
-     <div className="sidebarJourney"><div className="journeyLine"></div><small>CREATE · LIVE · REMEMBER</small><nav className="sidebarLegal" aria-label={tx(lang,"מידע משפטי","Legal")}><a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"פרטיות","Privacy")}</a><a href={`/terms?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"תנאי שימוש","Terms")}</a><a href={`/accessibility?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"נגישות","Accessibility")}</a><button type="button" className="whatsNewLink" onClick={openWhatsNew}>✨ {tx(lang,"מה חדש","What's new")}</button></nav></div>
+     <div className="sidebarJourney"><div className="journeyLine"></div><small>CREATE · LIVE · REMEMBER</small><nav className="sidebarLegal" aria-label={tx(lang,"מידע משפטי","Legal")}><a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"פרטיות","Privacy")}</a><a href={`/terms?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"תנאי שימוש","Terms")}</a><a href={`/accessibility?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"נגישות","Accessibility")}</a><a className="sidebarWebsite" href={siteHref} target="_blank" rel="noopener">🌐 {tx(lang,"האתר של Morivo","Morivo website")}</a><button type="button" className="whatsNewLink" onClick={openWhatsNew}>✨ {tx(lang,"מה חדש","What's new")}</button></nav></div>
    </aside>
    {mounted&&createPortal(<>
      <div className="mobileNavRail" role="navigation" aria-label={t.brandTag}>
@@ -41,7 +44,7 @@ export default function Sidebar({view,setView,t,isMaster=false,lang}){
         {navItems.map(item=><button key={item.id} type="button" role="menuitem" className={view===item.id?"active":""} onClick={()=>go(item.id)}>
          <span className="navIcon">{typeof item.icon==="string"?item.icon:item.icon}</span><span>{item.label}</span>
         </button>)}
-        <div className="sidebarLegal"><a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"פרטיות","Privacy")}</a><a href={`/terms?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"תנאי שימוש","Terms")}</a><a href={`/accessibility?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"נגישות","Accessibility")}</a><button type="button" className="whatsNewLink" onClick={openWhatsNew}>✨ {tx(lang,"מה חדש","What's new")}</button></div>
+        <div className="sidebarLegal"><a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"פרטיות","Privacy")}</a><a href={`/terms?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"תנאי שימוש","Terms")}</a><a href={`/accessibility?lang=${lang}`} target="_blank" rel="noopener">{tx(lang,"נגישות","Accessibility")}</a><a className="sidebarWebsite" href={siteHref} target="_blank" rel="noopener">🌐 {tx(lang,"האתר של Morivo","Morivo website")}</a><button type="button" className="whatsNewLink" onClick={openWhatsNew}>✨ {tx(lang,"מה חדש","What's new")}</button></div>
        </div>
      </div>}
    </>,document.body)}
