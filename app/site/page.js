@@ -67,8 +67,11 @@ function Home() {
       <Reveal as="h2">{t.media.title}</Reveal>
       <Reveal as="p" className="siteLead">{t.media.sub}</Reveal>
       <div className="siteMediaGrid">
-        {t.media.videos.slice(0, 2).map((v, i) => <Reveal key={v} delay={i * 100} className="siteMediaCard video"><span className="sitePlay" aria-hidden="true">▶</span><h3>{v}</h3><Soon>{lang === "he" ? "צפייה" : "Watch"}</Soon></Reveal>)}
-        <Reveal delay={200} className="siteMediaCard book"><span className="siteBookIcon" aria-hidden="true">📖</span><h3>{t.media.sample.title}</h3><Link className="siteLink" href="/site/media#books">{t.media.sample.open} ›</Link></Reveal>
+        {[["morivo-demo-he", t.media.demo], ["morivo-he", t.media.featured]].map(([f, title], i) => <Reveal key={f} delay={i * 100} className="siteMediaCard clip">
+          <video controls playsInline preload="none" poster={`/site/video/${f}-poster.jpg`} aria-label={title}><source src={`/site/video/${f}.mp4?v=2`} type="video/mp4"/></video>
+          <h3>{title}</h3>
+        </Reveal>)}
+        <Reveal delay={200} className="siteMediaCard book"><Link href="/site/media#books" aria-label={t.media.sample.open}><img src={`${t.media.sample.dir}/00.jpg`} alt="" loading="lazy"/></Link><h3>{t.media.sample.title}</h3><Link className="siteLink" href="/site/media#books">{t.media.sample.open} ›</Link></Reveal>
       </div>
       <Link className="siteLink" href="/site/media">{t.more} ›</Link>
     </section>
