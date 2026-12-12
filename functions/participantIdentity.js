@@ -1,5 +1,5 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { ALLOWED_ORIGINS } = require('./origins');
+const { CALLABLE } = require('./origins');
 const { randomBytes } = require('node:crypto');
 const { canManageExperience } = require('./masterAccess');
 const { participantLimit, seatsTaken } = require('./plans');
@@ -110,7 +110,7 @@ function handler(admin) {
     });
   };
 }
-module.exports = admin => onCall({ maxInstances: 10, cors: ALLOWED_ORIGINS }, handler(admin));
+module.exports = admin => onCall({ maxInstances: 10, ...CALLABLE }, handler(admin));
 module.exports.handler = handler;
 module.exports.normalizeName = normalizeName;
 module.exports.FULL_MESSAGE = FULL_MESSAGE;

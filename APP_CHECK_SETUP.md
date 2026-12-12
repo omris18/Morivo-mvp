@@ -1,17 +1,27 @@
 # App Check - what's done and what you still need to do
 
-**Current status: prepared in the code, switched off.** Nothing changes until you add a key.
+**Current status: ready in the code, not enforced.** The website sends App Check tokens as soon
+as the reCAPTCHA key is set; the store apps are wired but switched off until the store accounts
+exist; the Cloud Functions have one switch for all of them.
 
-App Check lets Firebase check that a request really comes from the Morivo website (and later
-the store apps) and not from a script that copied the public Firebase settings. It protects the
-database, the uploaded photos and the paid AI functions from abuse and surprise costs.
+App Check lets Firebase check that a request really comes from the Morivo website or the store
+apps, and not from a script that copied the public Firebase settings. It protects the database,
+the uploaded photos and the paid AI functions from abuse and surprise costs.
 
 ## What is already in the code
 
-- `lib/firebase.js` starts App Check on the website when the Vercel environment variable
-  `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` is set. Without it, nothing happens.
-- It does **not** run inside the Android/iOS app: reCAPTCHA doesn't work there. The store apps
-  need Play Integrity (Android) and App Attest (iOS) first - see step 5.
+- **Website** - `lib/firebase.js` starts App Check (reCAPTCHA Enterprise) when the Vercel
+  environment variable `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` is set.
+- **Store apps** - `lib/firebase.js` gets the token from the phone (Play Integrity on Android,
+  App Attest on iPhone) through `@capacitor-firebase/app-check`, when the app is built with
+  `NEXT_PUBLIC_NATIVE_APP_CHECK=1`. Needs the Android app linked in Google Play Console and the
+  iOS app in an Apple developer account, so it waits for the business accounts. The test APKs
+  (installed outside Google Play) can never pass Play Integrity.
+- **Cloud Functions** - every callable function uses `CALLABLE` from `functions/origins.js`;
+  `APP_CHECK_ENFORCED = true` there turns enforcement on for all of them at once
+  (`tests/appCheck.test.cjs` makes sure no function is left out).
+- **Seeing who sends tokens** - each callable call logs "Callable request verification passed"
+  with `app: VALID / MISSING`; the "Diagnose function logs" workflow (severity DEFAULT) shows it.
 
 ## Steps (about 15 minutes)
 

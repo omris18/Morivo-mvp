@@ -1,5 +1,5 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { ALLOWED_ORIGINS } = require("./origins");
+const { CALLABLE } = require("./origins");
 const { TERMS_VERSION } = require("./termsVersion");
 
 // Acceptance of the terms of use and privacy policy - a required checkbox, never implied:
@@ -56,7 +56,7 @@ function handler(admin) {
   };
 }
 
-module.exports = admin => onCall({ cors: ALLOWED_ORIGINS, maxInstances: 10, timeoutSeconds: 20 }, handler(admin));
+module.exports = admin => onCall({ ...CALLABLE, maxInstances: 10, timeoutSeconds: 20 }, handler(admin));
 module.exports.handler = handler;
 module.exports.recordAcceptance = recordAcceptance;
 module.exports.TERMS_VERSION = TERMS_VERSION;

@@ -28,6 +28,9 @@
           },
           "@capacitor-firebase/authentication": {
             "symlink": true
+          },
+          "@capacitor-firebase/app-check": {
+            "symlink": true
           }
         },
         "swiftToolsVersion": "6.1",

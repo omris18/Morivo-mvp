@@ -1,6 +1,6 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { randomUUID, createHash } = require("node:crypto");
-const { ALLOWED_ORIGINS } = require("./origins");
+const { CALLABLE } = require("./origins");
 const { isMasterToken } = require("./masterAccess");
 
 // Feedback from inside the app, and what Morivo learns from it:
@@ -149,7 +149,7 @@ function masterInboxHandler(admin) {
   };
 }
 
-const opts = { cors: ALLOWED_ORIGINS, timeoutSeconds: 30 };
+const opts = { ...CALLABLE, timeoutSeconds: 30 };
 module.exports = admin => ({
   submitFeedback: onCall({ ...opts, maxInstances: 10 }, submitFeedbackHandler(admin)),
   reportClientError: onCall({ ...opts, maxInstances: 10 }, reportClientErrorHandler(admin)),

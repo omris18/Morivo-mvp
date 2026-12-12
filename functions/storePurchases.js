@@ -1,6 +1,6 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { X509Certificate, createHash, verify: verifySignature } = require("node:crypto");
-const { ALLOWED_ORIGINS } = require("./origins");
+const { CALLABLE } = require("./origins");
 const { canManageExperience } = require("./masterAccess");
 const plans = require("./plans");
 
@@ -149,7 +149,7 @@ function handler(admin, { enabled = false, fetchImpl, tokenImpl, now, appleRootF
   };
 }
 
-module.exports = (admin, options) => onCall({ cors: ALLOWED_ORIGINS, maxInstances: 10, timeoutSeconds: 30 }, handler(admin, options));
+module.exports = (admin, options) => onCall({ ...CALLABLE, maxInstances: 10, timeoutSeconds: 30 }, handler(admin, options));
 module.exports.handler = handler;
 module.exports.accountToken = accountToken;
 module.exports.verifyAppleJws = verifyAppleJws;

@@ -1,5 +1,5 @@
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
-const { ALLOWED_ORIGINS } = require("./origins");
+const { CALLABLE } = require("./origins");
 
 // The only numbers to change for a real price - see PAYMENTS_SETUP.md for how pricing fits
 // together with the Stripe account itself. Stored in the smallest currency unit (agorot, same
@@ -26,7 +26,7 @@ function participantCountOf(exp) {
 // generally require their own in-app billing for digital purchases, so check each store's
 // current payments policy before offering this checkout from the iOS or Android app.
 function createCheckoutSession(admin, stripeSecretKey) {
-  return onCall({ secrets: [stripeSecretKey], cors: ALLOWED_ORIGINS, timeoutSeconds: 30 }, async (request) => {
+  return onCall({ secrets: [stripeSecretKey], ...CALLABLE, timeoutSeconds: 30 }, async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
     const { experienceId, successUrl, cancelUrl } = request.data || {};
     if (typeof experienceId !== "string" || !experienceId) {

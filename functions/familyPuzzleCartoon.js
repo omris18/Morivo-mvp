@@ -1,5 +1,5 @@
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-const { ALLOWED_ORIGINS } = require("./origins");
+const { CALLABLE } = require("./origins");
 const {randomUUID} = require("crypto");
 const {OpenAI, toFile} = require("openai");
 const {isLockedSample} = require("./plans");
@@ -12,7 +12,7 @@ const {geminiImage} = require("./geminiImage");
 // stays as it is; until the drawing is ready (or if it fails) the puzzle uses the photo.
 // Families trips keep one puzzle per family, in experiences/{id}/familyBooks/{familyId}.
 module.exports = function familyPuzzleCartoon(admin, secret, geminiSecret) {
-  return onCall({secrets:[secret,geminiSecret].filter(Boolean),cors: ALLOWED_ORIGINS,timeoutSeconds:180,memory:"512MiB",maxInstances:3}, async request => {
+  return onCall({secrets:[secret,geminiSecret].filter(Boolean),...CALLABLE,timeoutSeconds:180,memory:"512MiB",maxInstances:3}, async request => {
     if (!request.auth) throw new HttpsError("unauthenticated","Sign in first.");
     const id = request.data?.experienceId, familyId = request.data?.familyId || null;
     if (typeof id !== "string" || !id || id.includes("/")) throw new HttpsError("invalid-argument","Experience required.");

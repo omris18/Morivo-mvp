@@ -1,5 +1,5 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { ALLOWED_ORIGINS } = require("./origins");
+const { CALLABLE } = require("./origins");
 const { canManageExperience } = require("./masterAccess");
 
 // Removes one participant from an experience completely, on the organizer's request, and frees
@@ -74,5 +74,5 @@ function handler(admin) {
   };
 }
 
-module.exports = admin => onCall({ cors: ALLOWED_ORIGINS, timeoutSeconds: 120, maxInstances: 5 }, handler(admin));
+module.exports = admin => onCall({ ...CALLABLE, timeoutSeconds: 120, maxInstances: 5 }, handler(admin));
 module.exports.handler = handler;

@@ -1,5 +1,5 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { ALLOWED_ORIGINS } = require("./origins");
+const { CALLABLE } = require("./origins");
 const { canManageExperience } = require("./masterAccess");
 
 // A participant (or the organizer) reports a photo, an answer or a participant. The report keeps
@@ -53,6 +53,6 @@ function handler(admin) {
   };
 }
 
-module.exports = admin => onCall({ cors: ALLOWED_ORIGINS, maxInstances: 5, timeoutSeconds: 20 }, handler(admin));
+module.exports = admin => onCall({ ...CALLABLE, maxInstances: 5, timeoutSeconds: 20 }, handler(admin));
 module.exports.handler = handler;
 module.exports.REASONS = REASONS;

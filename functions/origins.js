@@ -18,4 +18,12 @@ const ALLOWED_ORIGINS = [
   // Local development.
   /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
 ];
-module.exports = { ALLOWED_ORIGINS };
+// App Check on every callable function: when on, a call must carry a valid App Check token -
+// proof it comes from the real Morivo website or store apps - or it is refused, whoever is
+// signed in. OFF until every client sends tokens (APP_CHECK_SETUP.md): the website does once
+// the reCAPTCHA key is set; the store apps need Play Integrity / App Attest, which need the
+// Google Play and Apple developer accounts. Turning it on is this one line.
+const APP_CHECK_ENFORCED = false;
+// The options every callable function starts from (tests/appCheck.test.cjs checks they all do).
+const CALLABLE = { cors: ALLOWED_ORIGINS, enforceAppCheck: APP_CHECK_ENFORCED };
+module.exports = { ALLOWED_ORIGINS, APP_CHECK_ENFORCED, CALLABLE };
