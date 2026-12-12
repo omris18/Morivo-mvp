@@ -229,6 +229,12 @@ async function askGeminiJSON(promptText, label, opts) {
   // that parses as a fallback while we keep trying the rest of the model chain for a clean one.
   let fallbackCandidate = null;
   for (const model of models) {
+    // A caller with a time budget (deadline, ms timestamp) gets no more models once it's nearly
+    // used up, and each request is cut at what's left - so a stuck request can't hold the whole
+    // function until the platform's own timeout (an HTTP 504 the app sees as a network error).
+    const left = opts?.deadline ? opts.deadline - Date.now() : null;
+    if (left !== null && left < 15000) break;
+    const timeoutMs = left !== null ? Math.min(opts?.timeoutMs || left, left) : opts?.timeoutMs;
     try {
       // Some models (esp. older ones) can't hold a full long trip's worth of real, named-place
       // detail in 8k tokens without the model itself truncating the day count to fit - give it
@@ -248,13 +254,13 @@ async function askGeminiJSON(promptText, label, opts) {
       const body = { contents: [{ role: "user", parts: [{ text: promptText }] }], generationConfig };
       if (grounded) body.tools = [groundingToolForModel(model)];
       // Through Vertex AI (functions/vertexAI.js), not the Gemini API - see the note there.
-      let res = await vertexGenerate(model, body, { timeoutMs: opts?.timeoutMs, apiKey: geminiApiKey.value().trim() });
+      let res = await vertexGenerate(model, body, { timeoutMs, apiKey: geminiApiKey.value().trim() });
       if (!res.ok && res.status === 400 && generationConfig.thinkingConfig) {
         // A newer model that doesn't take thinkingBudget: ask the same model again without it.
         const detail = await res.text();
         if (/thinking/i.test(detail)) {
           delete generationConfig.thinkingConfig;
-          res = await vertexGenerate(model, body, { timeoutMs: opts?.timeoutMs, apiKey: geminiApiKey.value().trim() });
+          res = await vertexGenerate(model, body, { timeoutMs, apiKey: geminiApiKey.value().trim() });
         } else {
           console.error(`Gemini ${label} HTTP error (model ${model})`, res.status, detail);
           continue;
@@ -678,12 +684,15 @@ async function proposeItineraryHandler(request, internal = {}) {
     // Gemini has the real-world geographic grounding this needs (actual beaches, cafes,
     // restaurants) - it's already relied on for that in suggestHotelOptions/suggestAttractionOptions
     // above. Fall back to OpenAI only if Gemini comes back empty, so this stays as reliable as before.
+    // The whole plan has to answer within the function's 300 seconds: Gemini (grounded) gets up to
+    // 170s across its models, the OpenAI fallback what's left, each request with its own timeout.
+    const planStart = Date.now();
     data = await askGeminiJSON(`${ITINERARY_SYSTEM_PROMPT}\n\n${planPrompt}`, "itinerary plan", {
-      grounded: true,
+      grounded: true, deadline: planStart + 170000, timeoutMs: 90000,
       validate: multiDestination ? (d) => planRespectsDestinationOrder(d?.plan) : undefined,
     });
     if (!data || !Array.isArray(data.plan) || data.plan.length === 0) {
-      const client = new OpenAI({ apiKey: openaiApiKey.value().trim() });
+      const client = new OpenAI({ apiKey: openaiApiKey.value().trim(), timeout: Math.max(30000, 280000 - (Date.now() - planStart)), maxRetries: 0 });
       let completion;
       try {
         completion = await client.chat.completions.create({

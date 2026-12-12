@@ -42,7 +42,8 @@ async function vertexGenerate(model, body, { fetchImpl = fetch, tokenImpl = acce
     vertexRes = await fetchImpl(vertexUrl(model), init({ Authorization: `Bearer ${token}` }));
     if (vertexRes.ok || ![403, 404].includes(vertexRes.status)) return vertexRes;
   } catch (e) { vertexError = e; }
-  if (!apiKey) {
+  // A request that ran out of time isn't retried on the Gemini API: that would wait as long again.
+  if (!apiKey || /Timeout|Abort/.test(vertexError?.name || "")) {
     if (vertexRes) return vertexRes;
     throw vertexError;
   }

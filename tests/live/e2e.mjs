@@ -30,7 +30,9 @@ const errorsOf = page => {
   page.on("response", r => { if (r.status() >= 500) list.push(`HTTP ${r.status()} ${r.url().slice(0, 140)}`); });
   return list;
 };
-const nav = (page, i) => page.locator(".sidebar nav button").nth(i).click();
+// The side menu by screen name (data-view), not position: inside an experience it changes.
+const VIEWS = ["dashboard", "ai", "studio", "runtime", "memory"];
+const nav = (page, i) => page.locator(`.sidebar nav button[data-view="${VIEWS[i]}"]`).first().click();
 // Both documents must be opened, read to the end and confirmed before the checkbox unlocks.
 const readTermsDocs = async (page, scope) => {
   for (const kind of ["terms", "privacy"]) {

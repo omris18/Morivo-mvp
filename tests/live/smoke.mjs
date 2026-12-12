@@ -34,6 +34,10 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
       fail(where, "Vercel deployment protection asks for a Vercel login - set the LIVE_URL repository variable to the public production address");
       await ctx.close(); continue;
     }
+    // App Check on the website: its reCAPTCHA Enterprise script loads when the site key is set
+    // (NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY at build time - APP_CHECK_SETUP.md).
+    const recaptcha = await page.evaluate(() => [...document.scripts].some(s => /recaptcha\/enterprise/.test(s.src)));
+    console.log(`  App Check (reCAPTCHA Enterprise): ${recaptcha ? "on" : "OFF - the site key isn't in this build"}`);
     const status = page.locator(".firebaseStatus").first();
     if (!(await status.count())) fail(where, "no Firebase status indicator on the dashboard");
     else {

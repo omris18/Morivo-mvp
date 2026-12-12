@@ -56,11 +56,11 @@ export default function Sidebar({view,setView,t,isMaster=false,lang,experience})
         <span className={"sideState "+(experience.paused?"paused":live?"live":"draft")}>{experience.paused?tx(lang,"מושהית","Paused"):live?tx(lang,"פעילה","Active"):tx(lang,"טיוטה","Draft")}</span></div>
        <small>{[experience.startDate&&experience.endDate?`${experience.startDate} – ${experience.endDate}`:experience.startDate,txf(lang,"{0} משימות","{0} missions",missions),experience.seatsUsed?txf(lang,"{0} משתתפים","{0} people",experience.seatsUsed):""].filter(Boolean).join(" · ")}</small>
      </div>}
-     {inExperience?<nav className="sideXNav">{xItems.map(item=><button key={item.id} onClick={()=>goX(item)} className={(item.sep?"sideSep ":"")+(view===item.view&&!item.anchor&&item.id!=="dashboard"?"active":"")}>
+     {inExperience?<nav className="sideXNav">{xItems.map(item=><button key={item.id} data-view={item.id} onClick={()=>goX(item)} className={(item.sep?"sideSep ":"")+(view===item.view&&!item.anchor&&item.id!=="dashboard"?"active":"")}>
         <span className="navIcon">{item.icon}</span><span>{item.label}</span>{item.count>0&&<small className="sideCount">{item.count}</small>}
        </button>)}</nav>:
      <nav>{items.map(id=>
-       <button key={id} onClick={()=>setView(id)} className={view===id?"active":""}>
+       <button key={id} data-view={id} onClick={()=>setView(id)} className={view===id?"active":""}>
         <span className="navIcon">{icons[id]}</span><span>{t.nav[id]}</span>
        </button>
      )}{isMaster&&<button onClick={()=>setView("master")} className={"masterNav "+(view==="master"?"active":"")}><span className="navIcon" aria-hidden="true">◈</span><span>{tx(lang,"ניהול מערכת","Master console")}</span><small>MASTER</small></button>}</nav>}
