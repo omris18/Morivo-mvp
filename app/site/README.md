@@ -64,6 +64,12 @@ https://claude.ai/artifact/8mCLKtGQCRGvwyj1iXfzZu - keep it in step with this se
 - Once the company exists: its registered name into `SITE_COMPANY`; ® once the mark is registered.
 - The home page's videos-and-books section shows the two real videos (playable in place, loaded
   only on play) and the sample book's cover, which links to the book on the media page.
+- The five gallery screens (`public/site/screens/{route,join,map,mission,book}-{he,en}.jpg`) all
+  come from one demo run per language (app 1.30.6, the Morivo Studio design): join =
+  `phone-01-join`, map = `phone-10-mission-1-after`, mission = `phone-11-mission-2-open`, route =
+  `orgphone-route`, book = `orgphone-book-cover`, each scaled to 780 px wide. Earlier notes in
+  this file about the route and book screens being old no longer apply. Re-run the recording and
+  replace them whenever the app's look changes.
 - Search and link previews: `lib/siteMeta.js` holds each page's title and description (Hebrew)
   and the share image (`public/site/share.jpg`, 1200x630, the home hero). The pages are client
   components, so each folder has a small `layout.js` that exports `pageMeta(key)`.
