@@ -1,17 +1,19 @@
 # The Morivo website video
 
 The finished video is `public/site/video/morivo-he.mp4` (38.5 seconds, 1920x1080, 30 fps, Hebrew
-titles, **no sound**). It plays on the website's media page (`app/site/media/page.js`).
+titles, with sound). It plays on the website's media page (`app/site/media/page.js`).
 
-## Adding music later
-No need to rebuild the video. Put the music file next to it and run (the picture is copied as is,
-the music fades in and out and is cut to the video's length):
-
-    ffmpeg -i public/site/video/morivo-he.mp4 -i music.mp3 -filter_complex \
-      "[1:a]atrim=0:38.5,afade=t=in:d=1,afade=t=out:st=36:d=2.5,volume=0.8[a]" \
-      -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 160k -shortest -movflags +faststart out.mp4
-
-Then replace `morivo-he.mp4` with `out.mp4`. The music must be licensed for commercial use.
+## Sound
+Both videos carry the owner's own soundtrack: he downloaded the silent files, added music and
+effects in his editor and sent them back. `sound-finish.py` then did the last touches on the
+audio only (the picture is copied as is): a rising bubble and a pop when the logo bubble bursts
+(35.4 s here, 73.65 s in the demo), a short fade-in, level balancing with a soft ceiling, and in
+the demo a brief dip of the music around the pop. In this short video his music ended at 31 s,
+so the last 3.5 s of it repeat under the end card and fade out. The script expects `in-short.wav`
+/ `in-demo.wav` (the audio of his files) and writes `out-*.wav`; mux with
+`ffmpeg -i video.mp4 -i out.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k out.mp4`.
+The media page loads the files with `?v=2` so browsers drop the old silent copies - raise the
+number whenever a video file is replaced.
 
 ## How it was built
 - Three AI clips supplied by the owner (alley 0-6.5s, selfie 19.5-24.6s, evening 24.6-29.6s). The
@@ -25,8 +27,8 @@ Then replace `morivo-he.mp4` with `out.mp4`. The music must be licensed for comm
 - To change a title or timing, edit `comp.html` (the `SLIDES` and `CAPS` lists hold the times).
 
 ## The app demo video
-`public/site/video/morivo-demo-he.mp4` (77.7 seconds, 1920x1080, 30 fps, Hebrew titles, **no
-sound**) is recorded from the live app itself, on a real experience the AI built.
+`public/site/video/morivo-demo-he.mp4` (77.7 seconds, 1920x1080, 30 fps, Hebrew titles, with
+sound) is recorded from the live app itself, on a real experience the AI built.
 
 - Record: run the "Demo video recording" workflow on GitHub (`.github/workflows/demo-video.yml`,
   by hand, with the live site URL). It runs `tests/live/demo-video.mjs`, which creates a family day
@@ -40,4 +42,4 @@ sound**) is recorded from the live app itself, on a real experience the AI built
   Run `node anim.js`, turn `f-book/` and `f-outro/` into `a-book.mp4` and `a-outro.mp4` with
   ffmpeg, then `node build.js`. Both scripts hold the working-folder paths of the session that
   made them; point them at where the recordings and `@fontsource/heebo` are.
-- Music: the same ffmpeg command as above, with this file and `atrim=0:77.7`, fade out from 75.
+- Sound: see "Sound" above.

@@ -11,12 +11,12 @@ function Media() {
     <section className="siteMedia" id="videos">
       <Reveal as="h2">{t.nav.videos}</Reveal>
       <Reveal className="siteVideo">
-        <video controls playsInline preload="metadata" poster="/site/video/morivo-demo-he-poster.jpg" aria-label={t.media.demo}><source src="/site/video/morivo-demo-he.mp4" type="video/mp4"/></video>
+        <video controls playsInline preload="metadata" poster="/site/video/morivo-demo-he-poster.jpg" aria-label={t.media.demo}><source src="/site/video/morivo-demo-he.mp4?v=2" type="video/mp4"/></video>
         <h3>{t.media.demo}</h3>
         <p>{t.media.demoNote}</p>
       </Reveal>
       <Reveal className="siteVideo">
-        <video controls playsInline preload="metadata" poster="/site/video/morivo-he-poster.jpg" aria-label={t.media.featured}><source src="/site/video/morivo-he.mp4" type="video/mp4"/></video>
+        <video controls playsInline preload="metadata" poster="/site/video/morivo-he-poster.jpg" aria-label={t.media.featured}><source src="/site/video/morivo-he.mp4?v=2" type="video/mp4"/></video>
         <h3>{t.media.featured}</h3>
         {t.media.featuredNote && <p>{t.media.featuredNote}</p>}
       </Reveal>
