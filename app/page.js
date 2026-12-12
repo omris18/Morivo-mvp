@@ -32,6 +32,7 @@ import { listenForForegroundPush } from "../lib/push";
 import { installNativeBack } from "../lib/nativeBack";
 import { installNativeLinks } from "../lib/nativeLinks";
 import SignInGate from "../components/SignInGate";
+import ViewErrorBoundary from "../components/ViewErrorBoundary";
 import ExperienceHub from "../components/ExperienceHub";
 import { STRINGS, getDir, COUNTRY_FLAGS, detectInitialLang } from "../lib/i18n";
 import {tx} from "../lib/i18n";
@@ -233,7 +234,7 @@ export default function Home(){
        <FirebaseStatus t={t}/>
      </div>
      {isMaster&&activeId&&experience.ownerUid!==user?.uid&&["hub","studio","runtime","memory"].includes(view)&&<div className="masterContext"><span>{tx(lang,"מצב מאסטר · ניהול חוויה של משתמש אחר","Master mode · managing another user's experience")}</span><button onClick={()=>setView("master")}>{tx(lang,"כל החוויות","All experiences")}</button></div>}
-     <div className="viewFade" key={view}><ScreenGuidance {...props} view={view}/>{(!["hub","studio","runtime","memory"].includes(view)||experience.id)&&<BookingProvider experience={experience} familyId={view==="family"?managedFamily:null}>{Screen}</BookingProvider>}</div>
+     <div className="viewFade" key={view}><ScreenGuidance {...props} view={view}/>{(!["hub","studio","runtime","memory"].includes(view)||experience.id)&&<ViewErrorBoundary key={view} view={view} lang={lang} dir={dir} onHome={()=>setView("dashboard")}><BookingProvider experience={experience} familyId={view==="family"?managedFamily:null}>{Screen}</BookingProvider></ViewErrorBoundary>}</div>
      <FeedbackButton lang={lang} dir={dir} view={view} experienceId={experience?.id}/><AccessibilityMenu lang={lang} dir={dir}/>
      <WhatsNew lang={lang} dir={dir}/>
      <ToastContainer dir={dir}/>

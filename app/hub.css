@@ -180,3 +180,10 @@
 .hubNotFound input{flex:1 1 180px;min-width:0;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(8,12,26,.6);color:#fff;padding:8px 10px;font:inherit}
 .hubNotFound button{border-radius:10px;border:0;background:#7c5cff;color:#fff;padding:8px 14px;font:inherit;font-weight:700;min-height:0;cursor:pointer}
 .hubNotFound small{flex-basis:100%;color:#f6b44f}
+/* A screen that hit a bug (components/ViewErrorBoundary.js) */
+.viewError{max-width:520px;margin:60px auto;padding:28px;border-radius:22px;background:rgba(20,28,52,.8);border:1px solid rgba(255,255,255,.1);text-align:center;color:#eef1fb}
+.viewError>span{font-size:44px}
+.viewError h2{margin:10px 0 6px;font-size:22px}
+.viewError p{color:#98a2c3;margin:0 0 18px}
+.viewError div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.viewError button{border-radius:12px;padding:10px 18px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:#fff;font:inherit;font-weight:700;cursor:pointer}

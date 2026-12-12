@@ -133,7 +133,7 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
   // participants are, else the start before the trip and the last stop after it.
   const focusKey = (() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const span = n => { const ds = n.idx.map(i => missionUnlockDate(experience.startDate, flow[i])).filter(Boolean).map(d => d.getTime()); return ds.length ? [Math.min(...ds), Math.max(...ds)] : null; };
+    const span = n => { if (!n?.idx) return null; const ds = n.idx.map(i => missionUnlockDate(experience.startDate, flow[i])).filter(Boolean).map(d => d.getTime()); return ds.length ? [Math.min(...ds), Math.max(...ds)] : null; };
     if (experience.startDate) {
       const hit = located.find(n => { const sp = span(n); return sp && today.getTime() >= sp[0] && today.getTime() <= sp[1]; });
       if (hit) return hit.key;
