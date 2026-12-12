@@ -74,7 +74,9 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
     if (gps.length) return { lat: gps.reduce((a, m) => a + m.lat, 0) / gps.length, lng: gps.reduce((a, m) => a + m.lng, 0) / gps.length };
     const c = coords[n.title]; return c && Number.isFinite(c.lat) ? c : null;
   };
-  const missing = groups.length > 1 ? nodes.filter(n => !pointOf(n)).map(n => n.title) : [];
+  // The starting point the organizer entered (multi-day trips), looked up and kept the same way.
+  const departureName = String(experience.departure || "").trim();
+  const missing = groups.length > 1 ? [...(departureName && !coords[departureName] ? [departureName] : []), ...nodes.filter(n => !pointOf(n)).map(n => n.title)] : [];
   const missingKey = missing.join("|");
   useEffect(() => {
     if (!live || !missing.length) return;
@@ -83,7 +85,7 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
       const found = {};
       for (const name of missing) {
         if (!alive) return;
-        try { const where = String(experience.location || "").split(",").length > 1 ? name : [name, experience.location].filter(Boolean).join(", "); found[name] = await geocodeAddress(where).catch(() => geocodeAddress(name)); } catch {}
+        try { const plain = name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim(); const where = name === departureName || String(experience.location || "").split(",").length > 1 ? plain : [plain, experience.location].filter(Boolean).join(", "); found[name] = await geocodeAddress(where).catch(() => geocodeAddress(plain)); } catch {}
         await new Promise(r => setTimeout(r, 1100)); // the lookup service allows one request a second
       }
       if (!alive || !Object.keys(found).length) return;
@@ -93,10 +95,13 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
     return () => { alive = false; };
   }, [experience.id, missingKey, live]);
   const flight = (experience.flights || [])[0];
-  // A trip with flights or several destinations leaves from Ben Gurion (Morivo starts in Israel).
-  const departure = flight || groups.length > 1 ? { key: "start", title: tx(lang, "תל אביב · נתב״ג", "Tel Aviv · TLV"), lat: 32.0114, lng: 34.8867, start: true } : null;
+  // The route starts at the starting point the organizer entered; older trips with flights or
+  // several destinations start at Ben Gurion (Morivo starts in Israel).
+  const departure = departureName
+    ? (coords[departureName] ? { key: "start", title: departureName, ...coords[departureName], start: true } : null)
+    : flight || groups.length > 1 ? { key: "start", title: tx(lang, "תל אביב · נתב״ג", "Tel Aviv · TLV"), lat: 32.0114, lng: 34.8867, start: true } : null;
   const mapPoints = groups.length > 1 && nodes.every(n => pointOf(n)) ? [...(departure ? [departure] : []), ...nodes.map(n => ({ ...n, ...pointOf(n) }))] : null;
-  const start = flight ? { title: tx(lang, "טיסת יציאה", "Departure"), sub: [flight.flightNumber, flight.date].filter(Boolean).join(" · ") } : { title: tx(lang, "יוצאים לדרך", "Start"), sub: experience.startDate || "" };
+  const start = departureName ? { title: departureName, sub: flight ? [flight.flightNumber, flight.date].filter(Boolean).join(" · ") : experience.startDate || "" } : flight ? { title: tx(lang, "טיסת יציאה", "Departure"), sub: [flight.flightNumber, flight.date].filter(Boolean).join(" · ") } : { title: tx(lang, "יוצאים לדרך", "Start"), sub: experience.startDate || "" };
 
   const active = participants.filter(p => !p.pending);
   const finished = active.filter(p => journeyFinished(p, flow)).length;

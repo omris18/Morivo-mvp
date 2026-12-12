@@ -56,7 +56,7 @@ function daysBetween(start,end){
  return diff>0?diff:0;
 }
 function defaultForm(){
- return {prompt:"",type:"",location:"",duration:"",startDate:"",endDate:"",people:"",peopleDetails:"",hotelBooked:false,findCar:false,car:{luggage:"2",transmission:"any",size:"family",pickupDate:"",returnDate:"",pickupPlace:""},interests:[],adults:"2",children:"0",childrenAges:[],families:[{id:"family-1",name:"משפחה 1",adults:2,children:0,childrenAges:[],rooms:1}],destinations:[]};
+ return {prompt:"",type:"",location:"",duration:"",startDate:"",endDate:"",people:"",peopleDetails:"",hotelBooked:false,findCar:false,car:{luggage:"2",transmission:"any",size:"family",pickupDate:"",returnDate:"",pickupPlace:""},interests:[],adults:"2",children:"0",childrenAges:[],families:[{id:"family-1",name:"משפחה 1",adults:2,children:0,childrenAges:[],rooms:1}],destinations:[],departure:""};
 }
 function generateDraft(f){
  const subject=f.prompt.trim()||"your experience";
@@ -152,6 +152,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
  const dateField=()=>document.querySelectorAll('.aiFormStep[data-step="2"] .calendarTrigger')[form.startDate&&form.startDate>=familyJourney.dateKey()?1:0];
  function goNext(){
   if(formStep===1&&!form.prompt.trim())return flagField(a.describeFirst,".aiPrompt");
+  if(formStep===1&&isMultiDayFamilyTrip&&!String(form.departure||"").trim())return flagField(tx(lang,"מאיפה יוצאים לטיול? כתבו את נקודת היציאה.","Where does the trip start? Enter the starting point."),".departureField input");
   if(formStep===1&&isMultiDayFamilyTrip&&!form.destinations.length)return flagField(a.addDestinationFirst,".destinationInputRow");
   // Before anything is saved: accepting the terms and privacy policy (required checkbox, once).
   if(formStep===1&&!termsOkRef.current){ensureTerms({lang,dir,context:"create"}).then(ok=>{if(ok){termsOkRef.current=true;goNext()}}).catch(()=>{});return}
@@ -209,6 +210,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
  async function goPlan(){
   // Something missing from an earlier step: go back to that step and point at the field.
   if(!form.prompt.trim())return flagField(a.describeFirst,".aiPrompt",1);
+  if(isMultiDayFamilyTrip&&!String(form.departure||"").trim())return flagField(tx(lang,"מאיפה יוצאים לטיול? כתבו את נקודת היציאה.","Where does the trip start? Enter the starting point."),".departureField input",1);
   if(isMultiDayFamilyTrip&&!form.destinations.length)return flagField(a.addDestinationFirst,".destinationInputRow",1);
   if(isMultiDayFamilyTrip&&(!form.startDate||!form.endDate||form.startDate<familyJourney.dateKey()))return flagField(a.addDatesFirst,dateField,2);
   if(!termsOkRef.current){if(!(await ensureTerms({lang,dir,context:"create"}).catch(()=>false)))return;termsOkRef.current=true}
@@ -330,7 +332,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    name=form.prompt.trim().split(/[.!?\n]/)[0].slice(0,48)||"New Experience";
   }
   await minWait;
-  const data={families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],name,type:form.type,location:form.location,people:isFamilyTrip?Number(form.adults||0)+Number(form.children||0):Number(form.people||0),story:form.prompt,flow,status:"draft",aiGenerated:usedAI,lang,...(isFamilyTrip?{adultsCount:Number(form.adults||0),childrenCount:Number(form.children||0),childrenAges:form.childrenAges.map(Number)}:{}),...(isFamilyTrip&&form.startDate?{startDate:form.startDate}:{}),...(isFamilyTrip&&form.endDate?{endDate:form.endDate}:{}),...(isMultiDayFamilyTrip&&form.destinations.length?{destinations:form.destinations}:{}),...(isMultiDayFamilyTrip&&form.destinations.length>1&&form.destinationNights?{destinationNights:form.destinationNights}:{}),...(sampleMade?{sample:true,sampleLockedParts:Number(itinerary?.lockedParts)||0,aiRequest:JSON.parse(JSON.stringify(baseFields()))}:{})};
+  const data={families:isFamilyTrip?familiesDomain.normalizeFamilies(form.families):[],name,type:form.type,location:form.location,people:isFamilyTrip?Number(form.adults||0)+Number(form.children||0):Number(form.people||0),story:form.prompt,flow,status:"draft",aiGenerated:usedAI,lang,...(isFamilyTrip?{adultsCount:Number(form.adults||0),childrenCount:Number(form.children||0),childrenAges:form.childrenAges.map(Number)}:{}),...(isFamilyTrip&&form.startDate?{startDate:form.startDate}:{}),...(isFamilyTrip&&form.endDate?{endDate:form.endDate}:{}),...(isMultiDayFamilyTrip&&form.destinations.length?{destinations:form.destinations}:{}),...(isMultiDayFamilyTrip&&String(form.departure||"").trim()?{departure:String(form.departure).trim()}:{}),...(isMultiDayFamilyTrip&&form.destinations.length>1&&form.destinationNights?{destinationNights:form.destinationNights}:{}),...(sampleMade?{sample:true,sampleLockedParts:Number(itinerary?.lockedParts)||0,aiRequest:JSON.parse(JSON.stringify(baseFields()))}:{})};
   try{
    const u=user||await ensureUser();
    const portrait=/birthday|יום הולדת/i.test(form.type)?portraitFile:null;
@@ -375,7 +377,7 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
   const done=step=>inReview||formStep>step;
   const parts=[];
   if(form.type&&done(1))parts.push({key:"type",icon:"🧭",text:form.type,step:1,sel:'.aiFormStep[data-step="1"] select'});
-  const where=isMultiDayFamilyTrip?(form.destinations||[]).join(" · "):form.location;
+  const where=isMultiDayFamilyTrip?[String(form.departure||"").trim(),...(form.destinations||[])].filter(Boolean).join(" → "):form.location;
   if(where&&done(1))parts.push({key:"where",icon:"📍",text:where,step:1,sel:isMultiDayFamilyTrip?".destinationInputRow":'.aiFormStep[data-step="1"] .fieldRow input'});
   if(done(2)){
    if(isMultiDayFamilyTrip&&form.startDate&&form.endDate)parts.push({key:"when",icon:"📅",text:`${shortDate(form.startDate)} – ${shortDate(form.endDate)} · ${txf(lang,"{0} ימים","{0} days",tripDays)}`,step:2,sel:dateField});
@@ -463,6 +465,12 @@ export default function AICreator({setExperience,setView,setActiveId,user,isMast
    <div className={"aiFormStep "+(formStep===1?"active":"")} data-step="1">
     <label htmlFor="ai-description">{a.prompt} *</label><textarea id="ai-description" className="aiPrompt" aria-required="true" aria-invalid={!!stepError} placeholder={tx(lang,"לדוגמה: יום כיף בחי פארק עם ילדים בני 7–10, חידות קלילות ומשימות צילום.","For example: a family day at the zoo with ages 7–10, easy riddles and photo missions.")} value={form.prompt} onChange={e=>{setForm({...form,prompt:e.target.value});setStepError("")}}/>
     <div className="fieldRow"><div><label>{a.type}</label><select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option value=""></option>{TYPE_OPTIONS[lang].map(x=><option key={x} value={x}>{x}</option>)}</select></div>{!isMultiDayFamilyTrip&&<div><label>{a.location}</label><input value={form.location} onChange={e=>setForm({...form,location:e.target.value})}/></div>}</div>
+    {/* Multi-day trips start somewhere: the route (and the hub's map) begins at this point. */}
+    {isMultiDayFamilyTrip&&<div className="departureField">
+     <label htmlFor="ai-departure">{tx(lang,"נקודת היציאה","Starting point")} *</label>
+     <p className="destinationsHint">{tx(lang,"מאיפה יוצאים לטיול? העיר או שדה התעופה שממנו המסע מתחיל.","Where does the trip start? The city or airport the journey begins from.")}</p>
+     <input id="ai-departure" value={form.departure||""} placeholder={tx(lang,"למשל: תל אביב (נתב״ג)","e.g. Tel Aviv (TLV)")} onChange={e=>setForm(f=>({...f,departure:e.target.value}))}/>
+    </div>}
     {isMultiDayFamilyTrip&&<div className="destinationsField">
      <label>{a.destinationsLabel} *</label>
      <p className="destinationsHint">{a.destinationsHint}</p>

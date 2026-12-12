@@ -165,3 +165,4 @@
 /* The Morivo logo in the side menu leads home */
 .brandHome{all:unset;cursor:pointer;display:block;border-radius:14px}
 .brandHome:focus-visible{outline:2px solid #a78bfa;outline-offset:4px}
+.departureField{margin:14px 0}.departureField input{width:100%}
