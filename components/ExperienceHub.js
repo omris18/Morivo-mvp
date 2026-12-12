@@ -14,7 +14,9 @@ import { missionStatuses } from "../lib/hubStatus";
 import { buildRouteGroups, dayRangeText } from "../lib/routeGroups";
 import { isStampMission } from "../lib/stampMissions";
 import { unlockedPieces, puzzleImage } from "../lib/familyPuzzle";
-import { subscribeParticipants, subscribeAllProgress, subscribeAnswers } from "../lib/morivoData";
+import { subscribeParticipants, subscribeAllProgress, subscribeAnswers, updateExperienceRemote } from "../lib/morivoData";
+import { geocodeAddress } from "../lib/geo";
+import HubWorldMap from "./HubWorldMap";
 import { subscribeMedia } from "../lib/mediaData";
 import { firebaseConfigured } from "../lib/firebase";
 import { tx, txf, missionLabelsFor } from "../lib/i18n";
@@ -63,7 +65,37 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
       const state = st.length && st.every(s => s.status === "completed") ? "done" : st.some(s => s.status === "active" || s.status === "partial") ? "now" : "next";
       return { ...n, state, photo: latestPhoto(media, n.ids) };
     });
+  // Where each stop is on the map: its missions' own GPS points, else the destination's place,
+  // looked up once by name and kept on the experience (destinationCoords).
+  const [coords, setCoords] = useState(() => ({ ...(experience.destinationCoords || {}), ...(demo?.coords || {}) }));
+  useEffect(() => { setCoords(c => ({ ...(experience.destinationCoords || {}), ...c })); }, [experience.destinationCoords]);
+  const pointOf = n => {
+    const gps = n.idx.map(i => flow[i]).filter(m => Number.isFinite(m?.lat) && Number.isFinite(m?.lng));
+    if (gps.length) return { lat: gps.reduce((a, m) => a + m.lat, 0) / gps.length, lng: gps.reduce((a, m) => a + m.lng, 0) / gps.length };
+    const c = coords[n.title]; return c && Number.isFinite(c.lat) ? c : null;
+  };
+  const missing = groups.length > 1 ? nodes.filter(n => !pointOf(n)).map(n => n.title) : [];
+  const missingKey = missing.join("|");
+  useEffect(() => {
+    if (!live || !missing.length) return;
+    let alive = true;
+    (async () => {
+      const found = {};
+      for (const name of missing) {
+        if (!alive) return;
+        try { const where = String(experience.location || "").split(",").length > 1 ? name : [name, experience.location].filter(Boolean).join(", "); found[name] = await geocodeAddress(where).catch(() => geocodeAddress(name)); } catch {}
+        await new Promise(r => setTimeout(r, 1100)); // the lookup service allows one request a second
+      }
+      if (!alive || !Object.keys(found).length) return;
+      setCoords(c => ({ ...c, ...found }));
+      updateExperienceRemote(experience.id, { destinationCoords: { ...(experience.destinationCoords || {}), ...found } }).catch(() => {});
+    })();
+    return () => { alive = false; };
+  }, [experience.id, missingKey, live]);
   const flight = (experience.flights || [])[0];
+  // A trip with flights or several destinations leaves from Ben Gurion (Morivo starts in Israel).
+  const departure = flight || groups.length > 1 ? { key: "start", title: tx(lang, "תל אביב · נתב״ג", "Tel Aviv · TLV"), lat: 32.0114, lng: 34.8867, start: true } : null;
+  const mapPoints = groups.length > 1 && nodes.every(n => pointOf(n)) ? [...(departure ? [departure] : []), ...nodes.map(n => ({ ...n, ...pointOf(n) }))] : null;
   const start = flight ? { title: tx(lang, "טיסת יציאה", "Departure"), sub: [flight.flightNumber, flight.date].filter(Boolean).join(" · ") } : { title: tx(lang, "יוצאים לדרך", "Start"), sub: experience.startDate || "" };
 
   const active = participants.filter(p => !p.pending);
@@ -118,8 +150,17 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
           </div>
         </div>
 
-        <section className="hubMap" aria-label={tx(lang, "המסלול", "The route")} style={{ "--hub-art": `url("${art}")` }}>
-          <ol className="hubRoute">
+        <section className={"hubMap" + (mapPoints ? " onWorld" : "")} aria-label={tx(lang, "המסלול", "The route")} style={{ "--hub-art": `url("${art}")` }}>
+          {mapPoints ? <HubWorldMap points={mapPoints} endLabel={tx(lang, "ספר הזיכרונות", "Memory book")} onEnd={() => setView("memory")}
+            renderNode={(p, i) => p.start
+              ? <><span className="hubPin" aria-hidden="true">✈</span><span className="hubLabel"><b>{p.title}</b>{start.sub && <small dir="ltr">{start.sub}</small>}</span></>
+              : <><button type="button" className={"hubBubble " + p.state} onClick={() => setSelectedId(flow[p.idx[0]]?.id)} aria-label={p.title}
+                  style={p.photo ? { backgroundImage: `url("${p.photo}")` } : { backgroundImage: `url("${art}")`, backgroundPosition: `${(i * 37) % 100}% ${(i * 53) % 100}%` }}>
+                  {p.state === "done" && <span className="hubCheck" aria-hidden="true">✓</span>}
+                  {p.state === "now" && <span className="hubPulse" aria-hidden="true"/>}
+                </button>
+                <span className="hubLabel"><b><em>{i + (departure ? 0 : 1)}</em>{p.title}</b>{p.sub && <small>{p.sub}</small>}</span></>}/> :
+          <ol className="hubRoute" dir="ltr">
             <li className="hubNode start"><span className="hubPin" aria-hidden="true">✈</span><span className="hubLabel"><b>{start.title}</b>{start.sub && <small dir="ltr">{start.sub}</small>}</span></li>
             {nodes.map((n, i) => <li key={n.key} className={"hubNode " + n.state} style={{ "--i": i }}>
               <button type="button" className="hubBubble" onClick={() => setSelectedId(flow[n.idx[0]]?.id)} aria-label={n.title}
@@ -130,7 +171,7 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
               <span className="hubLabel"><b><em>{i + 1}</em>{n.title}</b>{n.sub && <small>{n.sub}</small>}</span>
             </li>)}
             <li className="hubNode end"><span className="hubPin flag" aria-hidden="true">⚑</span><span className="hubLabel"><b>{tx(lang, "ספר הזיכרונות", "Memory book")}</b></span></li>
-          </ol>
+          </ol>}
           <button type="button" className="hubMapBtn" onClick={() => go("runtime", ".experienceRoute")}>🗺 {tx(lang, "צפייה במפה", "View on map")}</button>
         </section>
 

@@ -37,8 +37,6 @@
 .hubNode:not(:last-child):after{content:"";position:absolute;top:38px;inset-inline-start:calc(50% + 40px);width:calc(100% - 80px);height:2px;background:repeating-linear-gradient(90deg,var(--hb-accent2) 0 7px,transparent 7px 13px);opacity:.75;animation:hubDash 1.2s linear infinite}
 .hubNode:nth-child(odd):not(:last-child):after{transform:rotate(12deg);transform-origin:0 50%}
 .hubNode:nth-child(even):not(:last-child):after{transform:rotate(-12deg);transform-origin:0 50%}
-[dir=rtl] .hubNode:nth-child(odd):not(:last-child):after{transform:rotate(-12deg);transform-origin:100% 50%}
-[dir=rtl] .hubNode:nth-child(even):not(:last-child):after{transform:rotate(12deg);transform-origin:100% 50%}
 .hubBubble{position:relative;width:76px;height:76px;min-height:0;padding:0;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:#223 center/cover;box-shadow:0 10px 24px rgba(0,0,0,.45),0 0 0 4px rgba(124,92,255,.18);transition:transform .2s}
 .hubBubble:hover{transform:translateY(-3px) scale(1.06)}
 .hubNode.done .hubBubble{border-color:#bff5dc}
@@ -142,3 +140,28 @@
 .sidebar .sideXNav button{display:flex;align-items:center;gap:10px}
 .sidebar .sideXNav button.sideSep{margin-top:10px;border-top:1px solid rgba(255,255,255,.06)!important;border-radius:0 0 12px 12px}
 .sideCount{margin-inline-start:auto;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:#c9cfe6}
+/* The route on a real world map (components/HubWorldMap.js) */
+.hubMap.onWorld{height:420px}
+.hubMap.onWorld:before,.hubMap.onWorld:after{display:none}
+.hubWorld{position:absolute;inset:0}
+.hubWorldSvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hubLand{fill:#1d2a55;stroke:#3a4c8c;stroke-width:.8}
+.hubBorders{fill:none;stroke:rgba(150,170,235,.32);stroke-width:.6}
+.hubPathGlow{fill:none;stroke:rgba(167,139,250,.3);stroke-width:10;stroke-linecap:round}
+.hubPath{fill:none;stroke:#b9a2ff;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:8 8;animation:hubDashOff 1.4s linear infinite}
+@keyframes hubDashOff{to{stroke-dashoffset:-32}}
+.hubWorldNode{position:absolute;width:0;height:0;z-index:2;--r:31px}
+.hubWorldNode>.hubBubble,.hubWorldNode>.hubPin{position:absolute;left:0;top:0;transform:translate(-50%,-50%);margin:0}
+.hubWorldNode>.hubBubble:hover{transform:translate(-50%,-50%) scale(1.06)}
+.hubWorldNode .hubBubble{width:62px;height:62px;animation:hubPop .5s both;animation-delay:calc(var(--i,0)*90ms)}
+.hubWorldNode .hubBubble.next{filter:saturate(.75) brightness(.85)}
+.hubWorldNode .hubPin{width:50px;height:50px}
+.hubWorldNode>.hubLabel{position:absolute;left:0;top:calc(var(--r) + 6px);transform:translateX(-50%);white-space:nowrap;max-width:none}
+.hubWorldNode.labelUp>.hubLabel{top:auto;bottom:calc(var(--r) + 6px)}
+@keyframes hubPop{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+.hubWorldEnd{position:absolute;transform:translate(-50%,-50%);z-index:2;white-space:nowrap;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid rgba(167,139,250,.5);background:linear-gradient(135deg,rgba(124,92,255,.9),rgba(91,124,255,.9));color:#fff;font-weight:700;font-size:12.5px;min-height:0;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.hubMap.onWorld .hubMapBtn{z-index:3}
+@media(max-width:760px){.hubMap.onWorld{height:340px}.hubWorldNode{--r:24px}.hubWorldNode .hubLabel{padding:3px 7px}.hubWorldNode .hubLabel b{font-size:11px}.hubWorldEnd{font-size:11px;padding:5px 9px}.hubWorldNode .hubBubble{width:48px;height:48px}.hubWorldNode .hubPin{width:40px;height:40px}.hubWorldNode .hubLabel small{display:none}}
+/* The Morivo logo in the side menu leads home */
+.brandHome{all:unset;cursor:pointer;display:block;border-radius:14px}
+.brandHome:focus-visible{outline:2px solid #a78bfa;outline-offset:4px}

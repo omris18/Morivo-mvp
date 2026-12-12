@@ -49,7 +49,7 @@ export default function Sidebar({view,setView,t,isMaster=false,lang,experience})
  function go(id){setView(id);setExpanded(false)}
  return <>
    <aside className="sidebar">
-     <div className="brandLockup"><img className="brandIcon" src="/morivo-icon.svg" alt=""/><div><span className="brandWordmark">Morivo</span><div className="tag">{t.brandTag}</div></div></div>
+     <button type="button" className="brandHome" onClick={()=>setView("dashboard")} aria-label={tx(lang,"למסך הפתיחה","Home")}><div className="brandLockup"><img className="brandIcon" src="/morivo-icon.svg" alt=""/><div><span className="brandWordmark">Morivo</span><div className="tag">{t.brandTag}</div></div></div></button>
      {inExperience&&<div className="sideExperience">
        <span className="sideCover" style={{backgroundImage:`url("${cover}")`}} aria-hidden="true"/>
        <div><b>{experience.name||tx(lang,"חוויה ללא שם","Untitled experience")}</b>
