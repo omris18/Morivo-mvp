@@ -87,18 +87,34 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
   const missing = [...(departureName && !coords[departureName] ? [departureName] : []), ...placeNodes.filter(n => !pointOf(n)).map(n => n.title)];
   const missingKey = missing.join("|");
   const [looking, setLooking] = useState(false);
+  const [notFound, setNotFound] = useState(() => new Set());
+  // A stop the lookup couldn't find: the organizer types another name for it (e.g. in English).
+  const [fixing, setFixing] = useState({});
+  async function locateAs(name) {
+    const q = String(fixing[name] || "").trim(); if (!q) return;
+    try {
+      const c = await geocodePlace(q);
+      setCoords(x => ({ ...x, [name]: c })); setNotFound(x => { const n = new Set(x); n.delete(name); return n; }); setFixing(x => ({ ...x, [name]: "" }));
+      if (live) updateExperienceRemote(experience.id, { destinationCoords: { ...(experience.destinationCoords || {}), ...coords, [name]: c } }).catch(() => {});
+    } catch { setFixing(x => ({ ...x, [name + ":err"]: true })); }
+  }
   useEffect(() => {
     if (!live || !missing.length) return;
     let alive = true;
     setLooking(true);
     (async () => {
-      const found = {};
+      const found = {}, failed = new Set(notFound);
       for (const name of missing) {
         if (!alive) return;
-        try { const plain = name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim(); const where = name === departureName || String(experience.location || "").split(",").length > 1 ? plain : [plain, experience.location].filter(Boolean).join(", "); found[name] = await geocodePlace(where).catch(() => geocodePlace(plain)); } catch {}
+        const plain = name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+        const withPlace = name === departureName || String(experience.location || "").split(",").length > 1 ? null : [plain, experience.location].filter(Boolean).join(", ");
+        // Hebrew names: also try with and without the definite article (פיליפינים / הפיליפינים).
+        const tries = [withPlace, plain, /^[\u0590-\u05FF]/.test(plain) ? (plain.startsWith("ה") ? plain.slice(1) : "ה" + plain) : null].filter(Boolean);
+        for (const q of tries) { try { found[name] = await geocodePlace(q); break; } catch {} await new Promise(r => setTimeout(r, 1100)); }
+        if (found[name]) failed.delete(name); else failed.add(name);
         await new Promise(r => setTimeout(r, 1100)); // the lookup service allows one request a second
       }
-      if (alive) setLooking(false);
+      if (alive) { setLooking(false); setNotFound(new Set(failed)); }
       if (!alive || !Object.keys(found).length) return;
       setCoords(c => ({ ...c, ...found }));
       updateExperienceRemote(experience.id, { destinationCoords: { ...(experience.destinationCoords || {}), ...found } }).catch(() => {});
@@ -113,6 +129,20 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
     : flight || multi ? { key: "start", title: tx(lang, "תל אביב · נתב״ג", "Tel Aviv · TLV"), lat: 32.0114, lng: 34.8867, start: true } : null;
   // The map shows every stop already located (the rest join as soon as they are found).
   const located = placeNodes.filter(n => pointOf(n)).map(n => ({ ...n, ...pointOf(n) }));
+  // "Where are we now": the stop whose days include today (by the trip dates), else where the
+  // participants are, else the start before the trip and the last stop after it.
+  const focusKey = (() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const span = n => { const ds = n.idx.map(i => missionUnlockDate(experience.startDate, flow[i])).filter(Boolean).map(d => d.getTime()); return ds.length ? [Math.min(...ds), Math.max(...ds)] : null; };
+    if (experience.startDate) {
+      const hit = located.find(n => { const sp = span(n); return sp && today.getTime() >= sp[0] && today.getTime() <= sp[1]; });
+      if (hit) return hit.key;
+      const first = span(located[0] || {}), lastN = located[located.length - 1];
+      if (first && today.getTime() < first[0]) return departure?.key || located[0]?.key;
+      if (lastN && span(lastN) && today.getTime() > span(lastN)[1]) return lastN.key;
+    }
+    return (located.find(n => n.state === "now") || located[0] || {}).key;
+  })();
   const mapPoints = located.length ? [...(departure ? [departure] : []), ...located] : null;
   const start = departureName ? { title: departureName, sub: flight ? [flight.flightNumber, flight.date].filter(Boolean).join(" · ") : experience.startDate || "" } : flight ? { title: tx(lang, "טיסת יציאה", "Departure"), sub: [flight.flightNumber, flight.date].filter(Boolean).join(" · ") } : { title: tx(lang, "יוצאים לדרך", "Start"), sub: experience.startDate || "" };
 
@@ -170,7 +200,7 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
 
         <section className={"hubMap" + (mapPoints || looking ? " onWorld" : "")} aria-label={tx(lang, "המסלול", "The route")} style={{ "--hub-art": `url("${art}")` }}>
           {!mapPoints && looking ? <div className="hubWorldLoading" role="status"><span aria-hidden="true">🌍</span>{tx(lang, "מאתרים את היעדים על המפה…", "Finding your destinations on the map…")}</div> :
-          mapPoints ? <HubWorldMap points={mapPoints} endLabel={tx(lang, "ספר הזיכרונות", "Memory book")} onEnd={() => setView("memory")}
+          mapPoints ? <HubWorldMap points={mapPoints} focusKey={focusKey} labels={{ group: tx(lang, "שליטה במפה", "Map controls"), zoomIn: tx(lang, "התקרבות", "Zoom in"), zoomOut: tx(lang, "התרחקות", "Zoom out"), focus: tx(lang, "איפה אנחנו היום", "Where we are today"), fit: tx(lang, "כל המסלול", "Whole route") }} endLabel={tx(lang, "ספר הזיכרונות", "Memory book")} onEnd={() => setView("memory")}
             renderNode={(p, i) => p.start
               ? <><span className="hubPin" aria-hidden="true">✈</span><span className="hubLabel"><b>{p.title}</b>{start.sub && <small dir="ltr">{start.sub}</small>}</span></>
               : <><button type="button" className={"hubBubble " + p.state} onClick={() => setSelectedId(flow[p.idx[0]]?.id)} aria-label={p.title}
@@ -193,6 +223,15 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
           </ol>}
           <button type="button" className="hubMapBtn" onClick={() => go("runtime", ".experienceRoute")}>🗺 {tx(lang, "צפייה במפה", "View on map")}</button>
         </section>
+        {!looking && notFound.size > 0 && <div className="hubNotFound" role="status">
+          <b>📍 {tx(lang, "לא מצאנו על המפה:", "Not found on the map:")}</b>
+          {[...notFound].map(name => <form key={name} onSubmit={e => { e.preventDefault(); locateAs(name); }}>
+            <span>{name}</span>
+            <input value={fixing[name] || ""} onChange={e => setFixing(x => ({ ...x, [name]: e.target.value, [name + ":err"]: false }))} placeholder={tx(lang, "שם אחר, למשל באנגלית", "Another name, e.g. in English")} aria-label={txf(lang, "שם אחר עבור {0}", "Another name for {0}", name)}/>
+            <button type="submit">{tx(lang, "איתור", "Find")}</button>
+            {fixing[name + ":err"] && <small>{tx(lang, "גם זה לא נמצא. נסו שם של עיר.", "Not found either. Try a city name.")}</small>}
+          </form>)}
+        </div>}
 
         <section className="hubTimeline">
           <header><div><h3>{tx(lang, "ציר המשימות", "Mission timeline")}</h3><p>{tx(lang, "לחצו על משימה כדי לראות את הפרטים שלה", "Tap a mission to see its details")}</p></div>

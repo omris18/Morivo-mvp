@@ -167,3 +167,16 @@
 .brandHome:focus-visible{outline:2px solid #a78bfa;outline-offset:4px}
 .departureField{margin:14px 0}.departureField input{width:100%}
 .hubWorldLoading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#c9d1ee;font-weight:600;background:radial-gradient(120% 120% at 50% 40%,#16224a,#0a1124)}.hubWorldLoading span{font-size:40px;animation:hubBlink 1.4s infinite}
+/* Map controls: zoom, today, whole route */
+.hubWorld{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.hubWorld:active{cursor:grabbing}
+.hubZoom{position:absolute;top:12px;inset-inline-end:12px;right:12px;z-index:4;display:flex;flex-direction:column;gap:6px}
+.hubZoom button{width:38px;height:38px;min-height:0;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(8,12,26,.82);color:#fff;font-size:18px;font-weight:700;backdrop-filter:blur(6px);box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer}
+.hubZoom button:hover{background:rgba(124,92,255,.5)}
+.hubWorldNode.focus .hubBubble{box-shadow:0 0 0 5px rgba(243,196,107,.55),0 10px 24px rgba(0,0,0,.45)}
+.hubNotFound{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:rgba(246,180,79,.08);border:1px solid rgba(246,180,79,.3);font-size:13.5px}
+.hubNotFound form{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hubNotFound form span{font-weight:700;min-width:90px}
+.hubNotFound input{flex:1 1 180px;min-width:0;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(8,12,26,.6);color:#fff;padding:8px 10px;font:inherit}
+.hubNotFound button{border-radius:10px;border:0;background:#7c5cff;color:#fff;padding:8px 14px;font:inherit;font-weight:700;min-height:0;cursor:pointer}
+.hubNotFound small{flex-basis:100%;color:#f6b44f}
