@@ -62,6 +62,12 @@ conversation for a step-by-step explanation (same format as the stores list "Mor
 https://claude.ai/artifact/8mCLKtGQCRGvwyj1iXfzZu - keep it in step with this section.
 
 - Once the company exists: its registered name into `SITE_COMPANY`; ® once the mark is registered.
+- Search and link previews: `lib/siteMeta.js` holds each page's title and description (Hebrew)
+  and the share image (`public/site/share.jpg`, 1200x630, the home hero). The pages are client
+  components, so each folder has a small `layout.js` that exports `pageMeta(key)`.
+  `app/sitemap.js` and `app/robots.js` produce `/sitemap.xml` and `/robots.txt` (they fail in
+  `next dev` with output export, and work in `next build`). All addresses come from
+  `SITE_ORIGIN` - set `NEXT_PUBLIC_PUBLIC_URL` in Vercel when the real domain is connected.
 - Sample memory book on the media page (`_components/SampleBook.js`, images in
   `public/site/books/naxos-he|en`): a real book from a demo run, one per language, flipped with
   arrows, a click or a swipe. The images are the book stage captured at 3x by
