@@ -40,7 +40,7 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
     // App Check on the website: its reCAPTCHA Enterprise script loads when the site key is set
     // (NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY at build time - APP_CHECK_SETUP.md).
     const recaptcha = await page.evaluate(() => [...document.scripts].some(s => /recaptcha\/enterprise/.test(s.src)));
-    const siteKey = await page.evaluate(() => { const s = [...document.scripts].find(s => /recaptcha\/enterprise/.test(s.src)); return s ? new URL(s.src).searchParams.get("render") : ""; });
+    const siteKey = await page.evaluate(() => { const f = [...document.querySelectorAll("iframe")].find(f => /recaptcha\/(enterprise|api2)\/anchor/.test(f.src)); return f ? new URL(f.src).searchParams.get("k") : "(no reCAPTCHA frame)"; });
     console.log(`  App Check (reCAPTCHA Enterprise): ${recaptcha ? `on, site key ${String(siteKey).slice(0, 10)}…` : "OFF - the site key isn't in this build"}`);
     if (recaptcha) {
       const st = await page.evaluate(() => window.__morivoAppCheckStatus ? window.__morivoAppCheckStatus() : null).catch(e => ({ error: String(e.message || e).slice(0, 200) }));
