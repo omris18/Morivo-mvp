@@ -253,6 +253,9 @@ export default function MemoryAlbum({chapters,lang,strings={},seed="morivo",canE
   return()=>{window.removeEventListener("beforeprint",before);window.removeEventListener("afterprint",after);window.removeEventListener("morivo:print-book",request);after()};
  },[printBook]);
 
+ // "Change design" always looks different: a new seed whose cover cloth isn't the current one
+ // (with ~8 cloths, a plain random seed kept the same cover about one time in eight).
+ const otherDesign=current=>{const was=clothFor(current).key;for(let i=0;i<40;i++){const next=String(Date.now())+Math.random().toString(36).slice(2,6)+i;if(clothFor(next).key!==was)return next}return String(Date.now())};
  async function save(){setBusy(true);setMessage("");try{await onSaveDesign({version:2,seed:selected});setDraft(null);setMessage(tx(lang,"העיצוב נשמר","Design saved"))}catch{setMessage(tx(lang,"לא הצלחנו לשמור. העיצוב עדיין בתצוגה מקדימה; נסו שוב.","Could not save. Your preview is still here; try again."))}finally{setBusy(false)}}
 
  const current=views[view]||[0];
@@ -262,7 +265,7 @@ export default function MemoryAlbum({chapters,lang,strings={},seed="morivo",canE
  return <div className={`${s.viewer} ${full?s.full:""} ${pw<=520&&!spread?s.narrow:""}`} ref={viewerRef} style={{"--pw":`${pw}px`}}>
   <div className={s.toolbar}>
    {canEdit&&<>
-    <button type="button" disabled={busy} onClick={()=>{setDraft(String(Date.now())+Math.random().toString(36).slice(2,6));setMessage("")}}>✦ {tx(lang,"עיצוב אחר","Change design")}</button>
+    <button type="button" disabled={busy} onClick={()=>{setDraft(otherDesign(selected));setMessage("")}}>✦ {tx(lang,"עיצוב אחר","Change design")}</button>
     {draft!==null&&<button type="button" className={s.primary} disabled={busy} onClick={save}>{busy?tx(lang,"שומר…","Saving…"):tx(lang,"שמירת העיצוב","Save design")}</button>}
     {draft!==null&&<button type="button" disabled={busy} onClick={()=>{setDraft(null);setMessage("")}}>{tx(lang,"חזרה לעיצוב השמור","Restore saved design")}</button>}
    </>}
