@@ -1,0 +1,49 @@
+name: Store demo account (App Review / Google Play)
+
+# Run by hand. Signs in to the live site with the demo account the store reviewers use (or
+# creates it the first time) and, if it has no experience yet, fills it with a real one in
+# English: created with the AI, published, joined by a participant from a phone who completes
+# missions with photos - so the memory book has pages. Nothing is deleted.
+# The account's email and password live only in the repository secrets STORE_DEMO_EMAIL and
+# STORE_DEMO_PASSWORD (the repository is public) and in the store consoles' review notes.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Live site URL
+        required: true
+        default: https://morivo-mvp-l6ep.vercel.app
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Check the secrets
+        env:
+          DEMO_EMAIL: ${{ secrets.STORE_DEMO_EMAIL }}
+          DEMO_PASSWORD: ${{ secrets.STORE_DEMO_PASSWORD }}
+        run: |
+          if [ -z "$DEMO_EMAIL" ] || [ -z "$DEMO_PASSWORD" ]; then
+            echo "::error::Add the repository secrets STORE_DEMO_EMAIL and STORE_DEMO_PASSWORD first."
+            exit 1
+          fi
+      - name: Sign in (or sign up) and fill the demo account
+        env:
+          DEMO_EMAIL: ${{ secrets.STORE_DEMO_EMAIL }}
+          DEMO_PASSWORD: ${{ secrets.STORE_DEMO_PASSWORD }}
+        run: node tests/live/e2e.mjs "${{ github.event.inputs.url }}" demo-run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-demo-run
+          path: demo-run
+          retention-days: 3

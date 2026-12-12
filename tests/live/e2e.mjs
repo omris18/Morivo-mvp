@@ -10,6 +10,11 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 
 const [base, out = "live-e2e"] = process.argv.slice(2);
+// Demo mode (.github/workflows/store-demo-account.yml): the account App Review and Google Play
+// sign in with. Same run, but with that fixed account (signed in, or signed up the first time),
+// in English, and nothing is deleted at the end - the reviewers find a real experience with a
+// participant, photos and a memory book. An account that already has an experience is left as is.
+const DEMO = process.env.DEMO_EMAIL && process.env.DEMO_PASSWORD ? { email: process.env.DEMO_EMAIL, password: process.env.DEMO_PASSWORD } : null;
 if (!base) { console.error("usage: e2e.mjs <base-url> [out-dir]"); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 const results = [];
@@ -60,11 +65,11 @@ const dismissPolls = async page => {
 };
 
 const browser = await chromium.launch();
-const orgCtx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "he-IL" });
+const orgCtx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: DEMO ? "en-US" : "he-IL" });
 const org = await orgCtx.newPage();
 const orgErrors = errorsOf(org);
 org.on("dialog", d => d.accept());
-let joinUrl = "", created = false;
+let joinUrl = "", created = false, demoHasExperience = false;
 
 try {
   await step("organizer opens the site and signs up", async () => {
@@ -74,24 +79,41 @@ try {
     const gate = org.locator(".signInGate");
     await gate.waitFor({ timeout: 30000 });
     const version = (await org.locator(".firebaseVersion").first().innerText().catch(() => "")).trim();
+    if (DEMO) {
+      // Sign in; the first time there is no account yet, so sign up instead.
+      await gate.locator(".accountSwitch").click();
+      await gate.locator("input[name=email]").fill(DEMO.email);
+      await gate.locator("input[name=password]").fill(DEMO.password);
+      await gate.locator(".accountForm button[type=submit]").click();
+      const signedIn = await org.waitForSelector(".sidebar nav button", { timeout: 15000 }).then(() => true).catch(() => false);
+      if (signedIn) {
+        await acceptTerms(org, 4000);
+        await org.waitForTimeout(4000);
+        demoHasExperience = (await org.locator(".experienceInfo h3").count()) > 0;
+        return `${version} · demo account signed in${demoHasExperience ? " (already has an experience - left as is)" : ""}`;
+      }
+      await gate.locator(".accountSwitch").click();
+    }
     await readTermsDocs(org, gate);
     await org.locator("#account-terms").check();
-    await gate.locator("input[name=email]").fill(`e2e-${Date.now()}@example.com`);
-    await gate.locator("input[name=password]").fill(`E2e-${Math.random().toString(36).slice(2)}-Pw1`);
+    await gate.locator("input[name=email]").fill(DEMO ? DEMO.email : `e2e-${Date.now()}@example.com`);
+    await gate.locator("input[name=password]").fill(DEMO ? DEMO.password : `E2e-${Math.random().toString(36).slice(2)}-Pw1`);
     await gate.locator(".accountForm button[type=submit]").click();
     await org.waitForSelector(".sidebar nav button", { timeout: 30000 });
     await acceptTerms(org, 4000);
-    return version;
+    return DEMO ? `${version} · demo account created` : version;
   });
 
-  const planned = await step("organizer creates an experience with the AI", async () => {
+  const planned = !demoHasExperience && await step("organizer creates an experience with the AI", async () => {
     await nav(org, 1);
     await org.waitForSelector("textarea.aiPrompt", { timeout: 20000 });
-    await org.fill("textarea.aiPrompt", "ערב גיבוש קצר לצוות של 5 אנשים בפארק הירקון בתל אביב. רק 3 משימות: צילום קבוצתי, שאלה פתוחה על הרגע הכי מצחיק, וחידה קלה.");
+    await org.fill("textarea.aiPrompt", DEMO
+      ? "A relaxed team afternoon for 5 people in Central Park, New York. Just 4 missions: a group photo at Bethesda Fountain, an easy riddle, an open question about the funniest moment of the year, and a short story to write together."
+      : "ערב גיבוש קצר לצוות של 5 אנשים בפארק הירקון בתל אביב. רק 3 משימות: צילום קבוצתי, שאלה פתוחה על הרגע הכי מצחיק, וחידה קלה.");
     const s1 = org.locator('.aiFormStep[data-step="1"]');
     await s1.locator("select").first().selectOption({ index: 4 }); // "Team Building" - a one-day group experience, no family set-up
     const loc = s1.locator("input:not([type=file])").first();
-    if (await loc.count()) await loc.fill("פארק הירקון, תל אביב");
+    if (await loc.count()) await loc.fill(DEMO ? "Central Park, New York" : "פארק הירקון, תל אביב");
     await org.locator(".stepNavBtns .primary").click();
     // The first step forward asks to accept the terms (once per account).
     if (await acceptTerms(org)) console.log("  terms accepted (required checkbox)");
@@ -133,7 +155,8 @@ try {
     for (let i = 0; i < 30 && !/join=/.test(joinUrl); i++) { joinUrl = await input.inputValue(); await org.waitForTimeout(1000); }
     if (!/join=/.test(joinUrl)) throw new Error(`no join link (got "${joinUrl}")`);
     await org.screenshot({ path: `${out}/04-published.png`, fullPage: true });
-    return joinUrl;
+    // The demo experience lives on and the log is public: don't print its join code.
+    return DEMO ? "join link created (the code is shown in the app)" : joinUrl;
   });
 
   if (published) {
@@ -273,6 +296,7 @@ try {
   }
 } finally {
   await step("cleanup: delete the test experience", async () => {
+    if (DEMO) return "demo account - kept for the store reviewers";
     if (!created) return "nothing was created";
     await org.setViewportSize({ width: 1280, height: 900 });
     await nav(org, 0);
@@ -293,6 +317,7 @@ try {
     throw new Error(`the experience is still listed after delete${toast ? ` (message: ${toast})` : ""} - remove it by hand from the dashboard`);
   });
   await step("cleanup: delete the test account", async () => {
+    if (DEMO) return "demo account - kept for the store reviewers";
     const link = org.locator(".accountDeleteLink");
     if (!(await link.count())) return "no account to delete";
     await link.click();

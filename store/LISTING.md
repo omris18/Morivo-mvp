@@ -116,15 +116,20 @@ Some moments deserve a story.
 
 ## Notes for the App Review team (App Store: "Notes", Play: "App access")
 
-Reviewers must be able to see the app working without guessing. Before submitting, create a
-demo experience with your organizer account, publish it, and fill in:
+Reviewers must be able to see the app working without guessing. The demo account is made and
+filled by GitHub Actions -> **Store demo account (App Review / Google Play)** -> Run workflow: it
+signs in (or signs up the first time) and, if the account is empty, creates a real English
+experience, publishes it and joins it as a participant with photos. Its email and password are
+only in the repository secrets `STORE_DEMO_EMAIL` / `STORE_DEMO_PASSWORD` and in the store
+consoles - never in this file (the repository is public). The join code: sign in with the demo
+account, open the experience, and copy the code from its invite section.
 
 ```
 Morivo has two roles.
-Participant (no account): open the "Participant" tab in the menu, type any name and the join code DEMO-CODE-HERE, then tap "Join Experience".
-Organizer: sign in with the demo account below to create experiences, see live progress and the memory book.
+Organizer: sign in with the demo account below. It already has a published experience with a participant, photos and a memory book; you can also create a new one with the AI.
 Email: DEMO-EMAIL-HERE
 Password: DEMO-PASSWORD-HERE
+Participant (no account): on the sign-in screen tap "Join with a code", type any name and the join code DEMO-CODE-HERE, accept the terms and tap "Join".
 Account deletion: signed in, tap "Delete account" at the top of the screen.
 NFC is optional: organizers can write a mission link onto an NFC tag; everything else works without it.
 ```
