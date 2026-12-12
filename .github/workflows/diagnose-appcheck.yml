@@ -1,0 +1,38 @@
+name: Diagnose App Check setup
+
+# Read-only. Shows what App Check on the website needs from the Google Cloud project: whether the
+# Firebase App Check and reCAPTCHA Enterprise APIs are enabled, and the browser API keys' API
+# restrictions (the website's App Check token exchange is refused with HTTP 403 when the key
+# is restricted to a list that doesn't include the Firebase App Check API). Changes nothing.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: morivo-mvp
+          workload_identity_provider: projects/1018467228668/locations/global/workloadIdentityPools/morivo-github/providers/morivo-main
+          service_account: morivo-functions-deploy@morivo-mvp.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: APIs enabled
+        run: |
+          gcloud services list --enabled --project morivo-mvp --format='value(config.name)' 2>&1 | grep -E "appcheck|recaptcha|identitytoolkit|firebase" || echo "(could not list, or none of these is enabled)"
+      - name: API keys and their restrictions
+        run: |
+          gcloud services api-keys list --project morivo-mvp --format=json 2>&1 | python3 -c '
+          import json,sys
+          raw=sys.stdin.read()
+          try: keys=json.loads(raw)
+          except Exception: print(raw[:1500]); sys.exit(0)
+          for k in keys:
+              r=k.get("restrictions",{})
+              apis=[t.get("service") for t in r.get("apiTargets",[])]
+              print("-", k.get("displayName"), "| API restriction:", ", ".join(apis) if apis else "none (all APIs)", "| websites:", ", ".join(r.get("browserKeyRestrictions",{}).get("allowedReferrers",[])) or "any")
+          '
