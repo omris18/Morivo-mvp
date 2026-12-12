@@ -32,6 +32,7 @@ import { listenForForegroundPush } from "../lib/push";
 import { installNativeBack } from "../lib/nativeBack";
 import { installNativeLinks } from "../lib/nativeLinks";
 import SignInGate from "../components/SignInGate";
+import ExperienceHub from "../components/ExperienceHub";
 import { STRINGS, getDir, COUNTRY_FLAGS, detectInitialLang } from "../lib/i18n";
 import {tx} from "../lib/i18n";
 
@@ -124,7 +125,7 @@ export default function Home(){
      const current=++generation;
      unsubExp();
      setIsMaster(false);
-     if(previousUid!==u?.uid){setActiveId(null);setExperience({id:null,name:"",flow:[],status:"draft"});setExperiences([]);setView(v=>["studio","runtime","memory","master","family"].includes(v)?"dashboard":v)}
+     if(previousUid!==u?.uid){setActiveId(null);setExperience({id:null,name:"",flow:[],status:"draft"});setExperiences([]);setView(v=>["hub","studio","runtime","memory","master","family"].includes(v)?"dashboard":v)}
      previousUid=u?.uid||null;
      setUser(u);
      setAuthReady(true);
@@ -191,6 +192,7 @@ export default function Home(){
    dashboard:<Dashboard {...props}/>,
    master:<MasterDashboard {...props}/>,
    ai:<AICreator {...props}/>,
+   hub:<ExperienceHub {...props}/>,
    studio:<Studio {...props}/>,
    family:<FamilyManagement {...props} key={`${experience.id}:${managedFamily}`} familyId={managedFamily}/>,
    runtime:<Runtime {...props}/>,
@@ -219,19 +221,19 @@ export default function Home(){
  }
 
  return <div className="appShell" dir={dir}>
-   <Sidebar view={view} setView={setView} t={t} isMaster={isMaster} lang={lang}/>
+   <Sidebar view={view} setView={setView} t={t} isMaster={isMaster} lang={lang} experience={experience}/>
    <main className="content">
      <div className="topBar">
        <div className="topBarRight">
          <LangSwitcher country={country} selectLang={selectLang} label={tx(lang,"שינוי שפה","Change language")}/>
          <Account user={user} t={t} isMaster={isMaster} lang={lang}/>
-         {["dashboard","studio","runtime","memory"].includes(view)&&<UpgradeTopButton experience={experience} lang={lang} dir={dir}/>}
+         {["dashboard","hub","studio","runtime","memory"].includes(view)&&<UpgradeTopButton experience={experience} lang={lang} dir={dir}/>}
        </div>
        <StoreBadges lang={lang}/>
        <FirebaseStatus t={t}/>
      </div>
-     {isMaster&&activeId&&experience.ownerUid!==user?.uid&&["studio","runtime","memory"].includes(view)&&<div className="masterContext"><span>{tx(lang,"מצב מאסטר · ניהול חוויה של משתמש אחר","Master mode · managing another user's experience")}</span><button onClick={()=>setView("master")}>{tx(lang,"כל החוויות","All experiences")}</button></div>}
-     <div className="viewFade" key={view}><ScreenGuidance {...props} view={view}/>{(!["studio","runtime","memory"].includes(view)||experience.id)&&<BookingProvider experience={experience} familyId={view==="family"?managedFamily:null}>{Screen}</BookingProvider>}</div>
+     {isMaster&&activeId&&experience.ownerUid!==user?.uid&&["hub","studio","runtime","memory"].includes(view)&&<div className="masterContext"><span>{tx(lang,"מצב מאסטר · ניהול חוויה של משתמש אחר","Master mode · managing another user's experience")}</span><button onClick={()=>setView("master")}>{tx(lang,"כל החוויות","All experiences")}</button></div>}
+     <div className="viewFade" key={view}><ScreenGuidance {...props} view={view}/>{(!["hub","studio","runtime","memory"].includes(view)||experience.id)&&<BookingProvider experience={experience} familyId={view==="family"?managedFamily:null}>{Screen}</BookingProvider>}</div>
      <FeedbackButton lang={lang} dir={dir} view={view} experienceId={experience?.id}/><AccessibilityMenu lang={lang} dir={dir}/>
      <WhatsNew lang={lang} dir={dir}/>
      <ToastContainer dir={dir}/>

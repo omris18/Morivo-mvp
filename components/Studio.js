@@ -1,4 +1,5 @@
 "use client";
+import { takeFocus, scrollToSoon } from "../lib/hubFocus";
 import familyJourney from "../functions/familyJourney";
 import missionPresentation from "../functions/missionPresentation";
 
@@ -59,14 +60,16 @@ export default function Studio({ experience, setExperience, setView, t, lang, on
   useEffect(()=>setTitleDraft(experience.name||""),[experience.id,experience.name]);
   useEffect(()=>{setPuzzlePhotoPreview(null);setPuzzlePhotoError("");setPuzzleShuffleError("")},[puzzleFamilyId]);
   const flow = experience.flow || [];
-  const [selected, setSelected] = useState(flow[0]?.id || null);
+  // The experience hub can ask for a mission to be open (lib/hubFocus.js).
+  const [selected, setSelected] = useState(() => { const f = takeFocus("mission"); return f && flow.some(m => m.id === f) ? f : flow[0]?.id || null; });
   const [saving, setSaving] = useState(false);
   const [locating, setLocating] = useState(false);
   const [addressInput, setAddressInput] = useState("");
   const [geocoding, setGeocoding] = useState(false);
   const [geocodeError, setGeocodeError] = useState("");
   const [revising, setRevising] = useState(false);
-  const [revisePrompt, setRevisePrompt] = useState("");
+  const [revisePrompt, setRevisePrompt] = useState(() => takeFocus("ai") || "");
+  useEffect(() => { if (takeFocus("add")) scrollToSoon(".atomBar button"); else if (revisePrompt) scrollToSoon(".reviseBar input, .reviseBar textarea"); else if (selected && selected !== flow[0]?.id) scrollToSoon(".flowNode.selected"); }, []);
   const [publishing, setPublishing] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [qrImgUrl, setQrImgUrl] = useState(null);
