@@ -36,3 +36,19 @@ jobs:
               apis=[t.get("service") for t in r.get("apiTargets",[])]
               print("-", k.get("displayName"), "| API restriction:", ", ".join(apis) if apis else "none (all APIs)", "| websites:", ", ".join(r.get("browserKeyRestrictions",{}).get("allowedReferrers",[])) or "any")
           '
+      - name: Web apps and their App Check registration
+        run: |
+          fb() { npx --yes firebase-tools@14 --project morivo-mvp "$@"; }
+          fb apps:list WEB --json > apps.json 2>/dev/null || true
+          TOKEN=$(gcloud auth print-access-token)
+          node -e '
+            const apps=(require("./apps.json").result||[]);
+            if(!apps.length) console.log("(no web apps listed)");
+            for(const a of apps) console.log("web app:", a.displayName||"(no name)", "| appId:", a.appId);
+          '
+          for id in $(node -e 'for(const a of (require("./apps.json").result||[])) console.log(a.appId)'); do
+            echo "== $id"
+            for kind in recaptchaEnterpriseConfig recaptchaV3Config; do
+              curl -s -H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: morivo-mvp" "https://firebaseappcheck.googleapis.com/v1/projects/morivo-mvp/apps/$id/$kind" | head -c 400; echo
+            done
+          done
