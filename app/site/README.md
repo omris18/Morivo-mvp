@@ -62,8 +62,14 @@ conversation for a step-by-step explanation (same format as the stores list "Mor
 https://claude.ai/artifact/8mCLKtGQCRGvwyj1iXfzZu - keep it in step with this section.
 
 - Once the company exists: its registered name into `SITE_COMPANY`; ® once the mark is registered.
+- Sample memory book on the media page (`_components/SampleBook.js`, images in
+  `public/site/books/naxos-he|en`): a real book from a demo run, one per language, flipped with
+  arrows, a click or a swipe. The images are the book stage captured at 3x by
+  `tests/live/demo-video.mjs` (`stills/book-hd-*.png`), cut to a square cover/back and 2:1
+  spreads. `media.sample.count` and `title` in `lib/siteContent.js` must match the images. The
+  English cover shows the family name in Hebrew - an app bug, re-shoot once it is fixed.
 - The route (AI planning) and book screens on a phone, in Hebrew and English - the owner decided
-  to wait with these and do them alongside the store approvals. Music for both videos, sample books.
+  to wait with these and do them alongside the store approvals. Music for both videos.
 - About page: the founder's name and photo, if he wants them shown. Testimonials once there are users.
 - Morivo Planner page content (being planned in a separate conversation).
 - SEO: per-page titles and descriptions, social sharing image, sitemap - once the domain is set.
