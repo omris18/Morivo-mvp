@@ -15,7 +15,7 @@ import { buildRouteGroups, dayRangeText } from "../lib/routeGroups";
 import { isStampMission } from "../lib/stampMissions";
 import { unlockedPieces, puzzleImage } from "../lib/familyPuzzle";
 import { subscribeParticipants, subscribeAllProgress, subscribeAnswers, updateExperienceRemote } from "../lib/morivoData";
-import { geocodeAddress } from "../lib/geo";
+import { geocodePlace } from "../lib/geo";
 import HubWorldMap from "./HubWorldMap";
 import { subscribeMedia } from "../lib/mediaData";
 import { firebaseConfigured } from "../lib/firebase";
@@ -76,18 +76,29 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
   };
   // The starting point the organizer entered (multi-day trips), looked up and kept the same way.
   const departureName = String(experience.departure || "").trim();
-  const missing = groups.length > 1 ? [...(departureName && !coords[departureName] ? [departureName] : []), ...nodes.filter(n => !pointOf(n)).map(n => n.title)] : [];
+  // What goes on the map: every destination of a multi-destination trip, or the one place of any
+  // other experience (its destination or location) - so there is always a map to show.
+  const multi = groups.length > 1;
+  const placeName = multi ? "" : (groups[0]?.destination || String(experience.location || "").split(",")[0] || "").trim();
+  const allIds = flow.map(m => m.id), allIdx = flow.map((m, i) => i);
+  const placeNodes = multi ? nodes : placeName ? [{ key: "place", title: placeName, sub: experience.startDate || "", ids: allIds, idx: allIdx,
+    state: statuses.length && statuses.every(x => x.status === "completed") ? "done" : statuses.some(x => x.status === "active" || x.status === "partial") ? "now" : "next",
+    photo: latestPhoto(media, allIds) }] : [];
+  const missing = [...(departureName && !coords[departureName] ? [departureName] : []), ...placeNodes.filter(n => !pointOf(n)).map(n => n.title)];
   const missingKey = missing.join("|");
+  const [looking, setLooking] = useState(false);
   useEffect(() => {
     if (!live || !missing.length) return;
     let alive = true;
+    setLooking(true);
     (async () => {
       const found = {};
       for (const name of missing) {
         if (!alive) return;
-        try { const plain = name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim(); const where = name === departureName || String(experience.location || "").split(",").length > 1 ? plain : [plain, experience.location].filter(Boolean).join(", "); found[name] = await geocodeAddress(where).catch(() => geocodeAddress(plain)); } catch {}
+        try { const plain = name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim(); const where = name === departureName || String(experience.location || "").split(",").length > 1 ? plain : [plain, experience.location].filter(Boolean).join(", "); found[name] = await geocodePlace(where).catch(() => geocodePlace(plain)); } catch {}
         await new Promise(r => setTimeout(r, 1100)); // the lookup service allows one request a second
       }
+      if (alive) setLooking(false);
       if (!alive || !Object.keys(found).length) return;
       setCoords(c => ({ ...c, ...found }));
       updateExperienceRemote(experience.id, { destinationCoords: { ...(experience.destinationCoords || {}), ...found } }).catch(() => {});
@@ -99,8 +110,10 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
   // several destinations start at Ben Gurion (Morivo starts in Israel).
   const departure = departureName
     ? (coords[departureName] ? { key: "start", title: departureName, ...coords[departureName], start: true } : null)
-    : flight || groups.length > 1 ? { key: "start", title: tx(lang, "תל אביב · נתב״ג", "Tel Aviv · TLV"), lat: 32.0114, lng: 34.8867, start: true } : null;
-  const mapPoints = groups.length > 1 && nodes.every(n => pointOf(n)) ? [...(departure ? [departure] : []), ...nodes.map(n => ({ ...n, ...pointOf(n) }))] : null;
+    : flight || multi ? { key: "start", title: tx(lang, "תל אביב · נתב״ג", "Tel Aviv · TLV"), lat: 32.0114, lng: 34.8867, start: true } : null;
+  // The map shows every stop already located (the rest join as soon as they are found).
+  const located = placeNodes.filter(n => pointOf(n)).map(n => ({ ...n, ...pointOf(n) }));
+  const mapPoints = located.length ? [...(departure ? [departure] : []), ...located] : null;
   const start = departureName ? { title: departureName, sub: flight ? [flight.flightNumber, flight.date].filter(Boolean).join(" · ") : experience.startDate || "" } : flight ? { title: tx(lang, "טיסת יציאה", "Departure"), sub: [flight.flightNumber, flight.date].filter(Boolean).join(" · ") } : { title: tx(lang, "יוצאים לדרך", "Start"), sub: experience.startDate || "" };
 
   const active = participants.filter(p => !p.pending);
@@ -155,8 +168,9 @@ export default function ExperienceHub({ experience, setView, lang, t, demo }) {
           </div>
         </div>
 
-        <section className={"hubMap" + (mapPoints ? " onWorld" : "")} aria-label={tx(lang, "המסלול", "The route")} style={{ "--hub-art": `url("${art}")` }}>
-          {mapPoints ? <HubWorldMap points={mapPoints} endLabel={tx(lang, "ספר הזיכרונות", "Memory book")} onEnd={() => setView("memory")}
+        <section className={"hubMap" + (mapPoints || looking ? " onWorld" : "")} aria-label={tx(lang, "המסלול", "The route")} style={{ "--hub-art": `url("${art}")` }}>
+          {!mapPoints && looking ? <div className="hubWorldLoading" role="status"><span aria-hidden="true">🌍</span>{tx(lang, "מאתרים את היעדים על המפה…", "Finding your destinations on the map…")}</div> :
+          mapPoints ? <HubWorldMap points={mapPoints} endLabel={tx(lang, "ספר הזיכרונות", "Memory book")} onEnd={() => setView("memory")}
             renderNode={(p, i) => p.start
               ? <><span className="hubPin" aria-hidden="true">✈</span><span className="hubLabel"><b>{p.title}</b>{start.sub && <small dir="ltr">{start.sub}</small>}</span></>
               : <><button type="button" className={"hubBubble " + p.state} onClick={() => setSelectedId(flow[p.idx[0]]?.id)} aria-label={p.title}
