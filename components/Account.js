@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {Capacitor} from "@capacitor/core";
 import {firebaseConfigured} from "../lib/firebase";
-import {upgradeToEmailAccount, signInWithEmail, signOutUser, signInWithGoogle, signInWithGoogleNative, signInWithAppleNative, deleteMyAccount} from "../lib/morivoData";
+import {upgradeToEmailAccount, signInWithEmail, sendPasswordReset, signOutUser, signInWithGoogle, signInWithGoogleNative, signInWithAppleNative, deleteMyAccount} from "../lib/morivoData";
 import {tx,getDir} from "../lib/i18n";
 import {TermsCheckbox} from "./TermsDialog";
 import {acceptTermsRemote,recordingAcceptance} from "../lib/terms";
@@ -15,7 +15,7 @@ export default function Account({user,t,isMaster=false,lang,gate=false}){
  // Signing up requires ticking the terms checkbox; the acceptance is recorded once the account exists.
  const [agreed,setAgreed]=useState(false);
  const [open,setOpen]=useState(false);
- const [error,setError]=useState("");
+ const [error,setError]=useState(""),[notice,setNotice]=useState("");
  const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false);
  const [confirmDelete,setConfirmDelete]=useState(false),[deleting,setDeleting]=useState(false),[deleteError,setDeleteError]=useState("");
  const wrapRef=useRef(null);
@@ -75,17 +75,36 @@ export default function Account({user,t,isMaster=false,lang,gate=false}){
    finally{ setBusy(false); }
  }
 
+ // Email sign-in / sign-up errors in words people understand (not Firebase's codes).
+ const emailError=e=>{
+   const code=String(e?.code||"");
+   if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-login-credentials"].includes(code))return tx(lang,"המייל או הסיסמה לא נכונים.","The email or password is incorrect.");
+   if(code==="auth/weak-password")return tx(lang,"בחרו סיסמה של 6 תווים לפחות.","Choose a password of at least 6 characters.");
+   if(code==="auth/invalid-email"||code==="auth/missing-email")return tx(lang,"כתובת המייל לא נראית תקינה.","That email address doesn't look right.");
+   if(code==="auth/too-many-requests")return tx(lang,"יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.","Too many attempts. Wait a few minutes and try again.");
+   return signInError(e)||tx(lang,"ההתחברות לא הצליחה. נסו שוב.","Sign-in didn't work. Please try again.");
+ };
+ async function forgot(){
+   if(busy)return;
+   setError("");setNotice("");
+   if(!email.trim()){setError(tx(lang,"כתבו למעלה את כתובת המייל, ואז לחצו שוב על \"שכחתי סיסמה\".","Type your email address above, then tap \"Forgot password?\" again."));document.querySelector(".accountForm input[name=email]")?.focus();return;}
+   setBusy(true);
+   try{await sendPasswordReset(email.trim(),lang);setNotice(tx(lang,"אם יש חשבון עם המייל הזה, שלחנו אליו קישור לבחירת סיסמה חדשה. כדאי לבדוק גם בתיקיית הספאם.","If there's an account with this email, we've sent it a link to choose a new password. Check the spam folder too."));}
+   catch(e){const c=String(e?.code||"");setError(/invalid-email|missing-email|too-many|network/.test(c)?emailError(e):tx(lang,"לא הצלחנו לשלוח את הקישור. נסו שוב בעוד רגע.","We couldn't send the link. Please try again in a moment."));}
+   finally{setBusy(false);}
+ }
+
  async function submit(event){
    event.preventDefault();
    if(busy)return;
-   setError("");
+   setError("");setNotice("");
    if(!email.trim()||!password.trim())return setError(a.enterEmailPassword);
    if(needsAgreement())return;
    setBusy(true);
    try{
      if(mode==="save"){await upgradeToEmailAccount(email.trim(),password);recordSignup();}
      else await signInWithEmail(email.trim(),password);
-   }catch(e){setError(e.message)}finally{setBusy(false)}
+   }catch(e){setError(emailError(e))}finally{setBusy(false)}
  }
 
  async function google(){
@@ -125,10 +144,12 @@ export default function Account({user,t,isMaster=false,lang,gate=false}){
      <span>{a.password}</span>
      <input name="password" type="password" dir="ltr" autoComplete={signUp?"new-password":"current-password"} placeholder={a.password} required disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/>
     </label>
+    {!signUp&&<button type="button" className="accountForgot" disabled={busy} onClick={forgot}>{tx(lang,"שכחתי סיסמה","Forgot password?")}</button>}
     <button className="primary" type="submit" disabled={busy}>{busy?a.working:signUp?tx(lang,"יצירת חשבון","Create account"):a.signIn}</button>
    </form>
    {error&&<p className="accountError" role="alert">{error}</p>}
-   <button className="accountSwitch" type="button" disabled={busy} onClick={()=>{setMode(signUp?"signin":"save");setError("");}}>{signUp?a.alreadyHaveAccount:a.newHere}</button>
+   {notice&&<p className="accountNotice" role="status">{notice}</p>}
+   <button className="accountSwitch" type="button" disabled={busy} onClick={()=>{setMode(signUp?"signin":"save");setError("");setNotice("");}}>{signUp?a.alreadyHaveAccount:a.newHere}</button>
    {!signUp&&<p className="legalConsent">{tx(lang,"בכניסה הראשונה תתבקשו לאשר את תנאי השימוש ומדיניות הפרטיות.","On your first sign-in you will be asked to accept the terms of use and privacy policy.")}</p>}
   </section>
  );
