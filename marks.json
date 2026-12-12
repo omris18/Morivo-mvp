@@ -1,0 +1,174 @@
+{
+ "organizer": [
+  {
+   "t": 11.34,
+   "name": "dashboard"
+  },
+  {
+   "t": 12.76,
+   "name": "creator-open"
+  },
+  {
+   "t": 16.91,
+   "name": "prompt-typed"
+  },
+  {
+   "t": 19.21,
+   "name": "step1-done"
+  },
+  {
+   "t": 27.26,
+   "name": "step2-open"
+  },
+  {
+   "t": 31.01,
+   "name": "review-before-build"
+  },
+  {
+   "t": 31.19,
+   "name": "build-clicked"
+  },
+  {
+   "t": 43.25,
+   "name": "itinerary-shown"
+  },
+  {
+   "t": 50.16,
+   "name": "itinerary-approve"
+  },
+  {
+   "t": 72.8,
+   "name": "studio-shown"
+  },
+  {
+   "t": 80.81,
+   "name": "studio-scrolled"
+  },
+  {
+   "t": 81.64,
+   "name": "publish-click"
+  },
+  {
+   "t": 90.02,
+   "name": "published-share"
+  },
+  {
+   "t": 285.37,
+   "name": "runtime-shown"
+  },
+  {
+   "t": 322.57,
+   "name": "end-of-demo"
+  }
+ ],
+ "participant": [
+  {
+   "t": 8.9,
+   "name": "join-screen"
+  },
+  {
+   "t": 11.02,
+   "name": "join-click"
+  },
+  {
+   "t": 19.41,
+   "name": "map-shown"
+  },
+  {
+   "t": 27.54,
+   "name": "map-scrolled"
+  },
+  {
+   "t": 28.48,
+   "name": "mission-1-open"
+  },
+  {
+   "t": 36.27,
+   "name": "mission-1-filled (צילום)"
+  },
+  {
+   "t": 52.36,
+   "name": "mission-1-done"
+  },
+  {
+   "t": 57.64,
+   "name": "mission-2-open"
+  },
+  {
+   "t": 65.63,
+   "name": "mission-2-filled (צילום)"
+  },
+  {
+   "t": 78.05,
+   "name": "mission-2-done"
+  },
+  {
+   "t": 83.42,
+   "name": "mission-3-open"
+  },
+  {
+   "t": 91.7,
+   "name": "mission-3-filled (שאלה פתוחה)"
+  },
+  {
+   "t": 96.08,
+   "name": "mission-3-done"
+  },
+  {
+   "t": 101.04,
+   "name": "mission-4-open"
+  },
+  {
+   "t": 108.88,
+   "name": "mission-4-filled (צילום)"
+  },
+  {
+   "t": 118.28,
+   "name": "mission-4-done"
+  },
+  {
+   "t": 123.22,
+   "name": "mission-5-open"
+  },
+  {
+   "t": 131.14,
+   "name": "mission-5-filled (שאלה פתוחה)"
+  },
+  {
+   "t": 135.5,
+   "name": "mission-5-done"
+  },
+  {
+   "t": 140.62,
+   "name": "mission-6-open"
+  },
+  {
+   "t": 146.36,
+   "name": "mission-6-filled (סיפור והנחיה)"
+  },
+  {
+   "t": 150.73,
+   "name": "mission-6-done"
+  },
+  {
+   "t": 155.99,
+   "name": "mission-7-open"
+  },
+  {
+   "t": 162.06,
+   "name": "mission-7-filled (סיפור והנחיה)"
+  },
+  {
+   "t": 166.41,
+   "name": "mission-7-done"
+  },
+  {
+   "t": 173.28,
+   "name": "tab-0 🏠 בית"
+  },
+  {
+   "t": 189.65,
+   "name": "end"
+  }
+ ]
+}

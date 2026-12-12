@@ -1,0 +1,55 @@
+  [organizer 11.34s] dashboard
+PASS organizer opens the site - v1.30.5
+  [organizer 12.76s] creator-open
+  [organizer 16.91s] prompt-typed
+  [organizer 19.21s] step1-done
+  [organizer 27.26s] step2-open
+  family editor: 2 count fields, 2 age fields
+  [organizer 31.01s] review-before-build
+  [organizer 31.19s] build-clicked
+  [organizer 43.25s] itinerary-shown
+  [organizer 50.16s] itinerary-approve
+  [organizer 72.8s] studio-shown
+  [organizer 80.81s] studio-scrolled
+PASS organizer describes a family day trip and the AI plans it - 11 missions, title "הרפתקה משפחתית בשלושה דורות בנקסוס"
+  [organizer 81.64s] publish-click
+  read-only fields after publish: ["https://morivo-mvp-l6ep.vercel.app/?join=F29F5F3DE30B48606CA8BDC2CBB06D061"]
+  [organizer 90.02s] published-share
+PASS organizer publishes and gets a join link - https://morivo-mvp-l6ep.vercel.app/?join=F29F5F3DE30B48606CA8BDC2CBB06D061
+  participant accepted the terms
+  [participant 8.9s] join-screen
+  [participant 11.02s] join-click
+  [participant 19.41s] map-shown
+  [participant 27.54s] map-scrolled
+PASS participant joins from a phone - 10 stops on the map
+  [participant 28.48s] mission-1-open
+  [participant 36.27s] mission-1-filled (צילום)
+  [participant 52.36s] mission-1-done
+  [participant 57.64s] mission-2-open
+  [participant 65.63s] mission-2-filled (צילום)
+  [participant 78.05s] mission-2-done
+  [participant 83.42s] mission-3-open
+  [participant 91.7s] mission-3-filled (שאלה פתוחה)
+  [participant 96.08s] mission-3-done
+  [participant 101.04s] mission-4-open
+  [participant 108.88s] mission-4-filled (צילום)
+  [participant 118.28s] mission-4-done
+  [participant 123.22s] mission-5-open
+  [participant 131.14s] mission-5-filled (שאלה פתוחה)
+  [participant 135.5s] mission-5-done
+  [participant 140.62s] mission-6-open
+  [participant 146.36s] mission-6-filled (סיפור והנחיה)
+  [participant 150.73s] mission-6-done
+  [participant 155.99s] mission-7-open
+  [participant 162.06s] mission-7-filled (סיפור והנחיה)
+  [participant 166.41s] mission-7-done
+PASS participant completes missions (photos and words) - צילום (+photos); צילום (+photos); שאלה פתוחה; צילום (+photos); שאלה פתוחה; סיפור והנחיה; סיפור והנחיה
+  [participant 173.28s] tab-0 🏠 בית
+PASS participant looks at the other tabs (passport, photos) - 🏠 בית
+  [participant 189.65s] end
+  [organizer 285.37s] runtime-shown
+PASS organizer sees the participant live - נועה listed
+FAIL organizer flips through the memory book - locator.waitFor: Timeout 30000ms exceeded.
+  [organizer 322.57s] end-of-demo
+FAIL cleanup: delete the demo experience - locator.waitFor: Timeout 20000ms exceeded.
+PASS cleanup: delete the throwaway account - deleted
