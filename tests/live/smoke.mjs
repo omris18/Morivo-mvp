@@ -22,6 +22,7 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     const appCheckLog = [];
+    page.on("response", async r => { if (/exchangeRecaptcha/.test(r.url()) && r.status() >= 400) appCheckLog.push(`exchange HTTP ${r.status()}: ${(await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 400)}`); });
     page.on("console", m => { const t = m.text(); if (/appCheck|AppCheck|recaptcha/i.test(t)) appCheckLog.push(`${m.type()}: ${t.slice(0, 300)}`); });
     page.on("console", m => { if (m.type() === "error" && !/favicon|ERR_BLOCKED_BY_CLIENT|Failed to load resource|Could not reach Cloud Firestore backend|\[Report Only\]/.test(m.text())) errors.push(m.text().slice(0, 200)); });
     // Name the exact address of anything that fails to load (the console message doesn't).
