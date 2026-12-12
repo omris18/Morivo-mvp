@@ -62,6 +62,8 @@ conversation for a step-by-step explanation (same format as the stores list "Mor
 https://claude.ai/artifact/8mCLKtGQCRGvwyj1iXfzZu - keep it in step with this section.
 
 - Once the company exists: its registered name into `SITE_COMPANY`; ® once the mark is registered.
+- The home page's videos-and-books section shows the two real videos (playable in place, loaded
+  only on play) and the sample book's cover, which links to the book on the media page.
 - Search and link previews: `lib/siteMeta.js` holds each page's title and description (Hebrew)
   and the share image (`public/site/share.jpg`, 1200x630, the home hero). The pages are client
   components, so each folder has a small `layout.js` that exports `pageMeta(key)`.
