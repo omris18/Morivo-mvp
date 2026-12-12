@@ -28,6 +28,10 @@ const step = async (name, fn) => {
   catch (e) { say(`FAIL ${name} - ${String(e.message || e).split("\n")[0].slice(0, 300)}`); return false; }
 };
 const nav = (page, i) => page.locator(".sidebar nav button").nth(i).click();
+// The side menu has two shapes: the general one, and - inside an experience - the experience's own
+// (overview, edit, live, map, people, memory book, all experiences). Go to a view in whichever is shown.
+const GENERAL = { dashboard: 0, ai: 1, studio: 2, runtime: 3, memory: 4 }, INSIDE = { hub: 0, studio: 1, runtime: 2, map: 3, people: 4, memory: 5, dashboard: 6 };
+const go = async (page, view) => { const inside = await page.locator(".sidebar nav.sideXNav").count(); await nav(page, (inside ? INSIDE : GENERAL)[view]); };
 const pause = (page, ms) => page.waitForTimeout(ms);
 // A slow, even scroll a viewer can follow.
 const glide = async (page, total, ms = 2500) => { const n = Math.max(1, Math.round(ms / 40)); for (let i = 0; i < n; i++) { await page.mouse.wheel(0, total / n); await page.waitForTimeout(40); } };
@@ -309,7 +313,7 @@ try {
     phoneCtx = null;
 
     await step("organizer sees the participant live", async () => {
-      await nav(org, 3);
+      await go(org, "runtime");
       await pause(org, 4500);
       mark("organizer", "runtime-shown");
       await still(org, "org-08-runtime");
@@ -321,7 +325,7 @@ try {
     });
 
     await step("organizer flips through the memory book", async () => {
-      await nav(org, 4);
+      await go(org, "memory");
       const stage = org.locator("[aria-roledescription]").first();
       await stage.waitFor({ timeout: 30000 });
       await pause(org, 3500);
@@ -357,13 +361,52 @@ try {
       return `${max + 1} spreads`;
     });
   }
+  // The organizer's own screens at phone size, for the website's "this is how it looks on a phone"
+  // gallery: the memory book and the route. After everything the video needs.
+  if (created) {
+    await step("organizer screens at phone size (book, route)", async () => {
+      await org.setViewportSize({ width: 390, height: 844 });
+      await pause(org, 2500);
+      const cdp = await orgCtx.newCDPSession(org);
+      const { writeFile } = await import("node:fs/promises");
+      const shot = async name => {
+        const sc = await org.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+        const r = await cdp.send("Page.captureScreenshot", { format: "png", clip: { x: sc.x, y: sc.y, width: 390, height: 844, scale: 3 } });
+        await writeFile(`${out}/stills/${name}.png`, Buffer.from(r.data, "base64"));
+      };
+      const got = [];
+      const stage = org.locator("[aria-roledescription]").first();
+      if (await stage.count()) {
+        const range = org.locator('input[type="range"]').first();
+        if (await range.count()) await setRange(range, 0);
+        await stage.evaluate(el => window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 150)));
+        await pause(org, 1500); await shot("orgphone-book-cover"); got.push("book");
+        if (await range.count()) { await setRange(range, 2); await pause(org, 1500); await shot("orgphone-book-spread"); }
+        await org.evaluate(() => window.scrollTo(0, 0)); await pause(org, 800); await shot("orgphone-book-top");
+      }
+      const rail = org.locator(".mobileNavRail button.mobileNavIcon");
+      if (await rail.count() >= 6) {
+        await rail.nth(3).click();   // map & route
+        await pause(org, 4000);
+        await org.locator(".experienceRoute").first().evaluate(el => window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 70))).catch(() => {});
+        await pause(org, 1500); await shot("orgphone-route"); got.push("route");
+        await org.evaluate(() => window.scrollBy(0, 420)); await pause(org, 1200); await shot("orgphone-route-2");
+        await rail.nth(0).click(); await pause(org, 3500); await org.evaluate(() => window.scrollTo(0, 0)); await pause(org, 800); await shot("orgphone-hub"); got.push("hub");
+        await org.evaluate(() => window.scrollBy(0, 600)); await pause(org, 1200); await shot("orgphone-hub-2");
+      }
+      await cdp.detach().catch(() => {});
+      await org.setViewportSize({ width: 1280, height: 800 });
+      await pause(org, 1500);
+      return got.join(", ") || "nothing captured";
+    });
+  }
   mark("organizer", "end-of-demo");
 } finally {
   if (phoneCtx) await phoneCtx.close().catch(() => {});
   await step("cleanup: delete the demo experience", async () => {
     if (!created) return "nothing was created";
     await org.setViewportSize({ width: 1280, height: 800 });
-    await nav(org, 0);
+    await go(org, "dashboard");
     const del = org.locator("main button.danger").first();
     await del.waitFor({ timeout: 20000 });
     const before = await org.locator("main button.danger").count();
