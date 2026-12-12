@@ -21,6 +21,8 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
+    const appCheckLog = [];
+    page.on("console", m => { const t = m.text(); if (/appCheck|AppCheck|recaptcha/i.test(t)) appCheckLog.push(`${m.type()}: ${t.slice(0, 300)}`); });
     page.on("console", m => { if (m.type() === "error" && !/favicon|ERR_BLOCKED_BY_CLIENT|Failed to load resource|Could not reach Cloud Firestore backend|\[Report Only\]/.test(m.text())) errors.push(m.text().slice(0, 200)); });
     // Name the exact address of anything that fails to load (the console message doesn't).
     // The join check below uses a made-up code on purpose: the server's 404 "not found" is the expected answer.
@@ -42,6 +44,7 @@ for (const [device, viewport, mobile] of [["desktop", { width: 1280, height: 900
       const st = await page.evaluate(() => window.__morivoAppCheckStatus ? window.__morivoAppCheckStatus() : null).catch(e => ({ error: String(e.message || e).slice(0, 200) }));
       // A headless browser may get a low reCAPTCHA score and be refused - that's App Check working.
       console.log(`  App Check token: ${st ? (st.ok ? "ok" : `refused (${st.error})`) : "no status hook"}`);
+      for (const line of [...new Set(appCheckLog)].slice(0, 3)) console.log(`    ${line}`);
     }
     const status = page.locator(".firebaseStatus").first();
     if (!(await status.count())) fail(where, "no Firebase status indicator on the dashboard");
