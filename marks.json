@@ -1,0 +1,214 @@
+{
+ "organizer": [
+  {
+   "t": 11.36,
+   "name": "dashboard"
+  },
+  {
+   "t": 12.8,
+   "name": "creator-open"
+  },
+  {
+   "t": 19.52,
+   "name": "prompt-typed"
+  },
+  {
+   "t": 21.95,
+   "name": "step1-done"
+  },
+  {
+   "t": 29.99,
+   "name": "step2-open"
+  },
+  {
+   "t": 33.66,
+   "name": "review-before-build"
+  },
+  {
+   "t": 33.83,
+   "name": "build-clicked"
+  },
+  {
+   "t": 130.29,
+   "name": "itinerary-shown"
+  },
+  {
+   "t": 137.2,
+   "name": "itinerary-approve"
+  },
+  {
+   "t": 183.84,
+   "name": "studio-shown"
+  },
+  {
+   "t": 191.87,
+   "name": "studio-scrolled"
+  },
+  {
+   "t": 192.69,
+   "name": "publish-click"
+  },
+  {
+   "t": 199.54,
+   "name": "published-share"
+  },
+  {
+   "t": 387.41,
+   "name": "runtime-shown"
+  },
+  {
+   "t": 398.29,
+   "name": "book-shown"
+  },
+  {
+   "t": 400,
+   "name": "book-spread-0"
+  },
+  {
+   "t": 401.96,
+   "name": "book-spread-1"
+  },
+  {
+   "t": 403.87,
+   "name": "book-spread-2"
+  },
+  {
+   "t": 405.77,
+   "name": "book-spread-3"
+  },
+  {
+   "t": 407.65,
+   "name": "book-spread-4"
+  },
+  {
+   "t": 409.58,
+   "name": "book-spread-5"
+  },
+  {
+   "t": 411.49,
+   "name": "book-spread-6"
+  },
+  {
+   "t": 413.39,
+   "name": "book-spread-7"
+  },
+  {
+   "t": 415.28,
+   "name": "book-spread-8"
+  },
+  {
+   "t": 461.62,
+   "name": "end-of-demo"
+  }
+ ],
+ "participant": [
+  {
+   "t": 7.3,
+   "name": "join-screen"
+  },
+  {
+   "t": 9.44,
+   "name": "join-click"
+  },
+  {
+   "t": 17.84,
+   "name": "map-shown"
+  },
+  {
+   "t": 26.27,
+   "name": "map-scrolled"
+  },
+  {
+   "t": 27.22,
+   "name": "mission-1-open"
+  },
+  {
+   "t": 32.7,
+   "name": "mission-1-filled (STORY & INSTRUCTIONS)"
+  },
+  {
+   "t": 36.79,
+   "name": "mission-1-done"
+  },
+  {
+   "t": 42.27,
+   "name": "mission-2-open"
+  },
+  {
+   "t": 50.27,
+   "name": "mission-2-filled (PHOTO)"
+  },
+  {
+   "t": 60.1,
+   "name": "mission-2-done"
+  },
+  {
+   "t": 65.27,
+   "name": "mission-3-open"
+  },
+  {
+   "t": 73.71,
+   "name": "mission-3-filled (PHOTO)"
+  },
+  {
+   "t": 83.24,
+   "name": "mission-3-done"
+  },
+  {
+   "t": 88.8,
+   "name": "mission-4-open"
+  },
+  {
+   "t": 98.13,
+   "name": "mission-4-filled (OPEN QUESTION)"
+  },
+  {
+   "t": 102.38,
+   "name": "mission-4-done"
+  },
+  {
+   "t": 107.83,
+   "name": "mission-5-open"
+  },
+  {
+   "t": 116.41,
+   "name": "mission-5-filled (PHOTO)"
+  },
+  {
+   "t": 127.51,
+   "name": "mission-5-done"
+  },
+  {
+   "t": 132.52,
+   "name": "mission-6-open"
+  },
+  {
+   "t": 141.01,
+   "name": "mission-6-filled (OPEN QUESTION)"
+  },
+  {
+   "t": 145.22,
+   "name": "mission-6-done"
+  },
+  {
+   "t": 150.28,
+   "name": "mission-7-open"
+  },
+  {
+   "t": 155.79,
+   "name": "mission-7-filled (REWARD)"
+  },
+  {
+   "t": 159.87,
+   "name": "mission-7-done"
+  },
+  {
+   "t": 166.99,
+   "name": "tab-0 🏠 Home"
+  },
+  {
+   "t": 182.22,
+   "name": "end"
+  }
+ ]
+}

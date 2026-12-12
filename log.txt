@@ -1,0 +1,66 @@
+  [organizer 11.36s] dashboard
+PASS organizer opens the site - v1.30.6
+  [organizer 12.8s] creator-open
+  [organizer 19.52s] prompt-typed
+  [organizer 21.95s] step1-done
+  [organizer 29.99s] step2-open
+  family editor: 2 count fields, 2 age fields
+  [organizer 33.66s] review-before-build
+  [organizer 33.83s] build-clicked
+  [organizer 130.29s] itinerary-shown
+  [organizer 137.2s] itinerary-approve
+  [organizer 183.84s] studio-shown
+  [organizer 191.87s] studio-scrolled
+PASS organizer describes a family day trip and the AI plans it - 12 missions, title "Naxos Island Family Odyssey"
+  [organizer 192.69s] publish-click
+  read-only fields after publish: ["https://morivo-mvp-l6ep.vercel.app/?join=F0E132FC6178861533498D51A8E254A85"]
+  [organizer 199.54s] published-share
+PASS organizer publishes and gets a join link - https://morivo-mvp-l6ep.vercel.app/?join=F0E132FC6178861533498D51A8E254A85
+  participant accepted the terms
+  [participant 7.3s] join-screen
+  [participant 9.44s] join-click
+  [participant 17.84s] map-shown
+  [participant 26.27s] map-scrolled
+PASS participant joins from a phone - 11 stops on the map
+  [participant 27.22s] mission-1-open
+  [participant 32.7s] mission-1-filled (STORY & INSTRUCTIONS)
+  [participant 36.79s] mission-1-done
+  [participant 42.27s] mission-2-open
+  [participant 50.27s] mission-2-filled (PHOTO)
+  [participant 60.1s] mission-2-done
+  [participant 65.27s] mission-3-open
+  [participant 73.71s] mission-3-filled (PHOTO)
+  [participant 83.24s] mission-3-done
+  [participant 88.8s] mission-4-open
+  [participant 98.13s] mission-4-filled (OPEN QUESTION)
+  [participant 102.38s] mission-4-done
+  [participant 107.83s] mission-5-open
+  [participant 116.41s] mission-5-filled (PHOTO)
+  [participant 127.51s] mission-5-done
+  [participant 132.52s] mission-6-open
+  [participant 141.01s] mission-6-filled (OPEN QUESTION)
+  [participant 145.22s] mission-6-done
+  [participant 150.28s] mission-7-open
+  [participant 155.79s] mission-7-filled (REWARD)
+  [participant 159.87s] mission-7-done
+PASS participant completes missions (photos and words) - STORY & INSTRUCTIONS; PHOTO (+photos); PHOTO (+photos); OPEN QUESTION; PHOTO (+photos); OPEN QUESTION; REWARD
+  [participant 166.99s] tab-0 🏠 Home
+PASS participant looks at the other tabs (passport, photos) - 🏠 Home
+  [participant 182.22s] end
+  [organizer 387.41s] runtime-shown
+PASS organizer sees the participant live - Noa listed
+  [organizer 398.29s] book-shown
+  [organizer 400s] book-spread-0
+  [organizer 401.96s] book-spread-1
+  [organizer 403.87s] book-spread-2
+  [organizer 405.77s] book-spread-3
+  [organizer 407.65s] book-spread-4
+  [organizer 409.58s] book-spread-5
+  [organizer 411.49s] book-spread-6
+  [organizer 413.39s] book-spread-7
+  [organizer 415.28s] book-spread-8
+PASS organizer flips through the memory book - 9 spreads
+PASS organizer screens at phone size (book, route) - book, route, hub
+  [organizer 461.62s] end-of-demo
+PASS cleanup: delete the demo experience - deleted
+PASS cleanup: delete the throwaway account - deleted
