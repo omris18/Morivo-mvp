@@ -26,6 +26,18 @@ const {doc,setDoc,getDoc,updateDoc,deleteDoc,addDoc,collection,writeBatch}=sdkRe
   await assertSucceeds(updateDoc(doc(owner,'experiences/draft-trip'),{flow:[{id:'a'},{id:'b'}],name:'Renamed',people:4}));
   await assertSucceeds(setDoc(doc(owner,'experiences/draft-trip'),{wizardDraft:true,status:'draft'},{merge:true}));
   await assertSucceeds(updateDoc(doc(owner,'experiences/live-trip'),{flow:[{id:'a'},{id:'c'}],paused:true}));
+  // The AI creator turns its wizard draft into a free sample in place (lib/morivoData.js
+  // finalizeWizardDraftRemote) - a new organizer's first experience. Once a sample, the mark only
+  // comes off through the server (unlocking), and a normal experience can't be marked afterwards.
+  await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'experiences/wizard-trip'),{ownerUid:'owner',name:'Wizard',status:'draft',wizardDraft:true,wizardStep:3})});
+  const {deleteField}=sdkRequire('firebase/firestore');
+  await assertSucceeds(setDoc(doc(owner,'experiences/wizard-trip'),{name:'Sample trip',flow:[{id:'a'}],status:'draft',sample:true,sampleLockedParts:2,wizardDraft:deleteField(),wizardStep:deleteField()},{merge:true}));
+  await assertFails(updateDoc(doc(owner,'experiences/wizard-trip'),{sample:false}));
+  await assertFails(updateDoc(doc(owner,'experiences/wizard-trip'),{sample:deleteField()}));
+  await assertFails(updateDoc(doc(owner,'experiences/draft-trip'),{sample:true}));
+  const other=env.authenticatedContext('other').firestore();
+  await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'experiences/wizard-2'),{ownerUid:'owner',name:'Wizard 2',status:'draft',wizardDraft:true})});
+  await assertFails(setDoc(doc(other,'experiences/wizard-2'),{sample:true,wizardDraft:deleteField()},{merge:true}));
   await assertSucceeds(getDoc(doc(owner,'publicExperiences/MLIVE01')));
   // Reports: written by the server; the organizer and master read them and only mark them handled.
   const stranger=env.authenticatedContext('stranger').firestore();
