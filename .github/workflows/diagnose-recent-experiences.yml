@@ -1,0 +1,70 @@
+name: Diagnose recent experiences
+
+# Read-only. Lists the experience docs changed in the last few hours - draft or not, who owns
+# them, which fields they hold - and how each owner's account signs in, to find out why saving a
+# new experience was refused ("Missing or insufficient permissions"). The repository is public,
+# so this prints no email addresses and only the first characters of ids. Changes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: How many hours back
+        required: false
+        default: "6"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: morivo-mvp
+          workload_identity_provider: projects/1018467228668/locations/global/workloadIdentityPools/morivo-github/providers/morivo-main
+          service_account: morivo-functions-deploy@morivo-mvp.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Recent experiences and their owners
+        env:
+          HOURS: ${{ github.event.inputs.hours || '6' }}
+        run: |
+          TOKEN=$(gcloud auth print-access-token) python3 - <<'PY'
+          import json, os, urllib.request, datetime
+          tok = os.environ["TOKEN"]; hours = float(os.environ.get("HOURS") or 6)
+          def call(url, body):
+              req = urllib.request.Request(url, json.dumps(body).encode(), {"Authorization": "Bearer " + tok, "Content-Type": "application/json", "x-goog-user-project": "morivo-mvp"})
+              try:
+                  return json.load(urllib.request.urlopen(req))
+              except urllib.error.HTTPError as e:
+                  print("HTTP", e.code, e.read().decode()[:600]); return None
+          since = (datetime.datetime.utcnow() - datetime.timedelta(hours=hours)).isoformat() + "Z"
+          rows = call("https://firestore.googleapis.com/v1/projects/morivo-mvp/databases/(default)/documents:runQuery", {"structuredQuery": {
+              "from": [{"collectionId": "experiences"}],
+              "where": {"fieldFilter": {"field": {"fieldPath": "updatedAt"}, "op": "GREATER_THAN_OR_EQUAL", "value": {"timestampValue": since}}},
+              "orderBy": [{"field": {"fieldPath": "updatedAt"}, "direction": "DESCENDING"}], "limit": 30}}) or []
+          owners = {}
+          def val(v):
+              if v is None: return None
+              for k in ("stringValue", "booleanValue", "integerValue", "timestampValue"):
+                  if k in v: return v[k]
+              return "(" + next(iter(v.keys()), "?") + ")"
+          for r in rows:
+              d = r.get("document")
+              if not d: continue
+              f = d.get("fields", {}); uid = val(f.get("ownerUid")) or ""
+              owners.setdefault(uid, 0); owners[uid] += 1
+              size = len(json.dumps(f))
+              print("- exp", d["name"].split("/")[-1][:6], "| owner", uid[:6], "| status", val(f.get("status")), "| wizardDraft", val(f.get("wizardDraft")),
+                    "| sample", val(f.get("sample")), "| created", d.get("createTime"), "| updated", d.get("updateTime"), "| ~bytes", size)
+              print("    fields:", ", ".join(sorted(f.keys())))
+          if not rows: print("(no experiences changed in that window)")
+          ids = [u for u in owners if u]
+          if ids:
+              res = call("https://identitytoolkit.googleapis.com/v1/projects/morivo-mvp/accounts:lookup", {"localId": ids}) or {}
+              for u in res.get("users", []):
+                  provs = [p.get("providerId") for p in u.get("providerUserInfo", [])]
+                  print("- account", u["localId"][:6], "| providers", provs or "none (guest)", "| has password", "passwordHash" in u or "passwordUpdatedAt" in u,
+                        "| email verified", u.get("emailVerified", False), "| created", u.get("createdAt"), "| last sign-in", u.get("lastLoginAt"))
+          PY
