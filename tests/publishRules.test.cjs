@@ -34,7 +34,7 @@ const {doc,setDoc,getDoc,updateDoc,deleteDoc,addDoc,collection,writeBatch}=sdkRe
   await assertSucceeds(setDoc(doc(owner,'experiences/wizard-trip'),{name:'Sample trip',flow:[{id:'a'}],status:'draft',sample:true,sampleLockedParts:2,wizardDraft:deleteField(),wizardStep:deleteField()},{merge:true}));
   await assertFails(updateDoc(doc(owner,'experiences/wizard-trip'),{sample:false}));
   await assertFails(updateDoc(doc(owner,'experiences/wizard-trip'),{sample:deleteField()}));
-  await assertFails(updateDoc(doc(owner,'experiences/draft-trip'),{sample:true}));
+  await assertFails(updateDoc(doc(owner,'experiences/live-trip'),{sample:true}));
   const other=env.authenticatedContext('other').firestore();
   await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'experiences/wizard-2'),{ownerUid:'owner',name:'Wizard 2',status:'draft',wizardDraft:true})});
   await assertFails(setDoc(doc(other,'experiences/wizard-2'),{sample:true,wizardDraft:deleteField()},{merge:true}));
